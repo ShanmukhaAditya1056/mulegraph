@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "756865306269",
+    "project_id": "mulegraph",
+    "storage_bucket": "mulegraph.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:756865306269:android:a49a2b5c6dfe015ca94e74",
+        "android_client_info": {
+          "package_name": "com.mulegraph.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "756865306269-lejj99bgoa823jsgl744c96gov7imrkv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mulegraph.app",
+            "certificate_hash": "6ee5650befd886bbe109fc1e4da0633e7100391c"
+          }
+        },
+        {
+          "client_id": "756865306269-a8vpba30467cimsgir7m6tj3sgd4l22e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCvBhfqZd29I72cY4yswoocDZ1yRhuLiE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "756865306269-a8vpba30467cimsgir7m6tj3sgd4l22e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

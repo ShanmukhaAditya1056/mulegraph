@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: allow plain HTTP to any host, so the phone can reach the
+     development API on this PC over Wi-Fi (http://<PC-LAN-IP>:5000), whatever
+     network you are on. Release builds use src/main/res/xml/network_security_config.xml,
+     which allows plain HTTP only to localhost. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

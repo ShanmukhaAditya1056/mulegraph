@@ -1,0 +1,162 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform, SocketException;
+import 'package:http/http.dart' as http;
+import 'package:firebase_auth/firebase_auth.dart';
+
+/// An API call that failed. [message] is safe to show to the investigator.
+class ApiException implements Exception {
+  ApiException(this.message, {this.statusCode});
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+class ApiService {
+  // Override with --dart-define=API_BASE_URL=... (e.g. http://localhost:5000/api for a
+  // USB-connected phone after `adb reverse tcp:5000 tcp:5000`).
+  // Otherwise: 10.0.2.2 for the Android emulator, localhost elsewhere.
+  static const _overrideUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl {
+    if (_overrideUrl.isNotEmpty) return _overrideUrl;
+    try {
+      if (Platform.isAndroid) {
+        return 'http://10.0.2.2:5000/api';
+      }
+    } catch (e) {
+      // Fallback for Web where Platform.isAndroid throws
+    }
+    return 'http://localhost:5000/api';
+  }
+
+  Future<Map<String, String>> _getHeaders() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final token = await user.getIdToken();
+      return {
+        'Content-Type': 'application/json',
+        'X-Client': 'android',
+        'Authorization': 'Bearer $token',
+      };
+    }
+    return {'Content-Type': 'application/json', 'X-Client': 'android'};
+  }
+
+  /// Sends a request and returns the decoded JSON body. Failures become an
+  /// [ApiException] carrying the API's own `error` text when it sent one.
+  Future<dynamic> _send(String method, String path, {Object? body, int okStatus = 200}) async {
+    final headers = await _getHeaders();
+    final uri = Uri.parse('$baseUrl$path');
+    final http.Response response;
+    try {
+      response = await (method == 'POST'
+              ? http.post(uri, headers: headers, body: json.encode(body))
+              : http.get(uri, headers: headers))
+          .timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw ApiException("The server didn't answer in time. Try again.");
+    } on SocketException {
+      throw ApiException("Can't reach the MuleGraph server. Check that it's running and you're on the same network.");
+    } on http.ClientException {
+      throw ApiException("Can't reach the MuleGraph server. Check that it's running and you're on the same network.");
+    }
+    if (response.statusCode != okStatus) {
+      String? apiError;
+      try {
+        apiError = (json.decode(response.body) as Map<String, dynamic>)['error'] as String?;
+      } catch (_) {}
+      throw ApiException(apiError ?? 'Something went wrong (${response.statusCode}). Try again.',
+          statusCode: response.statusCode);
+    }
+    return json.decode(response.body);
+  }
+
+  Future<dynamic> _getJson(String path) => _send('GET', path);
+
+  static String _id(String id) => Uri.encodeComponent(id);
+
+  // ── Dashboard ──
+  Future<Map<String, dynamic>> fetchDashboardStats() async =>
+      await _getJson('/dashboard/stats') as Map<String, dynamic>;
+
+  Future<List<dynamic>> fetchWeeklyVolume() async => await _getJson('/dashboard/weekly-volume') as List<dynamic>;
+
+  Future<List<dynamic>> fetchRecentTransactions() async =>
+      await _getJson('/dashboard/recent-transactions') as List<dynamic>;
+
+  /// Signals computed from payments: fast cash-outs and pass-through accounts.
+  Future<List<dynamic>> fetchSignals() async => await _getJson('/dashboard/alerts') as List<dynamic>;
+
+  // ── Accounts ──
+  /// Resolves an account ID or UPI ID to an account ID. Throws 404 when unknown.
+  Future<String> lookupAccount(String query) async {
+    final data = await _getJson('/accounts/lookup?q=${Uri.encodeQueryComponent(query)}') as Map<String, dynamic>;
+    return data['account_id'] as String;
+  }
+
+  Future<Map<String, dynamic>> fetchAccount(String accountId) async =>
+      await _getJson('/accounts/${_id(accountId)}') as Map<String, dynamic>;
+
+  /// Payments between this account and its direct counterparties.
+  Future<List<dynamic>> fetchAccountNetwork(String accountId) async =>
+      ((await _getJson('/accounts/${_id(accountId)}/network') as Map<String, dynamic>)['edges'] as List<dynamic>?) ??
+      [];
+
+  /// The account's latest [limit] payments in or out, newest first.
+  Future<List<dynamic>> fetchAccountTimeline(String accountId, {int limit = 300}) async =>
+      ((await _getJson('/accounts/${_id(accountId)}/timeline?order=desc&limit=$limit') as Map<String, dynamic>)['timeline']
+          as List<dynamic>?) ??
+      [];
+
+  /// Every account ranked by suspect score: {accounts, total, counts: {high, medium, low}}.
+  /// [query] matches part of an account ID or UPI ID; [tier] is high, medium, low or null for all.
+  Future<Map<String, dynamic>> searchAccounts({String query = '', String? tier, int offset = 0, int limit = 30}) async {
+    final params = {
+      if (query.isNotEmpty) 'q': query,
+      'tier': ?tier,
+      'offset': '$offset',
+      'limit': '$limit',
+    };
+    return await _getJson('/accounts/search?${Uri(queryParameters: params).query}') as Map<String, dynamic>;
+  }
+
+  // ── Payments ──
+  /// One page of payments, newest first: {transactions, total, page, totalPages}.
+  /// [search] matches part of a payment ID or account ID.
+  Future<Map<String, dynamic>> fetchTransactions({int page = 1, String search = '', int limit = 30}) async {
+    final params = {'page': '$page', 'limit': '$limit', if (search.isNotEmpty) 'search': search};
+    return await _getJson('/transactions?${Uri(queryParameters: params).query}') as Map<String, dynamic>;
+  }
+
+  // ── Cases ──
+  /// Returns the incidents response: {cases, total, ...}. With [mine], only cases
+  /// opened by the signed-in investigator (the same list the web app shows).
+  Future<Map<String, dynamic>> fetchIncidentsPage({bool mine = false, int limit = 50}) async =>
+      await _getJson('/incidents?limit=$limit${mine ? '&mine=true' : ''}') as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> fetchCase(String caseId) async =>
+      await _getJson('/incidents/${_id(caseId)}') as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> createIncident(Map<String, dynamic> data) async =>
+      await _send('POST', '/incidents', body: data, okStatus: 201) as Map<String, dynamic>;
+
+  // ── Me ──
+  /// Cases by status, recently viewed accounts, reports shared and recent sign-ins.
+  Future<Map<String, dynamic>> fetchMySummary() async => await _getJson('/me/summary') as Map<String, dynamic>;
+
+  /// One page of the investigator's own activity, newest first: {entries, total}.
+  Future<Map<String, dynamic>> fetchActivity({int offset = 0, int limit = 30}) async =>
+      await _getJson('/me/activity?limit=$limit&offset=$offset') as Map<String, dynamic>;
+
+  /// Records an event only the app sees (sign_in, share_report). Never throws:
+  /// a missing log entry must not block the investigator.
+  Future<void> logActivity(String action, {String? target}) async {
+    try {
+      await _send('POST', '/me/activity',
+          body: {'action': action, 'target': ?target, 'device': 'Android app'}, okStatus: 201);
+    } catch (_) {}
+  }
+}
