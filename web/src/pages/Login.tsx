@@ -296,8 +296,9 @@ const Login: React.FC = () => {
             
             {isSignUp && (
               <>
-                <Typography variant="subtitle2" sx={{ mb: 1, color: '#334155' }}>First Name</Typography>
+                <Typography variant="subtitle2" component="label" htmlFor="login-first-name" sx={{ display: 'block', mb: 1, color: '#334155' }}>First Name</Typography>
                 <TextField
+                  id="login-first-name"
                   fullWidth
                   variant="outlined"
                   placeholder="John"
@@ -307,8 +308,9 @@ const Login: React.FC = () => {
                   sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
                 />
                 
-                <Typography variant="subtitle2" sx={{ mb: 1, color: '#334155' }}>Last Name</Typography>
+                <Typography variant="subtitle2" component="label" htmlFor="login-last-name" sx={{ display: 'block', mb: 1, color: '#334155' }}>Last Name</Typography>
                 <TextField
+                  id="login-last-name"
                   fullWidth
                   variant="outlined"
                   placeholder="Doe"
@@ -320,8 +322,9 @@ const Login: React.FC = () => {
               </>
             )}
 
-            <Typography variant="subtitle2" sx={{ mb: 1, color: '#334155' }}>Email Address</Typography>
+            <Typography variant="subtitle2" component="label" htmlFor="login-email" sx={{ display: 'block', mb: 1, color: '#334155' }}>Email Address</Typography>
             <TextField
+                  id="login-email"
               fullWidth
               variant="outlined"
               placeholder="name@example.com"
@@ -340,8 +343,9 @@ const Login: React.FC = () => {
               }}
             />
             
-            <Typography variant="subtitle2" sx={{ mb: 1, color: '#334155' }}>Password</Typography>
+            <Typography variant="subtitle2" component="label" htmlFor="login-password" sx={{ display: 'block', mb: 1, color: '#334155' }}>Password</Typography>
             <TextField
+                  id="login-password"
               fullWidth
               type={showPassword ? "text" : "password"}
               variant="outlined"
@@ -359,7 +363,7 @@ const Login: React.FC = () => {
                   ),
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small">
+                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                         {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
                       </IconButton>
                     </InputAdornment>
@@ -370,8 +374,9 @@ const Login: React.FC = () => {
 
             {isSignUp && (
               <>
-                <Typography variant="subtitle2" sx={{ mt: 3, mb: 1, color: '#334155' }}>Confirm Password</Typography>
+                <Typography variant="subtitle2" component="label" htmlFor="login-confirm-password" sx={{ display: 'block', mt: 3, mb: 1, color: '#334155' }}>Confirm Password</Typography>
                 <TextField
+                  id="login-confirm-password"
                   fullWidth
                   type={showPassword ? "text" : "password"}
                   variant="outlined"
@@ -389,7 +394,7 @@ const Login: React.FC = () => {
                       ),
                       endAdornment: (
                         <InputAdornment position="end">
-                          <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small">
+                          <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                             {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
                           </IconButton>
                         </InputAdornment>
