@@ -36,7 +36,14 @@ ml/venv/
 data_generator/venv/
 
 # ML training data is rebuilt by ml/export_original_worlds.py and ml/train.py
-ml/data/
+ml/data/*
+# Held-out test worlds from the data generator, so CI can score the committed model.
+# (The generator stamps payments relative to today, so these can't be regenerated identically.)
+!ml/data/orig_1[7-9]_*.csv
+!ml/data/orig_20_*.csv
+!ml/data/old_49_*.csv
+!ml/data/old_5[0-9]_*.csv
+!ml/data/old_60_*.csv
 
 # Android release signing (keep these private and backed up)
 mobile/android/key.properties

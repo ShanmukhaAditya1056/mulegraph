@@ -1,9 +1,12 @@
-fastapi
-uvicorn
-pydantic
-scikit-learn
-pandas
-numpy
-joblib
-pg8000
-python-dotenv
+# Pinned: models/mule_model.joblib was saved with these versions and must be
+# loaded with the same scikit-learn.
+fastapi==0.141.1
+uvicorn==0.54.0
+pydantic==2.13.5
+scikit-learn==1.9.1
+scipy==1.18.1
+pandas==3.0.6
+numpy==2.5.3
+joblib==1.6.0
+pg8000==1.31.8
+python-dotenv==1.2.4
