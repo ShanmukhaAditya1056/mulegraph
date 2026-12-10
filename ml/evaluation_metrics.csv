@@ -1,0 +1,9 @@
+Model,Precision,Recall,F1,PR-AUC,ROC-AUC,Cut-off,"ms per 1,000 accounts"
+Logistic Regression,0.632,0.487,0.55,0.592,0.905,0.868,0.823
+"Logistic Regression, generator data only",0.667,0.459,0.544,0.59,0.881,0.868,
+Random Forest,0.937,0.84,0.886,0.897,0.964,0.501,15.786
+"Random Forest, generator data only",0.986,0.973,0.98,0.997,1.0,0.501,
+Gradient Boosting,0.955,0.799,0.87,0.898,0.973,0.851,2.509
+"Gradient Boosting, generator data only",1.0,0.919,0.958,0.998,1.0,0.851,
+Rule score (High = 70+),0.71,0.059,0.109,0.172,0.678,0.7,
+"Rule score, generator data only",1.0,0.054,0.103,0.394,0.712,0.7,

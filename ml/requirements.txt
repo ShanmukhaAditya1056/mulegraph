@@ -1,3 +1,9 @@
 fastapi
 uvicorn
 pydantic
+scikit-learn
+pandas
+numpy
+joblib
+pg8000
+python-dotenv

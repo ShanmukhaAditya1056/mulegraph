@@ -24,7 +24,7 @@ NEO4J_URI = os.getenv('NEO4J_URI', 'bolt://localhost:7687')
 NEO4J_USER = os.getenv('NEO4J_USER', 'neo4j')
 NEO4J_PASS = os.getenv('NEO4J_PASSWORD', 'password')
 
-fake = Faker('en_IN') # Using Indian locale for realistic UPI and names
+fake = Faker('en_IN')
 
 def generate_accounts(num_accounts):
     accounts = []
@@ -33,29 +33,19 @@ def generate_accounts(num_accounts):
             'account_id': str(uuid.uuid4())[:8],
             'name': fake.name(),
             'upi_id': f"{fake.user_name()}@{fake.random_element(['okicici', 'okaxis', 'okhdfcbank', 'oksbi', 'paytm'])}",
-            'is_mule': random.random() < 0.05 # 5% chance to be a mule account
+            'is_mule': False,
+            'role': 'legitimate'
         })
     return accounts
 
-def generate_transactions(accounts, num_transactions):
+def generate_transactions(accounts, num_normal_txns):
     transactions = []
     
-    normal_accounts = [a for a in accounts if not a['is_mule']]
-    mule_accounts = [a for a in accounts if a['is_mule']]
-    
-    for _ in range(num_transactions):
-        # 90% normal transactions, 10% mule network activity
-        if random.random() < 0.9 or not mule_accounts:
-            sender = random.choice(accounts)
-            receiver = random.choice([a for a in accounts if a['account_id'] != sender['account_id']])
-            amount = round(random.uniform(100.0, 50000.0), 2)
-        else:
-            # Simulate mule scattering/gathering
-            sender = random.choice(mule_accounts)
-            receiver = random.choice([a for a in accounts if a['account_id'] != sender['account_id']])
-            # Mule amounts might be suspiciously large or rapid small chunks
-            amount = round(random.uniform(50000.0, 200000.0), 2)
-
+    # 1. Normal Transactions (Legitimate)
+    for _ in range(num_normal_txns):
+        sender = random.choice(accounts)
+        receiver = random.choice([a for a in accounts if a['account_id'] != sender['account_id']])
+        amount = round(random.uniform(50.0, 10000.0), 2)
         transactions.append({
             'transaction_id': f"TXN{fake.unique.random_number(digits=10)}",
             'sender_id': sender['account_id'],
@@ -64,8 +54,92 @@ def generate_transactions(accounts, num_transactions):
             'timestamp': fake.date_time_between(start_date='-30d', end_date='now'),
             'upi_id': sender['upi_id']
         })
-    
+        
     return transactions
+
+def inject_task_scam(accounts, transactions, num_victims=5, layers=3):
+    """
+    Task Scam: Multiple victims send to one collection account, which then rapidly fans out to layering accounts.
+    """
+    victims = random.sample(accounts, num_victims)
+    collection = random.choice([a for a in accounts if a not in victims])
+    collection['is_mule'] = True
+    collection['role'] = 'collection'
+    
+    layering_nodes = random.sample([a for a in accounts if a not in victims and a != collection], layers)
+    for l in layering_nodes:
+        l['is_mule'] = True
+        l['role'] = 'layering'
+        
+    base_time = fake.date_time_between(start_date='-5d', end_date='now')
+    
+    # Victims to Collection (Fan-in)
+    total_scam_amount = 0
+    for v in victims:
+        amt = round(random.uniform(5000.0, 20000.0), 2)
+        total_scam_amount += amt
+        transactions.append({
+            'transaction_id': f"TXN{fake.unique.random_number(digits=10)}",
+            'sender_id': v['account_id'],
+            'receiver_id': collection['account_id'],
+            'amount': amt,
+            'timestamp': base_time - timedelta(minutes=random.randint(1, 60)),
+            'upi_id': v['upi_id']
+        })
+        
+    # Collection to Layering (Fan-out)
+    split_amt = round(total_scam_amount / layers, 2)
+    for l in layering_nodes:
+        transactions.append({
+            'transaction_id': f"TXN{fake.unique.random_number(digits=10)}",
+            'sender_id': collection['account_id'],
+            'receiver_id': l['account_id'],
+            'amount': split_amt,
+            'timestamp': base_time + timedelta(minutes=random.randint(1, 15)), # Rapid movement
+            'upi_id': collection['upi_id']
+        })
+
+def inject_investment_scam(accounts, transactions, num_victims=15):
+    """
+    Investment Scam: Large number of victims send varying amounts to a supposedly 'legitimate' high-value collection node.
+    It then funnels into an offshore/cash-out node over several days.
+    """
+    victims = random.sample(accounts, num_victims)
+    collection = random.choice([a for a in accounts if a not in victims])
+    collection['is_mule'] = True
+    collection['role'] = 'investment_collection'
+    
+    cash_out = random.choice([a for a in accounts if a not in victims and a != collection])
+    cash_out['is_mule'] = True
+    cash_out['role'] = 'cash_out'
+    
+    base_time = fake.date_time_between(start_date='-15d', end_date='-2d')
+    
+    total_collected = 0
+    for v in victims:
+        amt = round(random.uniform(20000.0, 150000.0), 2)
+        total_collected += amt
+        transactions.append({
+            'transaction_id': f"TXN{fake.unique.random_number(digits=10)}",
+            'sender_id': v['account_id'],
+            'receiver_id': collection['account_id'],
+            'amount': amt,
+            'timestamp': base_time + timedelta(hours=random.randint(1, 72)),
+            'upi_id': v['upi_id']
+        })
+        
+    # Cash-out in chunks
+    chunks = random.randint(2, 5)
+    chunk_amt = round(total_collected / chunks, 2)
+    for i in range(chunks):
+        transactions.append({
+            'transaction_id': f"TXN{fake.unique.random_number(digits=10)}",
+            'sender_id': collection['account_id'],
+            'receiver_id': cash_out['account_id'],
+            'amount': chunk_amt,
+            'timestamp': base_time + timedelta(hours=72 + (i * 12)),
+            'upi_id': collection['upi_id']
+        })
 
 def load_postgres(transactions):
     print("Connecting to PostgreSQL...")
@@ -94,20 +168,19 @@ def load_neo4j(accounts, transactions):
     
     with driver.session() as session:
         print(f"Inserting {len(accounts)} accounts into Neo4j...")
-        # Create unique constraint on Account ID (Neo4j 5+ syntax)
         try:
             session.run("CREATE CONSTRAINT account_id IF NOT EXISTS FOR (a:Account) REQUIRE a.id IS UNIQUE")
         except Exception as e:
-            print("Warning on constraint:", e)
+            pass
 
         for acc in accounts:
             session.run(
                 """
                 MERGE (a:Account {id: $account_id})
-                SET a.name = $name, a.upi_id = $upi_id, a.is_mule = $is_mule
+                SET a.name = $name, a.upi_id = $upi_id, a.is_mule = $is_mule, a.role = $role
                 """,
                 account_id=acc['account_id'], name=acc['name'], 
-                upi_id=acc['upi_id'], is_mule=acc['is_mule']
+                upi_id=acc['upi_id'], is_mule=acc['is_mule'], role=acc['role']
             )
         
         print(f"Inserting {len(transactions)} relationships into Neo4j...")
@@ -128,14 +201,24 @@ def load_neo4j(accounts, transactions):
     print("Neo4j load complete.")
 
 if __name__ == "__main__":
-    NUM_ACCOUNTS = 50
-    NUM_TXNS = 500
+    NUM_ACCOUNTS = 100
+    NUM_TXNS = 800
     
     print("Generating synthetic data...")
     accs = generate_accounts(NUM_ACCOUNTS)
     txns = generate_transactions(accs, NUM_TXNS)
     
+    # Inject Scam Topologies
+    print("Injecting Task Scam Topology 1...")
+    inject_task_scam(accs, txns, num_victims=8, layers=4)
+    print("Injecting Task Scam Topology 2...")
+    inject_task_scam(accs, txns, num_victims=5, layers=2)
+    
+    print("Injecting Investment Scam Topology...")
+    inject_investment_scam(accs, txns, num_victims=12)
+    
     print("Loading databases...")
     load_postgres(txns)
     load_neo4j(accs, txns)
     print("Done! Data is ready for ML and Graph Analysis.")
+
