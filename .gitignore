@@ -25,3 +25,23 @@ Thumbs.db
 
 # API Secrets
 api/.env
+
+# Dependencies committed by mistake earlier; never track them
+api/node_modules/
+
+# Python
+**/__pycache__/
+*.pyc
+ml/venv/
+data_generator/venv/
+
+# ML training data is rebuilt by ml/export_original_worlds.py and ml/train.py
+ml/data/
+
+# Android release signing (keep these private and backed up)
+mobile/android/key.properties
+*.jks
+*.keystore
+
+# Test output (CI uploads it as an artifact)
+test-results/

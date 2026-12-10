@@ -878,6 +878,7 @@ POST /ml/graph
 - [ ] No real payment credentials are collected
 - [ ] No unauthorized bank/UPI integration exists
 
+
 ---
 
 ## Final Principle
@@ -907,5 +908,3 @@ Evidence is verified
         ↓
 Investigation report is generated
 ```
-
-The UI must remain consistent with `finalized_ui_reference.png`.
