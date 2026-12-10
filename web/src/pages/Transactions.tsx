@@ -80,6 +80,7 @@ const Transactions: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             sx={{ bgcolor: '#fff', borderRadius: 1, width: 300 }}
             slotProps={{
+              htmlInput: { 'data-testid': 'transactions-search' },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -89,14 +90,14 @@ const Transactions: React.FC = () => {
               }
             }}
           />
-          <IconButton sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Filter size={18}/></IconButton>
-          <IconButton sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Download size={18}/></IconButton>
+          <IconButton data-testid="transactions-filter-button" sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Filter size={18}/></IconButton>
+          <IconButton data-testid="transactions-download-button" sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Download size={18}/></IconButton>
         </Box>
       </Box>
 
       <Card elevation={0} sx={{ borderRadius: 2, border: '1px solid #E2E8F0' }}>
         <TableContainer>
-          <Table sx={{ minWidth: 650 }} aria-label="transactions table">
+          <Table data-testid="transactions-table" sx={{ minWidth: 650 }} aria-label="transactions table">
             <TableHead sx={{ bgcolor: '#F8FAFC' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Transaction ID</TableCell>
@@ -109,22 +110,22 @@ const Transactions: React.FC = () => {
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow>
+                <TableRow data-testid="transactions-loading">
                   <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading transactions...</TableCell>
                 </TableRow>
               ) : transactions.length === 0 ? (
-                <TableRow>
+                <TableRow data-testid="transactions-empty">
                   <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>No transactions found for "{searchQuery}"</TableCell>
                 </TableRow>
               ) : (
                 transactions.map((tx) => (
-                  <TableRow key={tx.transaction_id} hover>
-                    <TableCell sx={{ fontWeight: 500 }}>{tx.transaction_id}</TableCell>
-                    <TableCell>{new Date(tx.timestamp).toLocaleString()}</TableCell>
-                    <TableCell>{tx.sender_id}</TableCell>
-                    <TableCell>{tx.receiver_id}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>₹{parseFloat(tx.amount).toLocaleString()}</TableCell>
-                    <TableCell>{getRiskChip(tx.risk_level)}</TableCell>
+                  <TableRow key={tx.transaction_id} data-testid={`transactions-row-${tx.transaction_id}`} hover>
+                    <TableCell data-testid={`transactions-cell-id-${tx.transaction_id}`} sx={{ fontWeight: 500 }}>{tx.transaction_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-time-${tx.transaction_id}`}>{new Date(tx.timestamp).toLocaleString()}</TableCell>
+                    <TableCell data-testid={`transactions-cell-sender-${tx.transaction_id}`}>{tx.sender_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-receiver-${tx.transaction_id}`}>{tx.receiver_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-amount-${tx.transaction_id}`} sx={{ fontWeight: 600 }}>₹{parseFloat(tx.amount).toLocaleString()}</TableCell>
+                    <TableCell data-testid={`transactions-cell-risk-${tx.transaction_id}`}>{getRiskChip(tx.risk_level)}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -132,6 +133,7 @@ const Transactions: React.FC = () => {
           </Table>
         </TableContainer>
         <TablePagination
+          data-testid="transactions-pagination"
           component="div"
           count={totalRows}
           page={page}

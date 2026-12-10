@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// "Alerts" tab: mule signals computed from the payments data by the API.
 ///  - Fast cash-out: money sent on within an hour of arriving.
@@ -65,10 +66,15 @@ class _AlertListScreenState extends State<AlertListScreen> {
             ],
             selected: _filter,
             onChanged: (f) => setState(() => _filter = f),
+            semanticsIdOf: (f) => switch (f) {
+              _Filter.all => 'alerts_filter_all',
+              _Filter.fastCashOut => 'alerts_filter_fast_cash_out',
+              _Filter.passThrough => 'alerts_filter_pass_through',
+            },
           ),
           const SizedBox(height: 20),
           if (_error != null && alerts == null)
-            MgMessage.error(_error!, onRetry: _load)
+            MgMessage.error(_error!, onRetry: _load, semanticsId: 'alerts_error')
           else if (shown == null)
             const MgSkeleton(rows: 5)
           else if (shown.isEmpty)
@@ -76,17 +82,18 @@ class _AlertListScreenState extends State<AlertListScreen> {
               icon: Icons.notifications_none,
               title: 'No alerts',
               body: 'No account matches this pattern in the payments data.',
+              semanticsId: 'alerts_empty',
             )
           else
             MgPanel(children: [
               for (final a in shown)
-                _AlertRow(
+                testId('alert_row_${a['accountId']}_${a['kind']}', _AlertRow(
                   alert: a,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => AccountInvestigationScreen(accountId: a['accountId'].toString())),
                   ),
-                ),
+                )),
             ]),
         ],
       ),

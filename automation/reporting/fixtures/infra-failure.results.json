@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "suite": "selenium",
+  "surface": "web",
+  "shard": null,
+  "run": {
+    "startedAt": "2026-12-10T10:00:00.000Z",
+    "finishedAt": "2026-12-10T10:05:00.000Z",
+    "commit": "0000000000000000000000000000000000000000",
+    "ref": "refs/heads/main",
+    "runner": "local",
+    "runId": null,
+    "runAttempt": null,
+    "workflow": null,
+    "githubRunUrl": null,
+    "command": "fixture",
+    "retriesAllowed": 1
+  },
+  "outcome": "infrastructure_error",
+  "infrastructureError": "API did not become healthy within 120 s (see logs/api.log)",
+  "environment": {
+    "os": "linux",
+    "node": "v24.0.0",
+    "services": {
+      "postgres": true,
+      "neo4j": true,
+      "authEmulator": true,
+      "ml": true,
+      "api": true
+    },
+    "browser": "chrome 158",
+    "device": null,
+    "appVersion": null
+  },
+  "tests": [],
+  "metrics": [],
+  "artifacts": [
+    "logs/api.log"
+  ]
+}

@@ -8,7 +8,7 @@ const Settings: React.FC = () => {
   return (
     <Box>
       <Box sx={{ mb: 4 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Typography data-testid="settings-heading" variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <SettingsIcon color={theme.palette.primary.main} /> System Settings
         </Typography>
       </Box>
@@ -18,7 +18,7 @@ const Settings: React.FC = () => {
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Risk Engine Configuration</Typography>
           
           <FormControlLabel
-            control={<Switch defaultChecked color="primary" />}
+            control={<Switch defaultChecked color="primary" slotProps={{ input: { 'data-testid': 'settings-hybrid-fusion' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
             label={<Typography sx={{ fontWeight: 500 }}>Enable Hybrid Fusion Model</Typography>}
             sx={{ mb: 2, display: 'block' }}
           />
@@ -31,18 +31,18 @@ const Settings: React.FC = () => {
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Notification Preferences</Typography>
 
           <FormControlLabel
-            control={<Switch defaultChecked color="primary" />}
+            control={<Switch defaultChecked color="primary" slotProps={{ input: { 'data-testid': 'settings-email-alerts' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
             label="Email alerts for Critical Risk incidents"
             sx={{ mb: 2, display: 'block' }}
           />
           <FormControlLabel
-            control={<Switch defaultChecked color="primary" />}
+            control={<Switch defaultChecked color="primary" slotProps={{ input: { 'data-testid': 'settings-auto-assignment' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
             label="Automated analyst assignment for user reports"
             sx={{ mb: 4, display: 'block' }}
           />
 
           <Box sx={{ mt: 6, display: 'flex', justifyContent: 'flex-end' }}>
-            <Button variant="contained" color="primary" startIcon={<Save size={18} />}>
+            <Button data-testid="settings-save" variant="contained" color="primary" startIcon={<Save size={18} />}>
               Save Changes
             </Button>
           </Box>

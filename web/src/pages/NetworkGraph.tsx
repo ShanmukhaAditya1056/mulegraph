@@ -14,6 +14,7 @@ import {
 import { PieChart, Pie, Cell, BarChart, Bar, ResponsiveContainer, XAxis, Tooltip } from 'recharts';
 import { useNavigate } from 'react-router-dom';
 import { API_ORIGIN } from '../lib/api';
+import { exposeCy } from '../lib/qa';
 
 const COLORS = {
   target: '#F04438',
@@ -114,7 +115,7 @@ const NetworkGraph: React.FC = () => {
                 <Box>
                   <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500 }}>{kpi.title}</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>{kpi.value}</Typography>
+                    <Typography data-testid={`networks-kpi-${kpi.title.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-+$/, '')}-value`} variant="h6" sx={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>{kpi.value}</Typography>
                     <Typography variant="caption" sx={{ color: kpi.trendColor, fontWeight: 600 }}>{kpi.trend}</Typography>
                   </Box>
                 </Box>
@@ -137,7 +138,7 @@ const NetworkGraph: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchGraph(searchQuery)}
-                slotProps={{ input: {
+                slotProps={{ htmlInput: { 'data-testid': 'networks-search' }, input: {
                   startAdornment: <InputAdornment position="start"><Search size={16}/></InputAdornment>,
                   sx: { borderRadius: 2, bgcolor: '#F8FAFC', width: 200 }
                 } }}
@@ -149,9 +150,9 @@ const NetworkGraph: React.FC = () => {
                 <MenuItem value="all">All Risk Levels</MenuItem>
               </Select>
               <Box sx={{ flexGrow: 1 }} />
-              <Button startIcon={<Maximize size={16}/>} variant="outlined" size="small" sx={{ borderRadius: 2, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1' }}>Expand</Button>
-              <Button startIcon={<RotateCcw size={16}/>} variant="outlined" size="small" sx={{ borderRadius: 2, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1' }}>Reset</Button>
-              <Button startIcon={<Download size={16}/>} variant="contained" size="small" sx={{ borderRadius: 2, textTransform: 'none', bgcolor: '#0F766E' }}>Export</Button>
+              <Button data-testid="networks-expand" startIcon={<Maximize size={16}/>} variant="outlined" size="small" sx={{ borderRadius: 2, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1' }}>Expand</Button>
+              <Button data-testid="networks-reset" startIcon={<RotateCcw size={16}/>} variant="outlined" size="small" sx={{ borderRadius: 2, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1' }}>Reset</Button>
+              <Button data-testid="networks-export" startIcon={<Download size={16}/>} variant="contained" size="small" sx={{ borderRadius: 2, textTransform: 'none', bgcolor: '#0F766E' }}>Export</Button>
             </Box>
 
             {/* Legend */}
@@ -166,21 +167,21 @@ const NetworkGraph: React.FC = () => {
             </Box>
 
             {/* Canvas */}
-            <Box sx={{ flexGrow: 1, position: 'relative', bgcolor: '#fff' }}>
+            <Box data-testid="networks-graph" sx={{ flexGrow: 1, position: 'relative', bgcolor: '#fff' }}>
               
               {/* Zoom controls */}
               <Paper elevation={2} sx={{ position: 'absolute', right: 16, top: 16, zIndex: 10, display: 'flex', flexDirection: 'column', borderRadius: 2 }}>
-                <IconButton size="small"><Plus size={18}/></IconButton>
+                <IconButton data-testid="networks-zoom-in" size="small"><Plus size={18}/></IconButton>
                 <Divider />
-                <IconButton size="small"><Minus size={18}/></IconButton>
+                <IconButton data-testid="networks-zoom-out" size="small"><Minus size={18}/></IconButton>
                 <Divider />
-                <IconButton size="small"><Maximize size={18}/></IconButton>
+                <IconButton data-testid="networks-zoom-fit" size="small"><Maximize size={18}/></IconButton>
                 <Divider />
-                <IconButton size="small"><Search size={18}/></IconButton>
+                <IconButton data-testid="networks-zoom-search" size="small"><Search size={18}/></IconButton>
               </Paper>
 
               {loading ? (
-                <Box sx={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                <Box data-testid="networks-graph-loading" sx={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
                    <Typography>Loading graph...</Typography>
                 </Box>
               ) : networkData.length > 0 ? (
@@ -253,6 +254,7 @@ const NetworkGraph: React.FC = () => {
                     levelWidth: () => 1
                   }}
                   cy={(cy) => {
+                    exposeCy('networks', cy);
                     cy.on('tap', 'node', async (evt) => {
                       const nodeData = evt.target.data();
                       try {
@@ -265,7 +267,7 @@ const NetworkGraph: React.FC = () => {
                   }}
                 />
               ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+                <Box data-testid="networks-graph-empty" sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
                   <Activity size={64} style={{ opacity: 0.2, marginBottom: 16 }} />
                   <Typography>Search for an account to render the network graph.</Typography>
                 </Box>
@@ -278,34 +280,34 @@ const NetworkGraph: React.FC = () => {
           <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 650, display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F172A' }}>Node Details</Typography>
-              <IconButton size="small"><X size={18}/></IconButton>
+              <IconButton data-testid="networks-node-close" size="small"><X size={18}/></IconButton>
             </Box>
             
             {selectedNode ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
+              <Box data-testid="networks-node-details" sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
                 <Box sx={{ px: 3, pt: 1, pb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
                   <Avatar sx={{ bgcolor: selectedNode.is_mule ? COLORS.target : COLORS.connected, width: 64, height: 64 }}>
                      <User size={32}/>
                   </Avatar>
                   <Box>
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{selectedNode.account_id || selectedNode.id}</Typography>
-                      {selectedNode.is_mule && <Chip label="Target Account" size="small" sx={{ height: 20, fontSize: '10px', bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 600 }}/>}
+                      <Typography data-testid="networks-node-title" variant="h6" sx={{ fontWeight: 700 }}>{selectedNode.account_id || selectedNode.id}</Typography>
+                      {selectedNode.is_mule && <Chip data-testid="networks-node-target-chip" label="Target Account" size="small" sx={{ height: 20, fontSize: '10px', bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 600 }}/>}
                     </Box>
                     <Typography variant="caption" color="text.secondary">Risk Score</Typography>
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, color: selectedNode.is_mule ? '#B91C1C' : '#047857' }}>
+                      <Typography data-testid="networks-node-risk-score" variant="subtitle1" sx={{ fontWeight: 700, color: selectedNode.is_mule ? '#B91C1C' : '#047857' }}>
                          {selectedNode.is_mule ? '82/100' : '12/100'}
                       </Typography>
-                      <Chip label={selectedNode.is_mule ? "High Risk" : "Low Risk"} size="small" sx={{ height: 20, fontSize: '10px', bgcolor: selectedNode.is_mule ? '#FEE2E2' : '#D1FAE5', color: selectedNode.is_mule ? '#B91C1C' : '#047857', fontWeight: 600 }}/>
+                      <Chip data-testid="networks-node-risk-chip" label={selectedNode.is_mule ? "High Risk" : "Low Risk"} size="small" sx={{ height: 20, fontSize: '10px', bgcolor: selectedNode.is_mule ? '#FEE2E2' : '#D1FAE5', color: selectedNode.is_mule ? '#B91C1C' : '#047857', fontWeight: 600 }}/>
                     </Box>
                   </Box>
                 </Box>
                 
-                <Tabs value={activeTab} onChange={(_e, v) => setActiveTab(v)} sx={{ px: 2, borderBottom: '1px solid #E2E8F0', minHeight: 40 }}>
-                  <Tab label="Overview" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
-                  <Tab label="Transactions" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
-                  <Tab label="Connections" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
+                <Tabs data-testid="networks-node-tabs" value={activeTab} onChange={(_e, v) => setActiveTab(v)} sx={{ px: 2, borderBottom: '1px solid #E2E8F0', minHeight: 40 }}>
+                  <Tab data-testid="networks-node-tab-overview" label="Overview" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
+                  <Tab data-testid="networks-node-tab-transactions" label="Transactions" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
+                  <Tab data-testid="networks-node-tab-connections" label="Connections" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
                 </Tabs>
 
                 <Box sx={{ p: 3, flexGrow: 1, overflowY: 'auto' }}>
@@ -314,61 +316,61 @@ const NetworkGraph: React.FC = () => {
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <User size={16}/> <Typography variant="body2">Account ID</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.account_id || selectedNode.id}</Typography>
+                      <Typography data-testid="networks-node-account-id" variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.account_id || selectedNode.id}</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <ShieldAlert size={16}/> <Typography variant="body2">UPI ID</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.upi_id || 'N/A'}</Typography>
+                      <Typography data-testid="networks-node-upi-id" variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.upi_id || 'N/A'}</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <User size={16}/> <Typography variant="body2">Account Type</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>Individual</Typography>
+                      <Typography data-testid="networks-node-account-type" variant="body2" sx={{ fontWeight: 600 }}>Individual</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <Calendar size={16}/> <Typography variant="body2">First Seen</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>12 Sep 2024</Typography>
+                      <Typography data-testid="networks-node-first-seen" variant="body2" sx={{ fontWeight: 600 }}>12 Sep 2024</Typography>
                     </Box>
                     <Divider sx={{ my: 1 }}/>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <Repeat size={16}/> <Typography variant="body2">Total Transactions</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.stats?.total_tx || 0}</Typography>
+                      <Typography data-testid="networks-node-total-transactions" variant="body2" sx={{ fontWeight: 600 }}>{selectedNode.stats?.total_tx || 0}</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <Activity size={16}/> <Typography variant="body2">Total Received</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(selectedNode.stats?.total_inflow || '0')).toLocaleString()}</Typography>
+                      <Typography data-testid="networks-node-total-received" variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(selectedNode.stats?.total_inflow || '0')).toLocaleString()}</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <Activity size={16}/> <Typography variant="body2">Total Sent</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(selectedNode.stats?.total_outflow || '0')).toLocaleString()}</Typography>
+                      <Typography data-testid="networks-node-total-sent" variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(selectedNode.stats?.total_outflow || '0')).toLocaleString()}</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: '#64748B' }}>
                          <Wallet size={16}/> <Typography variant="body2">Current Balance</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>₹ 16,820</Typography>
+                      <Typography data-testid="networks-node-current-balance" variant="body2" sx={{ fontWeight: 600 }}>₹ 16,820</Typography>
                     </Box>
                   </Box>
                 </Box>
                 
                 <Box sx={{ p: 2, display: 'flex', gap: 2, borderTop: '1px solid #E2E8F0' }}>
-                   <Button variant="outlined" fullWidth sx={{ borderRadius: 2, textTransform: 'none', color: '#0F766E', borderColor: '#0F766E' }} onClick={() => navigate(`/investigations/${selectedNode.account_id || selectedNode.id}`)}>View Full Details</Button>
-                   <Button variant="contained" fullWidth sx={{ borderRadius: 2, textTransform: 'none', bgcolor: '#0F766E' }} onClick={() => navigate(`/investigations/${selectedNode.account_id || selectedNode.id}`)}>Investigate →</Button>
+                   <Button data-testid="networks-view-full-details" variant="outlined" fullWidth sx={{ borderRadius: 2, textTransform: 'none', color: '#0F766E', borderColor: '#0F766E' }} onClick={() => navigate(`/investigations/${selectedNode.account_id || selectedNode.id}`)}>View Full Details</Button>
+                   <Button data-testid="networks-investigate" variant="contained" fullWidth sx={{ borderRadius: 2, textTransform: 'none', bgcolor: '#0F766E' }} onClick={() => navigate(`/investigations/${selectedNode.account_id || selectedNode.id}`)}>Investigate →</Button>
                 </Box>
               </Box>
             ) : (
-              <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8' }}>
+              <Box data-testid="networks-node-empty" sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8' }}>
                 <Typography>Click on a node in the graph to view details.</Typography>
               </Box>
             )}

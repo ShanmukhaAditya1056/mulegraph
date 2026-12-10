@@ -1,0 +1,56 @@
+name: API Baseline
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - automation/HANDOFF.md
+      - automation/README.md
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: UTC
+      QA_PG_HOST: 127.0.0.1
+      QA_PG_PORT: '5432'
+      QA_PG_USER: postgres
+      QA_PG_PASSWORD: qa-postgres-password
+      QA_NEO4J_URI: bolt://127.0.0.1:7687
+      QA_NEO4J_USER: neo4j
+      QA_NEO4J_PASSWORD: qa-neo4j-password
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: qa-postgres-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      neo4j:
+        image: neo4j:5.26-community
+        env:
+          NEO4J_AUTH: neo4j/qa-neo4j-password
+        ports: ['7687:7687']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/qa-env
+      - uses: grafana/setup-k6-action@v1
+      - name: Install performance test dependencies
+        run: npm ci --prefix automation/performance --no-audit --no-fund
+      - name: Run k6 baseline
+        working-directory: automation/performance
+        env:
+          PERF_K6: native
+        run: npm run baseline
+      - name: Build and upload performance reports
+        if: always()
+        uses: ./.github/actions/qa-report
+        with:
+          suite: performance
+          results: qa-results/performance

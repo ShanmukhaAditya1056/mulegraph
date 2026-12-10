@@ -93,6 +93,7 @@ const Layout: React.FC = () => {
           {menuItems.filter(item => !item.bottom).map((item) => (
             <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
               <ListItemButton
+                data-testid={`nav-${item.path.slice(1)}`}
                 selected={location.pathname === item.path}
                 onClick={() => navigate(item.path)}
                 sx={{
@@ -125,6 +126,7 @@ const Layout: React.FC = () => {
           {menuItems.filter(item => item.bottom).map((item) => (
             <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
               <ListItemButton
+                data-testid={`nav-${item.path.slice(1)}`}
                 selected={location.pathname === item.path}
                 onClick={() => navigate(item.path)}
                 sx={{ borderRadius: 2 }}
@@ -139,6 +141,7 @@ const Layout: React.FC = () => {
           <Divider sx={{ my: 1 }} />
           <ListItem disablePadding>
             <ListItemButton
+              data-testid="nav-logout"
               onClick={handleLogout}
               sx={{ borderRadius: 2, '&:hover': { bgcolor: 'rgba(224, 82, 82, 0.05)', color: theme.palette.error.main } }}
             >
@@ -162,10 +165,10 @@ const Layout: React.FC = () => {
               </IconButton>
               <Box sx={{ display: 'flex', alignItems: 'center', textAlign: 'right' }}>
                 <Box sx={{ mr: 1.5 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0B1726' }}>
+                  <Typography data-testid="topbar-user-name" variant="subtitle2" sx={{ fontWeight: 600, color: '#0B1726' }}>
                     {user?.displayName || 'Analyst'}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                  <Typography data-testid="topbar-user-email" variant="caption" sx={{ color: theme.palette.text.secondary }}>
                     {user?.email || 'admin'}
                   </Typography>
                 </Box>

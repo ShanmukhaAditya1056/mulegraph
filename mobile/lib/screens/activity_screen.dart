@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
 import 'case_details_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// Everything the signed-in investigator has done, newest first. The server
 /// records it; nobody can edit or delete an entry.
@@ -72,6 +73,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget build(BuildContext context) {
     return MgPage(
       title: 'Your activity',
+      titleId: 'activity_title',
+      backId: 'activity_back',
       subtitle: _loading ? null : '${formatCount(_total)} entries, kept by the server',
       onRefresh: _load,
       body: _body(),
@@ -80,21 +83,27 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   Widget _body() {
     if (_loading) return const MgSkeleton(rows: 6);
-    if (_error != null) return MgMessage.error(_error!, onRetry: _load);
+    if (_error != null) return MgMessage.error(_error!, onRetry: _load, semanticsId: 'activity_error');
     if (_entries.isEmpty) {
       return const MgMessage(
         icon: Icons.history,
         title: 'Nothing yet',
         body: 'Accounts you open, searches and cases show up here.',
+        semanticsId: 'activity_empty',
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MgPanel(children: [for (final e in _entries) ActivityRow(e)]),
+        MgPanel(children: [for (final (i, e) in _entries.indexed) ActivityRow(e, semanticsId: 'activity_row_$i')]),
         if (_entries.length < _total) ...[
           const SizedBox(height: 16),
-          MgButton(label: 'Show older', secondary: true, loading: _loadingMore, onPressed: _loadMore),
+          MgButton(
+              label: 'Show older',
+              semanticsId: 'activity_show_older',
+              secondary: true,
+              loading: _loadingMore,
+              onPressed: _loadMore),
         ],
       ],
     );
@@ -103,8 +112,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
 /// One activity entry: what happened, where, and when. Accounts and cases open on tap.
 class ActivityRow extends StatelessWidget {
-  const ActivityRow(this.entry, {super.key});
+  const ActivityRow(this.entry, {super.key, this.semanticsId});
   final Map<String, dynamic> entry;
+  final String? semanticsId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +145,7 @@ class ActivityRow extends StatelessWidget {
             _ => null,
           };
     final meta = [if (at != null) relativeTime(at), ?client].join(', ');
-    return InkWell(
+    return testId(semanticsId, InkWell(
       onTap: destination == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => destination)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
@@ -160,6 +170,6 @@ class ActivityRow extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

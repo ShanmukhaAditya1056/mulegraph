@@ -1,0 +1,65 @@
+# Artillery equivalent of the k6 baseline, for local runs only (CI uses k6).
+# Run with:  node automation/performance/local/run-local.mjs --tool artillery
+# run-local.mjs fills __VUS__ and __CYCLES__, mints emulator tokens into tokens.csv and starts the
+# disposable QA environment. Same request mix as k6 (20-step cycle, weights 1/4/3/4/3/3/2) and the
+# same mean think time (1 s; k6 draws 0.5-1.5 s uniformly). 100 VUs x 3 cycles of 20 requests at
+# ~1 s each gives ~60 s of continuous load. Artillery's warm-up is not separated from the
+# measurement, so compare its numbers with k6 as a cross-check, not as the reported baseline.
+config:
+  target: "{{ $env.API_URL }}"
+  phases:
+    - name: baseline
+      duration: 1
+      arrivalCount: __VUS__
+  payload:
+    path: tokens.csv
+    fields: [token]
+    order: sequence
+    skipHeader: true
+  http:
+    timeout: 30
+scenarios:
+  - name: analyst mix
+    flow:
+      - loop:
+          - get: { url: "/api/health", name: "health" }
+          - think: 1
+          - get: { url: "/api/accounts/search?q=&tier=all", name: "accounts_search", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/MULE01", name: "account_by_id", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/transactions?page=1&search=", name: "transactions", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/incidents?page=1", name: "incidents", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/dashboard/stats", name: "dashboard_stats", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/me/summary", name: "me_summary", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/search?q=MULE&tier=high", name: "accounts_search", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/transactions?page=2&search=", name: "transactions", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/MULE01", name: "account_by_id", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/incidents?page=1", name: "incidents", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/dashboard/stats", name: "dashboard_stats", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/search?q=okaxis&tier=all", name: "accounts_search", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/transactions?page=1&search=MULE01", name: "transactions", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/me/summary", name: "me_summary", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/MULE01", name: "account_by_id", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/incidents?page=1", name: "incidents", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/dashboard/stats", name: "dashboard_stats", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/accounts/search?q=V0&tier=low", name: "accounts_search", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+          - get: { url: "/api/transactions?page=1&search=", name: "transactions", headers: { Authorization: "Bearer {{ token }}" } }
+          - think: 1
+        count: __CYCLES__

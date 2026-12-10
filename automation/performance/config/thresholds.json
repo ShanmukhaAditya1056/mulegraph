@@ -1,0 +1,17 @@
+{
+  "provisional": true,
+  "note": "PROVISIONAL placeholders chosen by QA, not product targets: no service-level objective for MuleGraph has been agreed. Replace with targets from the product owner. Override with PERF_THRESHOLDS (a path to a JSON file like this one, or inline JSON). null disables a check.",
+  "default": {
+    "errorRateMax": 0.01,
+    "checksRateMin": 0.99,
+    "p95MsMax": 1000,
+    "p99MsMax": 2000,
+    "rpsMin": null,
+    "rateLimitedMax": 0,
+    "endpoints": {}
+  },
+  "profiles": {
+    "stress": { "errorRateMax": 0.05, "p95MsMax": 3000, "p99MsMax": 5000 },
+    "spike": { "errorRateMax": 0.05, "p95MsMax": 3000, "p99MsMax": 5000 }
+  }
+}

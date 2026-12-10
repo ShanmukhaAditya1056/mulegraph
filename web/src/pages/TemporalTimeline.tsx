@@ -92,7 +92,7 @@ const TemporalTimeline: React.FC = () => {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && setTargetAccount(searchInput)}
-          slotProps={{ input: {
+          slotProps={{ htmlInput: { 'data-testid': 'timeline-search' }, input: {
             startAdornment: <InputAdornment position="start"><Search size={16}/></InputAdornment>,
             sx: { borderRadius: 2, bgcolor: '#FFFFFF', width: 250 }
           } }}
@@ -112,7 +112,7 @@ const TemporalTimeline: React.FC = () => {
                 </Box>
                 <Box>
                   <Typography variant="body2" color="textSecondary">Transaction Velocity</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: stats.isBurst ? theme.palette.error.main : theme.palette.success.main }}>{stats.velocity}</Typography>
+                  <Typography data-testid="timeline-stat-velocity" variant="subtitle1" sx={{ fontWeight: 700, color: stats.isBurst ? theme.palette.error.main : theme.palette.success.main }}>{stats.velocity}</Typography>
                 </Box>
               </Box>
 
@@ -122,7 +122,7 @@ const TemporalTimeline: React.FC = () => {
                 </Box>
                 <Box>
                   <Typography variant="body2" color="textSecondary">Avg Holding Time</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10 ? theme.palette.warning.main : theme.palette.text.primary }}>{stats.avgHoldingTime}</Typography>
+                  <Typography data-testid="timeline-stat-avg-holding-time" variant="subtitle1" sx={{ fontWeight: 700, color: stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10 ? theme.palette.warning.main : theme.palette.text.primary }}>{stats.avgHoldingTime}</Typography>
                 </Box>
               </Box>
 
@@ -132,7 +132,7 @@ const TemporalTimeline: React.FC = () => {
                 </Box>
                 <Box>
                   <Typography variant="body2" color="textSecondary">Account Age</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>14 Days</Typography>
+                  <Typography data-testid="timeline-stat-account-age" variant="subtitle1" sx={{ fontWeight: 700 }}>14 Days</Typography>
                 </Box>
               </Box>
 
@@ -142,7 +142,7 @@ const TemporalTimeline: React.FC = () => {
                 </Box>
                 <Box>
                   <Typography variant="body2" color="textSecondary">Fan-in / Fan-out</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: stats.fanIn > stats.fanOut * 2 ? theme.palette.error.main : theme.palette.success.main }}>
+                  <Typography data-testid="timeline-stat-fan-in-out" variant="subtitle1" sx={{ fontWeight: 700, color: stats.fanIn > stats.fanOut * 2 ? theme.palette.error.main : theme.palette.success.main }}>
                     {stats.fanIn} In / {stats.fanOut} Out
                   </Typography>
                 </Box>
@@ -150,7 +150,7 @@ const TemporalTimeline: React.FC = () => {
               
               <Divider sx={{ my: 3 }} />
               
-              <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
+              <Typography data-testid="timeline-summary" variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
                 {stats.isBurst 
                   ? "The account shows a classic rapid collection and immediate onward transfer pattern. Funds are held for a very short time before being forwarded, highly indicative of a layering mule account."
                   : "The account shows normal transaction patterns with standard holding periods."}
@@ -165,7 +165,7 @@ const TemporalTimeline: React.FC = () => {
             <CardContent sx={{ p: 4 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>Chronological Events</Typography>
-                {stats.isBurst && <Chip icon={<AlertTriangle size={14} />} label="Potential Layering Sequence Detected" color="error" size="small" sx={{ fontWeight: 600, pl: 0.5 }} />}
+                {stats.isBurst && <Chip data-testid="timeline-layering-chip" icon={<AlertTriangle size={14} />} label="Potential Layering Sequence Detected" color="error" size="small" sx={{ fontWeight: 600, pl: 0.5 }} />}
               </Box>
 
               <Box sx={{ position: 'relative' }}>
@@ -173,16 +173,16 @@ const TemporalTimeline: React.FC = () => {
                 <Box sx={{ position: 'absolute', left: '104px', top: 0, bottom: 0, width: '2px', bgcolor: '#E2E8F0', zIndex: 0 }} />
 
                 {loading ? (
-                  <Typography align="center" sx={{ my: 4 }}>Loading timeline...</Typography>
+                  <Typography data-testid="timeline-loading" align="center" sx={{ my: 4 }}>Loading timeline...</Typography>
                 ) : timeline.length === 0 ? (
-                  <Typography align="center" sx={{ my: 4 }}>No transactions found for this account.</Typography>
+                  <Typography data-testid="timeline-empty" align="center" sx={{ my: 4 }}>No transactions found for this account.</Typography>
                 ) : timeline.map((tx: any, index: number) => {
                   const isAnomaly = parseFloat(tx.amount) > 100000;
                   return (
-                  <Box key={index} sx={{ display: 'flex', mb: 4, position: 'relative', zIndex: 1 }}>
+                  <Box key={index} data-testid={`timeline-row-${tx.transaction_id}`} sx={{ display: 'flex', mb: 4, position: 'relative', zIndex: 1 }}>
                     {/* Time */}
                     <Box sx={{ width: '90px', pt: 1, textAlign: 'right', pr: 3 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
+                      <Typography data-testid={`timeline-cell-time-${tx.transaction_id}`} variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
                         {new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Typography>
                     </Box>
@@ -219,18 +219,18 @@ const TemporalTimeline: React.FC = () => {
                       }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.sender_id}</Typography>
+                            <Typography data-testid={`timeline-cell-sender-${tx.transaction_id}`} variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.sender_id}</Typography>
                             <ArrowRight size={16} color={theme.palette.text.secondary} />
-                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.receiver_id}</Typography>
+                            <Typography data-testid={`timeline-cell-receiver-${tx.transaction_id}`} variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.receiver_id}</Typography>
                           </Box>
-                          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                          <Typography data-testid={`timeline-cell-amount-${tx.transaction_id}`} variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
                             ₹{parseFloat(tx.amount).toLocaleString()}
                           </Typography>
                         </Box>
                         
                         {isAnomaly && (
                           <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center' }}>
-                            <Chip size="small" label="High Value Transfer" sx={{ bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 600, fontSize: '0.7rem', height: 22 }} />
+                            <Chip data-testid={`timeline-cell-high-value-${tx.transaction_id}`} size="small" label="High Value Transfer" sx={{ bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 600, fontSize: '0.7rem', height: 22 }} />
                           </Box>
                         )}
                       </Box>

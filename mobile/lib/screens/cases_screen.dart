@@ -6,6 +6,7 @@ import '../services/live_updates.dart';
 import '../widgets/mg_ui.dart';
 import 'case_details_screen.dart';
 import 'report_incident_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// All cases, or only the ones the signed-in investigator opened (the same
 /// "My cases" list as the web app). Updates live when any device opens a case.
@@ -69,6 +70,8 @@ class _CasesScreenState extends State<CasesScreen> {
     final cases = _cases;
     return MgPage(
       title: 'Cases',
+      titleId: 'cases_title',
+      backId: 'cases_back',
       subtitle: cases == null
           ? null
           : '$_total ${_mine ? 'opened by you' : 'in total'}${cases.length < _total ? ', latest ${cases.length} shown' : ''}',
@@ -80,6 +83,7 @@ class _CasesScreenState extends State<CasesScreen> {
             options: const [(true, 'My cases'), (false, 'All cases')],
             selected: _mine,
             onChanged: _setScope,
+            semanticsIdOf: (mine) => mine ? 'cases_scope_mine' : 'cases_scope_all',
           ),
           const SizedBox(height: 20),
           _buildList(cases),
@@ -96,9 +100,10 @@ class _CasesScreenState extends State<CasesScreen> {
           icon: Icons.lock_outline,
           title: 'Sign in to see your cases',
           body: 'My cases lists the cases you opened. Sign in, or switch to All cases.',
+          semanticsId: 'cases_sign_in_needed',
         );
       }
-      return MgMessage.error(error, onRetry: _load);
+      return MgMessage.error(error, onRetry: _load, semanticsId: 'cases_error');
     }
     if (cases == null) return const MgSkeleton(rows: 4);
     if (cases.isEmpty) {
@@ -108,18 +113,19 @@ class _CasesScreenState extends State<CasesScreen> {
         body: 'Open a case from an account, or record one from scratch.',
         actionLabel: 'Open a case',
         onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportIncidentScreen())),
+        semanticsId: 'cases_empty',
       );
     }
     return MgPanel(children: [
       for (final c in cases)
-        _CaseRow(
+        testId('case_row_${c['case_id']}', _CaseRow(
           data: c,
           showOwner: !_mine,
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => CaseDetailsScreen(caseId: c['case_id'].toString())),
           ),
-        ),
+        )),
     ]);
   }
 }

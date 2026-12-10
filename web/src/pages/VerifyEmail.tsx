@@ -50,12 +50,13 @@ const VerifyEmail: React.FC = () => {
           </Box>
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Verify your email</Typography>
           <Typography variant="body2" color="textSecondary" sx={{ mb: 4, px: 2 }}>
-            We've sent an email to <strong>{user?.email || 'your address'}</strong>. Please click the link inside to verify your account and gain access to the dashboard.
+            We've sent an email to <strong data-testid="verify-email-address">{user?.email || 'your address'}</strong>. Please click the link inside to verify your account and gain access to the dashboard.
           </Typography>
 
-          {message && <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>{message}</Alert>}
+          {message && <Alert data-testid="verify-email-message" severity="info" sx={{ mb: 3, borderRadius: 2 }}>{message}</Alert>}
 
           <Button 
+            data-testid="verify-email-check"
             variant="contained" 
             color="primary" 
             fullWidth 
@@ -67,6 +68,7 @@ const VerifyEmail: React.FC = () => {
           </Button>
 
           <Button 
+            data-testid="verify-email-resend"
             variant="outlined" 
             fullWidth 
             sx={{ py: 1.5, mb: 4, borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
@@ -77,6 +79,7 @@ const VerifyEmail: React.FC = () => {
           </Button>
 
           <Button 
+            data-testid="verify-email-sign-out"
             variant="text" 
             color="inherit" 
             startIcon={<LogOut size={16} />}

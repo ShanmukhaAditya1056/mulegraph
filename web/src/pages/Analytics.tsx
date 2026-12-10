@@ -51,7 +51,7 @@ const Analytics: React.FC = () => {
   return (
     <Box>
       <Box sx={{ mb: 4 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Typography data-testid="analytics-heading" variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <BarChart2 color={theme.palette.primary.main} /> Model Analytics & Evaluation
         </Typography>
         <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mt: 0.5 }}>

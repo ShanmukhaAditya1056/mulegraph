@@ -125,7 +125,7 @@ const Cases: React.FC = () => {
             Manage and investigate user-reported fraud incidents.
           </Typography>
         </Box>
-        <Button variant="contained" color="primary" sx={{ px: 3 }} startIcon={<Plus size={18} />} onClick={() => setCreateOpen(true)}>
+        <Button data-testid="cases-create-button" variant="contained" color="primary" sx={{ px: 3 }} startIcon={<Plus size={18} />} onClick={() => setCreateOpen(true)}>
           Create Manual Case
         </Button>
       </Box>
@@ -139,8 +139,8 @@ const Cases: React.FC = () => {
             onChange={(_, v) => { if (v) { setScope(v); setPage(0); } }}
             sx={{ bgcolor: '#FFFFFF' }}
           >
-            <ToggleButton value="all" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>All cases</ToggleButton>
-            <ToggleButton value="mine" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>My cases</ToggleButton>
+            <ToggleButton data-testid="cases-scope-all" value="all" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>All cases</ToggleButton>
+            <ToggleButton data-testid="cases-scope-mine" value="mine" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>My cases</ToggleButton>
           </ToggleButtonGroup>
           <TextField
             size="small"
@@ -149,6 +149,7 @@ const Cases: React.FC = () => {
             onChange={(e) => setSearchInput(e.target.value)}
             sx={{ width: 300, '& .MuiOutlinedInput-root': { bgcolor: '#FFFFFF' } }}
             slotProps={{
+              htmlInput: { 'data-testid': 'cases-search' },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -159,6 +160,7 @@ const Cases: React.FC = () => {
             }}
           />
           <Button 
+            data-testid="cases-status-filter"
             variant="outlined" 
             startIcon={<Filter size={16} />} 
             sx={{ bgcolor: '#FFFFFF', minWidth: 150 }}
@@ -168,13 +170,14 @@ const Cases: React.FC = () => {
           </Button>
           <Menu anchorEl={statusAnchor} open={Boolean(statusAnchor)} onClose={() => setStatusAnchor(null)}>
             {['All', 'Open', 'In Progress', 'Closed'].map(st => (
-              <MenuItem key={st} onClick={() => { setStatusFilter(st); setStatusAnchor(null); setPage(0); }}>
+              <MenuItem key={st} data-testid={`cases-status-option-${st.toLowerCase().replace(/ /g, '-')}`} onClick={() => { setStatusFilter(st); setStatusAnchor(null); setPage(0); }}>
                 {st}
               </MenuItem>
             ))}
           </Menu>
 
           <Button 
+            data-testid="cases-risk-filter"
             variant="outlined" 
             startIcon={<AlertCircle size={16} />} 
             sx={{ bgcolor: '#FFFFFF', minWidth: 150 }}
@@ -184,7 +187,7 @@ const Cases: React.FC = () => {
           </Button>
           <Menu anchorEl={riskAnchor} open={Boolean(riskAnchor)} onClose={() => setRiskAnchor(null)}>
             {['All', 'Critical', 'High', 'Medium', 'Low'].map(rk => (
-              <MenuItem key={rk} onClick={() => { setRiskFilter(rk); setRiskAnchor(null); setPage(0); }}>
+              <MenuItem key={rk} data-testid={`cases-risk-option-${rk.toLowerCase()}`} onClick={() => { setRiskFilter(rk); setRiskAnchor(null); setPage(0); }}>
                 {rk}
               </MenuItem>
             ))}
@@ -192,7 +195,7 @@ const Cases: React.FC = () => {
         </Box>
 
         <TableContainer component={Paper} elevation={0}>
-          <Table sx={{ minWidth: 650 }}>
+          <Table data-testid="cases-table" sx={{ minWidth: 650 }}>
             <TableHead sx={{ bgcolor: '#F1F5F9' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Case ID</TableCell>
@@ -208,26 +211,27 @@ const Cases: React.FC = () => {
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow>
+                <TableRow data-testid="cases-loading">
                   <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading cases...</TableCell>
                 </TableRow>
               ) : cases.length === 0 ? (
-                <TableRow>
+                <TableRow data-testid="cases-empty">
                   <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {scope === 'mine' ? "You haven't opened any cases yet." : 'No cases found.'}
                   </TableCell>
                 </TableRow>
               ) : (
                 cases.map((row) => (
-                  <TableRow key={row.case_id} sx={{ '&:last-child td, &:last-child th': { border: 0 }, '&:hover': { bgcolor: '#F8FAFC' } }}>
-                    <TableCell sx={{ fontWeight: 600, color: theme.palette.primary.main }}>{row.case_id}</TableCell>
-                    <TableCell>{row.user_id}</TableCell>
-                    <TableCell>{row.incident_type}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>₹{parseFloat(row.reported_amount).toLocaleString()}</TableCell>
+                  <TableRow key={row.case_id} data-testid={`cases-row-${row.case_id}`} sx={{ '&:last-child td, &:last-child th': { border: 0 }, '&:hover': { bgcolor: '#F8FAFC' } }}>
+                    <TableCell data-testid={`cases-cell-id-${row.case_id}`} sx={{ fontWeight: 600, color: theme.palette.primary.main }}>{row.case_id}</TableCell>
+                    <TableCell data-testid={`cases-cell-reporter-${row.case_id}`}>{row.user_id}</TableCell>
+                    <TableCell data-testid={`cases-cell-type-${row.case_id}`}>{row.incident_type}</TableCell>
+                    <TableCell data-testid={`cases-cell-amount-${row.case_id}`} sx={{ fontWeight: 600 }}>₹{parseFloat(row.reported_amount).toLocaleString()}</TableCell>
                     <TableCell sx={{ color: '#64748B' }}>{new Date(row.created_at).toLocaleDateString()}</TableCell>
-                    <TableCell sx={{ color: row.created_by_name ? 'inherit' : '#94A3B8' }}>{row.created_by_name ?? 'Unassigned'}</TableCell>
+                    <TableCell data-testid={`cases-cell-opened-by-${row.case_id}`} sx={{ color: row.created_by_name ? 'inherit' : '#94A3B8' }}>{row.created_by_name ?? 'Unassigned'}</TableCell>
                     <TableCell>
                       <Chip 
+                        data-testid={`cases-cell-status-${row.case_id}`}
                         label={row.status} 
                         size="small" 
                         sx={{ 
@@ -240,6 +244,7 @@ const Cases: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       <Chip 
+                        data-testid={`cases-cell-risk-${row.case_id}`}
                         label={row.risk_level} 
                         size="small" 
                         sx={{ 
@@ -253,6 +258,7 @@ const Cases: React.FC = () => {
                     </TableCell>
                     <TableCell align="right">
                       <Button 
+                        data-testid={`cases-review-${row.case_id}`}
                         variant="outlined" 
                         size="small" 
                         startIcon={<Eye size={14} />}
@@ -269,6 +275,7 @@ const Cases: React.FC = () => {
           </Table>
         </TableContainer>
         <TablePagination
+          data-testid="cases-pagination"
           component="div"
           count={totalRows}
           page={page}
@@ -280,18 +287,18 @@ const Cases: React.FC = () => {
       </Card>
 
       {/* Create Case Dialog */}
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog data-testid="cases-create-dialog" open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Create Manual Case</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-          {createError && <Alert severity="error">{createError}</Alert>}
-          <TextField label="User / Entity ID" fullWidth value={newCase.user_id} onChange={(e) => setNewCase({...newCase, user_id: e.target.value})} />
-          <TextField label="Incident Type" fullWidth value={newCase.incident_type} onChange={(e) => setNewCase({...newCase, incident_type: e.target.value})} />
-          <TextField label="Description" fullWidth multiline rows={3} value={newCase.description} onChange={(e) => setNewCase({...newCase, description: e.target.value})} />
-          <TextField label="Reported Amount (₹)" fullWidth type="number" value={newCase.reported_amount} onChange={(e) => setNewCase({...newCase, reported_amount: e.target.value})} />
+          {createError && <Alert data-testid="cases-create-error" severity="error">{createError}</Alert>}
+          <TextField label="User / Entity ID" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-user-id' } }} value={newCase.user_id} onChange={(e) => setNewCase({...newCase, user_id: e.target.value})} />
+          <TextField label="Incident Type" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-incident-type' } }} value={newCase.incident_type} onChange={(e) => setNewCase({...newCase, incident_type: e.target.value})} />
+          <TextField label="Description" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-description' } }} multiline rows={3} value={newCase.description} onChange={(e) => setNewCase({...newCase, description: e.target.value})} />
+          <TextField label="Reported Amount (₹)" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-amount' } }} type="number" value={newCase.reported_amount} onChange={(e) => setNewCase({...newCase, reported_amount: e.target.value})} />
         </DialogContent>
         <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setCreateOpen(false)} color="inherit">Cancel</Button>
-          <Button variant="contained" onClick={handleCreateCase}>Create Case</Button>
+          <Button data-testid="cases-create-cancel" onClick={() => setCreateOpen(false)} color="inherit">Cancel</Button>
+          <Button data-testid="cases-create-submit" variant="contained" onClick={handleCreateCase}>Create Case</Button>
         </DialogActions>
       </Dialog>
     </Box>

@@ -13,6 +13,7 @@ import 'cases_screen.dart';
 import 'graph_screen.dart';
 import 'payments_screen.dart';
 import 'profile_settings_screen.dart';
+import '../widgets/test_ids.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -155,20 +156,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Expanded(child: MgSectionTitle('High-risk accounts', 'Highest suspect scores first')),
-            TextButton(
+            testId('dashboard_high_risk_see_all', TextButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GraphScreen())),
               style: TextButton.styleFrom(foregroundColor: MgColors.ink, visualDensity: VisualDensity.compact),
               child: const Text('See all'),
-            ),
+            )),
           ],
         ),
         if (data.highRisk.isEmpty)
-          const MgEmptyNote('No high-risk accounts right now.')
+          const MgEmptyNote('No high-risk accounts right now.', semanticsId: 'dashboard_high_risk_empty')
         else
           MgPanel(
             children: [
               for (final a in data.highRisk)
-                _RiskRow(
+                testId('dashboard_risk_row_${a['accountId']}', _RiskRow(
                   account: a,
                   onTap: () => Navigator.push(
                     context,
@@ -176,7 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       builder: (context) => AccountInvestigationScreen(accountId: a['accountId'].toString()),
                     ),
                   ),
-                ),
+                )),
             ],
           ),
         const SizedBox(height: 28),
@@ -184,23 +185,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Expanded(child: MgSectionTitle('Recent payments')),
-            TextButton(
+            testId('dashboard_payments_see_all', TextButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsScreen())),
               style: TextButton.styleFrom(foregroundColor: MgColors.ink, visualDensity: VisualDensity.compact),
               child: const Text('See all'),
-            ),
+            )),
           ],
         ),
         if (data.recent.isEmpty)
-          const MgEmptyNote('No payments recorded yet.')
+          const MgEmptyNote('No payments recorded yet.', semanticsId: 'dashboard_payments_empty')
         else
-          MgPanel(children: [for (final t in data.recent) MgPaymentRow(tx: t)]),
+          MgPanel(children: [
+            for (final t in data.recent) MgPaymentRow(tx: t, semanticsId: 'dashboard_payment_row_${t['transaction_id']}'),
+          ]),
         const SizedBox(height: 28),
-        _CasesRow(
+        testId('dashboard_cases_card', _CasesRow(
           openCases: data.openCases,
           mine: data.casesAreMine,
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CasesScreen())),
-        ),
+        )),
       ],
     );
   }
@@ -253,17 +256,17 @@ class _Header extends StatelessWidget {
           if (d == null)
             _HeroSkeleton(animate: loading)
           else ...[
-            Text(
+            testId('dashboard_hero_amount', Text(
               '${formatRupees(d.totalVolume)} moved across ${formatCount(d.totalTransactions)} payments',
               style: authDisplay(28, Colors.white).copyWith(height: 1.15),
-            ),
+            )),
             const SizedBox(height: 8),
-            Text(
+            testId('dashboard_hero_count', Text(
               d.riskAccounts == null
                   ? '${formatCount(d.totalAccounts)} accounts in the network'
                   : '${formatCount(d.totalAccounts)} accounts in the network, ${formatCount(d.riskAccounts!)} flagged as mules',
               style: GoogleFonts.hankenGrotesk(fontSize: 14, color: muted, height: 1.4),
-            ),
+            )),
             if (d.weeks.isNotEmpty) ...[
               const SizedBox(height: 24),
               _WeeklyBars(weeks: d.weeks),
@@ -296,6 +299,7 @@ class _Avatar extends StatelessWidget {
         .map((p) => p[0].toUpperCase())
         .join();
     return Semantics(
+      identifier: 'dashboard_profile', // QA only
       button: true,
       label: 'Profile and settings',
       child: InkResponse(
@@ -454,12 +458,12 @@ class _CasesRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    testId('dashboard_cases_count', Text(
                       openCases == 0
                           ? (mine ? 'You have no open cases' : 'No open cases')
                           : '${mine ? 'You have ' : ''}$openCases open case${openCases == 1 ? '' : 's'}',
                       style: GoogleFonts.spaceGrotesk(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
-                    ),
+                    )),
                     const SizedBox(height: 2),
                     Text('View and update your investigations',
                         style: GoogleFonts.hankenGrotesk(fontSize: 13, color: Colors.white.withValues(alpha: 0.65))),
@@ -488,13 +492,13 @@ class _ErrorState extends StatelessWidget {
         children: [
           const Icon(Icons.cloud_off_outlined, size: 32, color: AuthColors.slate),
           const SizedBox(height: 14),
-          Text("Can't reach the MuleGraph server",
-              style: GoogleFonts.spaceGrotesk(fontSize: 19, fontWeight: FontWeight.w600, color: AuthColors.ink)),
+          testId('dashboard_error_title', Text("Can't reach the MuleGraph server",
+              style: GoogleFonts.spaceGrotesk(fontSize: 19, fontWeight: FontWeight.w600, color: AuthColors.ink))),
           const SizedBox(height: 6),
           Text('Check that the API is running and your phone can reach it, then try again.',
               style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate, height: 1.4)),
           const SizedBox(height: 18),
-          FilledButton(
+          testId('dashboard_retry', FilledButton(
             onPressed: onRetry,
             style: FilledButton.styleFrom(
               backgroundColor: AuthColors.ink,
@@ -502,7 +506,7 @@ class _ErrorState extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
             ),
             child: Text('Try again', style: GoogleFonts.spaceGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
-          ),
+          )),
         ],
       ),
     );

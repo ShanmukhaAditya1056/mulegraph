@@ -1,0 +1,24 @@
+{
+  "name": "mulegraph-security-qa",
+  "private": true,
+  "description": "Backend QA and defensive security review for the MuleGraph API: black-box functional suite against the disposable QA stack, endpoint inventory, static review checklist, scanners and reports.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "scan": "node scripts/scanners.mjs --out ../../qa-results/security/scan",
+    "report": "node scripts/report.mjs --results ../../qa-results/security --scan ../../qa-results/security/scan --out ../../qa-results/security/review",
+    "gate": "node scripts/gate.mjs --review ../../qa-results/security/review"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "exceljs": "4.4.0",
+    "neo4j-driver": "6.3.2",
+    "pg": "8.23.1",
+    "socket.io-client": "4.8.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -78,11 +78,12 @@ const AIExplanation: React.FC = () => {
             <BrainCircuit color={theme.palette.primary.main} /> AI Risk Explanation
           </Typography>
           <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mt: 0.5 }}>
-            Transparent model reasoning for Account: <Typography component="span" sx={{ fontWeight: 700, color: '#0B1726' }}>{accountId}</Typography>
+            Transparent model reasoning for Account: <Typography data-testid="explanation-account-id" component="span" sx={{ fontWeight: 700, color: '#0B1726' }}>{accountId}</Typography>
           </Typography>
         </Box>
         {analysis && (
           <Chip 
+            data-testid="explanation-risk-chip"
             icon={<ShieldAlert size={16} />} 
             label={`${analysis.risk_level || 'Unknown'} Risk (${Math.round((analysis.overall_score || 0)*100)}%)`} 
             sx={{ 
@@ -119,12 +120,12 @@ const AIExplanation: React.FC = () => {
               </Typography>
 
               {shapFeatures.map((feature, idx) => (
-                <Box key={idx} sx={{ mb: 3 }}>
+                <Box key={idx} data-testid={`explanation-feature-row-${idx}`} sx={{ mb: 3 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
+                    <Typography data-testid={`explanation-feature-name-${idx}`} variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
                       {feature.name}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: feature.type === 'danger' ? theme.palette.error.main : theme.palette.warning.main }}>
+                    <Typography data-testid={`explanation-feature-score-${idx}`} variant="body2" sx={{ fontWeight: 700, color: feature.type === 'danger' ? theme.palette.error.main : theme.palette.warning.main }}>
                       +{feature.score.toFixed(2)}
                     </Typography>
                   </Box>
@@ -195,7 +196,7 @@ const AIExplanation: React.FC = () => {
                   </Typography>
                 </Box>
                 
-                <Box sx={{ flexGrow: 1, position: 'relative' }}>
+                <Box data-testid="explanation-graph" sx={{ flexGrow: 1, position: 'relative' }}>
                   <CytoscapeComponent 
                     elements={subGraphElements} 
                     stylesheet={cyStylesheet}
@@ -221,11 +222,11 @@ const AIExplanation: React.FC = () => {
               <Box sx={{ display: 'flex', gap: 2 }}>
                 <Box sx={{ flex: 1, p: 2, border: '1px solid #E2E8F0', borderRadius: 2 }}>
                   <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>Direct Neighbors</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 700, color: '#0B1726' }}>24</Typography>
+                  <Typography data-testid="explanation-direct-neighbors" variant="h5" sx={{ fontWeight: 700, color: '#0B1726' }}>24</Typography>
                 </Box>
                 <Box sx={{ flex: 1, p: 2, border: '1px solid rgba(224, 82, 82, 0.3)', bgcolor: 'rgba(224, 82, 82, 0.05)', borderRadius: 2 }}>
                   <Typography variant="body2" sx={{ color: '#E05252', mb: 0.5 }}>Suspicious 2-Hop Connections</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 700, color: '#E05252', display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography data-testid="explanation-suspicious-2hop" variant="h5" sx={{ fontWeight: 700, color: '#E05252', display: 'flex', alignItems: 'center', gap: 1 }}>
                     11 <AlertCircle size={18} />
                   </Typography>
                 </Box>

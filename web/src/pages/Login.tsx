@@ -282,7 +282,7 @@ const Login: React.FC = () => {
 
         <Box sx={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480 }}>
           <Box sx={{ mb: 5, textAlign: 'center' }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1.5, color: '#0B1726' }}>
+            <Typography data-testid="login-heading" variant="h4" sx={{ fontWeight: 800, mb: 1.5, color: '#0B1726' }}>
               {isSignUp ? 'Create Account' : 'Welcome Back'}
             </Typography>
             <Typography variant="body1" sx={{ color: '#718096' }}>
@@ -291,8 +291,8 @@ const Login: React.FC = () => {
           </Box>
 
           <form onSubmit={handleSignIn}>
-            {error && <Typography color="error" variant="body2" sx={{ mb: 2, bgcolor: 'rgba(224, 82, 82, 0.1)', p: 1.5, borderRadius: 1 }}>{error}</Typography>}
-            {message && <Typography variant="body2" sx={{ mb: 2, bgcolor: 'rgba(7, 154, 154, 0.1)', color: theme.palette.primary.main, p: 1.5, borderRadius: 1 }}>{message}</Typography>}
+            {error && <Typography data-testid="login-error" color="error" variant="body2" sx={{ mb: 2, bgcolor: 'rgba(224, 82, 82, 0.1)', p: 1.5, borderRadius: 1 }}>{error}</Typography>}
+            {message && <Typography data-testid="login-message" variant="body2" sx={{ mb: 2, bgcolor: 'rgba(7, 154, 154, 0.1)', color: theme.palette.primary.main, p: 1.5, borderRadius: 1 }}>{message}</Typography>}
             
             {isSignUp && (
               <>
@@ -305,6 +305,7 @@ const Login: React.FC = () => {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   required
+                  slotProps={{ htmlInput: { 'data-testid': 'login-first-name' } }}
                   sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
                 />
                 
@@ -317,6 +318,7 @@ const Login: React.FC = () => {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
+                  slotProps={{ htmlInput: { 'data-testid': 'login-last-name' } }}
                   sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
                 />
               </>
@@ -333,6 +335,7 @@ const Login: React.FC = () => {
               required
               sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
               slotProps={{
+                htmlInput: { 'data-testid': 'login-email' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -355,6 +358,7 @@ const Login: React.FC = () => {
               required
               sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
               slotProps={{
+                htmlInput: { 'data-testid': 'login-password' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -363,7 +367,7 @@ const Login: React.FC = () => {
                   ),
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                      <IconButton data-testid="login-toggle-password" onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                         {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
                       </IconButton>
                     </InputAdornment>
@@ -386,6 +390,7 @@ const Login: React.FC = () => {
                   required
                   sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
                   slotProps={{
+                    htmlInput: { 'data-testid': 'login-confirm-password' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -394,7 +399,7 @@ const Login: React.FC = () => {
                       ),
                       endAdornment: (
                         <InputAdornment position="end">
-                          <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                          <IconButton data-testid="login-toggle-confirm-password" onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                             {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
                           </IconButton>
                         </InputAdornment>
@@ -407,13 +412,14 @@ const Login: React.FC = () => {
             
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, mb: 4 }}>
               <FormControlLabel
-                control={<Checkbox defaultChecked sx={{ color: '#CBD5E1', '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                control={<Checkbox defaultChecked slotProps={{ input: { 'data-testid': 'login-keep-signed-in' } as React.InputHTMLAttributes<HTMLInputElement> }} sx={{ color: '#CBD5E1', '&.Mui-checked': { color: theme.palette.primary.main } }} />}
                 label={<Typography variant="body2" sx={{ color: '#475569', fontWeight: 500 }}>Keep me signed in</Typography>}
               />
               {!isSignUp && (
                 <Link 
                   component="button"
                   type="button"
+                  data-testid="login-forgot-password"
                   onClick={handleForgotPassword}
                   variant="body2" 
                   underline="hover" 
@@ -425,6 +431,7 @@ const Login: React.FC = () => {
             </Box>
 
             <Button
+              data-testid="login-submit"
               type="submit"
               fullWidth
               variant="contained"
@@ -459,6 +466,7 @@ const Login: React.FC = () => {
                 <Button 
                   fullWidth 
                   variant="outlined"
+                  data-testid="login-google"
                   onClick={() => handleOAuth('google')}
                   disabled={loading}
                   sx={{ 
@@ -482,6 +490,7 @@ const Login: React.FC = () => {
               <Link 
                 component="button" 
                 type="button"
+                data-testid="login-mode-toggle"
                 onClick={() => setIsSignUp(!isSignUp)} 
                 underline="hover" 
                 sx={{ fontWeight: 700, color: theme.palette.primary.main, verticalAlign: 'baseline' }}

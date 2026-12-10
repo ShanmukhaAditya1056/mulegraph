@@ -1,0 +1,944 @@
+{
+  "manifestVersion": "1.0",
+  "project": "MuleGraph AI",
+  "generatedFrom": "Source inventory of api/src, web/src and mobile/lib (2026-12-10)",
+  "roles": {
+    "guest": "Not signed in",
+    "unverified": "Signed in, email not verified (API returns 403 email_not_verified)",
+    "analyst": "Signed in with a verified email. The only effective role: users.role exists but is not enforced."
+  },
+  "statuses": {
+    "implemented": "Implemented and runnable in automation",
+    "implemented_blocked": "Implemented but cannot be exercised in automation (blocker given)",
+    "static_ui": "Present in the UI but not wired to data or storage; only presence can be verified",
+    "absent": "Not in the product; listed so coverage gaps are explicit"
+  },
+  "features": [
+    {
+      "id": "API-HEALTH",
+      "surface": "api",
+      "module": "Platform",
+      "name": "Health check",
+      "where": "GET /api/health",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-AUTH",
+      "surface": "api",
+      "module": "Auth",
+      "name": "Sign-in required, verified email, token validation",
+      "where": "all /api/* except health (api/src/middleware/user.ts)",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-SESSION",
+      "surface": "api",
+      "module": "Auth",
+      "name": "Session cookie login/logout",
+      "where": "POST /api/auth/sessionLogin, /sessionLogout",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-RATELIMIT",
+      "surface": "api",
+      "module": "Platform",
+      "name": "Per-user rate limit 300/15 min",
+      "where": "api/src/app.ts",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-HEADERS",
+      "surface": "api",
+      "module": "Platform",
+      "name": "Security headers, CORS, body size limit",
+      "where": "api/src/app.ts",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-REALTIME",
+      "surface": "api",
+      "module": "Realtime",
+      "name": "Socket.IO handshake requires verified token",
+      "where": "api/src/realtime.ts",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ME",
+      "surface": "api",
+      "module": "Profile",
+      "name": "Profile, summary, activity log",
+      "where": "GET /api/me, /me/summary, /me/activity; POST /me/activity",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ACCOUNTS",
+      "surface": "api",
+      "module": "Accounts",
+      "name": "Search, lookup, detail, network, timeline",
+      "where": "GET /api/accounts/search|lookup|:id|:id/network|:id/timeline",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-DASHBOARD",
+      "surface": "api",
+      "module": "Dashboard",
+      "name": "Stats, recent payments, weekly volume, fan-in, computed alerts",
+      "where": "GET /api/dashboard/*",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-TRANSACTIONS",
+      "surface": "api",
+      "module": "Payments",
+      "name": "List/search payments; ingest payment",
+      "where": "GET /api/transactions; POST /api/transactions/analyze",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "analyze has no input validation (known defect)",
+      "testIds": []
+    },
+    {
+      "id": "API-INCIDENTS",
+      "surface": "api",
+      "module": "Cases",
+      "name": "Create, list, filter, detail cases",
+      "where": "POST/GET /api/incidents, GET /api/incidents/:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-INCIDENT-EVIDENCE",
+      "surface": "api",
+      "module": "Cases",
+      "name": "Attach evidence to case",
+      "where": "POST /api/incidents/:id/evidence",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented_blocked",
+      "blocker": "Product stub, no real behaviour to verify beyond the stub contract",
+      "notes": "Stub: returns a fixed fake hash, stores nothing",
+      "testIds": []
+    },
+    {
+      "id": "API-ANALYSIS",
+      "surface": "api",
+      "module": "ML analysis",
+      "name": "Account/transaction/network analysis, fast scan",
+      "where": "POST/GET /api/analysis/*",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "transaction and network call ML endpoints that do not exist (known defect)",
+      "testIds": []
+    },
+    {
+      "id": "API-NETWORKS",
+      "surface": "api",
+      "module": "Graph",
+      "name": "Network by element id; money flow",
+      "where": "GET /api/networks/:id, /:id/money-flow",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "money-flow always returns [] (stub)",
+      "testIds": []
+    },
+    {
+      "id": "API-EVIDENCE",
+      "surface": "api",
+      "module": "Evidence",
+      "name": "Create and fetch evidence records",
+      "where": "POST /api/evidence, GET /api/evidence/:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-REPORTS",
+      "surface": "api",
+      "module": "Reports",
+      "name": "Create and fetch report records",
+      "where": "POST /api/reports, GET /api/reports/:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ALERTS",
+      "surface": "api",
+      "module": "Alerts",
+      "name": "Stored alerts list/detail",
+      "where": "GET /api/alerts, /api/alerts/:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-INVESTIGATIONS",
+      "surface": "api",
+      "module": "Investigations",
+      "name": "Investigations list/detail",
+      "where": "GET /api/investigations, /:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-SIMULATION",
+      "surface": "api",
+      "module": "Simulation",
+      "name": "Start/stop live payment simulator",
+      "where": "POST /api/simulate/start|stop",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-PERF",
+      "surface": "api",
+      "module": "Performance",
+      "name": "Read-path latency and throughput baseline",
+      "where": "k6 profiles",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ROLES",
+      "surface": "api",
+      "module": "Auth",
+      "name": "Role-based permissions (admin vs analyst)",
+      "where": "users.role column only",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "absent",
+      "blocker": null,
+      "notes": "No role checks exist anywhere in api/src; every verified analyst has the same access",
+      "testIds": []
+    },
+    {
+      "id": "WEB-AUTH-SIGNIN",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Email/password sign in, errors, unverified redirect",
+      "where": "/login",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-AUTH-REGISTER",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Create account with validation",
+      "where": "/login (Create an Account)",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-AUTH-RESET",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Forgot password",
+      "where": "/login (Forgot Password?)",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-AUTH-GOOGLE",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Continue with Google",
+      "where": "/login",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented_blocked",
+      "blocker": "Real Google OAuth popup cannot run against the emulator in automation",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-AUTH-VERIFY",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Verify email screen: check, resend, switch account",
+      "where": "/verify-email",
+      "roles": [
+        "unverified"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-GUARDS",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Route guards and session persistence, logout",
+      "where": "ProtectedRoute, GuestGuard, Layout Log Out",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-NAV",
+      "surface": "web",
+      "module": "Navigation",
+      "name": "Sidebar navigation to every page",
+      "where": "Layout",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-DASHBOARD",
+      "surface": "web",
+      "module": "Dashboard",
+      "name": "KPIs, recent payments, live alerts, simulation toggle",
+      "where": "/dashboard",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Trend %, pie data and some numbers are hard-coded",
+      "testIds": []
+    },
+    {
+      "id": "WEB-CASES",
+      "surface": "web",
+      "module": "Cases",
+      "name": "List, search, filters, pagination, create, review",
+      "where": "/cases",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-TRANSACTIONS",
+      "surface": "web",
+      "module": "Payments",
+      "name": "List, search, pagination",
+      "where": "/transactions",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Filter and Download buttons are not wired",
+      "testIds": []
+    },
+    {
+      "id": "WEB-INVESTIGATION",
+      "surface": "web",
+      "module": "Investigation",
+      "name": "Account overview, history, graph tabs",
+      "where": "/investigations/:id",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Score rings and account age are hard-coded",
+      "testIds": []
+    },
+    {
+      "id": "WEB-NETWORKS",
+      "surface": "web",
+      "module": "Graph",
+      "name": "Search graph, node details, investigate",
+      "where": "/networks",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Several controls are not wired",
+      "testIds": []
+    },
+    {
+      "id": "WEB-TIMELINE",
+      "surface": "web",
+      "module": "Timeline",
+      "name": "Account timeline and derived stats",
+      "where": "/timeline",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-EXPLANATION",
+      "surface": "web",
+      "module": "ML analysis",
+      "name": "AI explanation from ML service",
+      "where": "/explanation",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-EVIDENCE",
+      "surface": "web",
+      "module": "Evidence",
+      "name": "Client-side SHA-256 of an uploaded file",
+      "where": "/evidence",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Verify & Approve is a client mock; nothing is stored",
+      "testIds": []
+    },
+    {
+      "id": "WEB-REPORTS",
+      "surface": "web",
+      "module": "Reports",
+      "name": "Generate account report, print to PDF",
+      "where": "/reports",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-DATASET",
+      "surface": "web",
+      "module": "Simulation",
+      "name": "Start/stop simulation",
+      "where": "/dataset",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Select File is not wired",
+      "testIds": []
+    },
+    {
+      "id": "WEB-SETTINGS",
+      "surface": "web",
+      "module": "Settings",
+      "name": "Settings switches",
+      "where": "/settings",
+      "roles": [
+        "analyst"
+      ],
+      "status": "static_ui",
+      "blocker": null,
+      "notes": "Not wired to any storage or API",
+      "testIds": []
+    },
+    {
+      "id": "WEB-ANALYTICS",
+      "surface": "web",
+      "module": "Analytics",
+      "name": "Model analytics charts",
+      "where": "/analytics",
+      "roles": [
+        "analyst"
+      ],
+      "status": "static_ui",
+      "blocker": null,
+      "notes": "Static content; live latency points are random",
+      "testIds": []
+    },
+    {
+      "id": "WEB-ALERT-TO-CASE",
+      "surface": "web",
+      "module": "Workflow",
+      "name": "Alert/case to investigation, graph and report journey",
+      "where": "/cases -> /investigations/:id -> /networks -> /reports",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": "Dashboard alerts are not clickable; journey starts from Cases",
+      "testIds": []
+    },
+    {
+      "id": "WEB-SHARED-RECORD",
+      "surface": "web",
+      "module": "Workflow",
+      "name": "Record created via API is visible in the web app",
+      "where": "/cases",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-ONBOARDING",
+      "surface": "android",
+      "module": "Onboarding",
+      "name": "Splash routing and onboarding",
+      "where": "splash_screen, onboarding_screen",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-AUTH-SIGNIN",
+      "surface": "android",
+      "module": "Auth",
+      "name": "Sign in with validation and errors",
+      "where": "login_screen",
+      "roles": [
+        "guest",
+        "unverified",
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-AUTH-REGISTER",
+      "surface": "android",
+      "module": "Auth",
+      "name": "Create account with validation",
+      "where": "create_account_screen",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-AUTH-RESET",
+      "surface": "android",
+      "module": "Auth",
+      "name": "Forgot password",
+      "where": "forgot_password_screen",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-AUTH-GOOGLE",
+      "surface": "android",
+      "module": "Auth",
+      "name": "Google sign-in",
+      "where": "login_screen",
+      "roles": [
+        "guest"
+      ],
+      "status": "implemented_blocked",
+      "blocker": "Google OAuth Custom Tab cannot run against the emulator in automation",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-AUTH-VERIFY",
+      "surface": "android",
+      "module": "Auth",
+      "name": "Verify email screen",
+      "where": "verify_email_screen",
+      "roles": [
+        "unverified"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-LOCK",
+      "surface": "android",
+      "module": "Security",
+      "name": "App lock with biometric/PIN, lock after leaving",
+      "where": "lock_screen, profile_settings_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-NAV",
+      "surface": "android",
+      "module": "Navigation",
+      "name": "Bottom navigation tabs and FAB",
+      "where": "main_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-DASHBOARD",
+      "surface": "android",
+      "module": "Dashboard",
+      "name": "Home summary, high-risk list, recent payments, cases card",
+      "where": "dashboard_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-CHECK-UPI",
+      "surface": "android",
+      "module": "Lookup",
+      "name": "Check a UPI ID, recent checks",
+      "where": "check_upi_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-GRAPH",
+      "surface": "android",
+      "module": "Graph",
+      "name": "Mule rings list: search, tiers, paging",
+      "where": "graph_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-ALERTS",
+      "surface": "android",
+      "module": "Alerts",
+      "name": "Alerts list and filters",
+      "where": "alert_list_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-INVESTIGATION",
+      "surface": "android",
+      "module": "Investigation",
+      "name": "Account investigation, share report",
+      "where": "account_investigation_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-NETWORK",
+      "surface": "android",
+      "module": "Graph",
+      "name": "Money network view",
+      "where": "account_network_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-TIMELINE",
+      "surface": "android",
+      "module": "Timeline",
+      "name": "Account timeline",
+      "where": "account_timeline_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-PAYMENTS",
+      "surface": "android",
+      "module": "Payments",
+      "name": "All payments: search, paging, open party",
+      "where": "payments_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-CASES",
+      "surface": "android",
+      "module": "Cases",
+      "name": "My/all cases, case details",
+      "where": "cases_screen, case_details_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-REPORT-INCIDENT",
+      "surface": "android",
+      "module": "Cases",
+      "name": "Open a case with validation",
+      "where": "report_incident_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-ACTIVITY",
+      "surface": "android",
+      "module": "Profile",
+      "name": "Activity history",
+      "where": "activity_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-PROFILE",
+      "surface": "android",
+      "module": "Profile",
+      "name": "Profile, name change, reset password, sign out",
+      "where": "profile_settings_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-SCREEN-PROTECTION",
+      "surface": "android",
+      "module": "Security",
+      "name": "FLAG_SECURE screen protection",
+      "where": "MainActivity.kt, security.dart",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented_blocked",
+      "blocker": "QA builds disable FLAG_SECURE (MG_DEV_SCREENSHOTS) so failures can be screenshotted; verified manually on the release build instead",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-OFFLINE",
+      "surface": "android",
+      "module": "Resilience",
+      "name": "Error and retry when the server is unreachable",
+      "where": "all data screens",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "AND-SHARED-RECORD",
+      "surface": "android",
+      "module": "Workflow",
+      "name": "Case opened on Android visible through the API/web",
+      "where": "report_incident_screen",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    }
+  ]
+}

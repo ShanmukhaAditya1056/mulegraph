@@ -9,6 +9,7 @@ import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
 import 'activity_screen.dart';
 import 'cases_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// The signed-in investigator: who they are, their work, their activity,
 /// and the app's security settings.
@@ -73,17 +74,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Your name', style: mgDisplay(20)),
-        content: TextField(
+        content: testId('profile_name_field', TextField(
           controller: controller,
           autofocus: true,
           style: authFieldText,
           textCapitalization: TextCapitalization.words,
           decoration: authFieldDecoration(hint: 'Full name'),
           onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save')),
+          testId('profile_name_cancel', TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel'))),
+          testId('profile_name_save',
+              TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save'))),
         ],
       ),
     );
@@ -124,11 +126,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         title: Text('Lock after leaving the app', style: mgDisplay(20)),
         children: [
           for (final m in AppSecurity.lockAfterChoices)
-            ListTile(
+            testId('lock_after_$m', ListTile(
               title: Text(lockAfterLabel(m), style: mgBody(15, MgColors.ink)),
               trailing: m == _security.lockAfterMinutes ? const Icon(Icons.check, color: MgColors.ink) : null,
               onTap: () => Navigator.pop(ctx, m),
-            ),
+            )),
         ],
       ),
     );
@@ -142,8 +144,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         title: Text('Sign out?', style: mgDisplay(20)),
         content: Text('You will need to sign in again to see your cases.', style: mgBody(15)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
+          testId('profile_sign_out_cancel',
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel'))),
+          testId('profile_sign_out_confirm',
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out'))),
         ],
       ),
     );
@@ -169,21 +173,32 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     final shownName = (name == null || name.isEmpty) ? (email?.split('@').first ?? 'Not signed in') : name;
     return MgPage(
       title: shownName,
+      titleId: 'profile_title',
+      backId: 'profile_back',
       subtitle: email,
       onRefresh: _load,
       header: user == null ? null : _ProfileHeader(name: shownName, verified: user.emailVerified, google: _usesGoogle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error != null) ...[MgMessage.error(_error!, onRetry: _load), const SizedBox(height: 28)],
+          if (_error != null) ...[
+            MgMessage.error(_error!, onRetry: _load, semanticsId: 'profile_error'),
+            const SizedBox(height: 28),
+          ],
           ..._workSection(),
           ..._activitySection(),
           ..._securitySection(),
           ..._accountSection(user),
           const MgSectionTitle('App'),
-          MgPanel(children: [MgFactRow('Server', ApiService.baseUrl, mono: true)]),
+          MgPanel(children: [MgFactRow('Server', ApiService.baseUrl, mono: true, semanticsId: 'profile_server')]),
           const SizedBox(height: 28),
-          MgButton(label: 'Sign out', icon: Icons.logout, secondary: true, loading: _signingOut, onPressed: _signOut),
+          MgButton(
+              label: 'Sign out',
+              semanticsId: 'profile_sign_out',
+              icon: Icons.logout,
+              secondary: true,
+              loading: _signingOut,
+              onPressed: _signOut),
         ],
       ),
     );
@@ -212,19 +227,25 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             detail: totalCases == 0 ? null : statusText,
             value: formatCount(totalCases),
             onTap: () => _push(const CasesScreen()),
+            semanticsId: 'profile_cases_opened',
           ),
-          _SettingRow(icon: Icons.ios_share, title: 'Reports shared', value: formatCount(shared)),
+          _SettingRow(
+              icon: Icons.ios_share,
+              title: 'Reports shared',
+              value: formatCount(shared),
+              semanticsId: 'profile_reports_shared'),
         ],
       ),
       const SizedBox(height: 28),
       const MgSectionTitle('Accounts you looked at', 'Most recent first'),
       if (accounts.isEmpty)
-        const MgEmptyNote('Accounts you open appear here.')
+        const MgEmptyNote('Accounts you open appear here.', semanticsId: 'profile_recent_accounts_empty')
       else
         MgPanel(
           children: [
             for (final a in accounts)
-              _RecentAccountRow(a, onTap: () => _push(AccountInvestigationScreen(accountId: a['accountId'] as String))),
+              testId('profile_recent_account_${a['accountId']}',
+                  _RecentAccountRow(a, onTap: () => _push(AccountInvestigationScreen(accountId: a['accountId'] as String)))),
           ],
         ),
       const SizedBox(height: 28),
@@ -237,12 +258,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return [
       const MgSectionTitle('Recent activity', 'Recorded by the server; it can\'t be edited'),
       if (entries.isEmpty)
-        const MgEmptyNote('Accounts you open, searches and cases show up here.')
+        const MgEmptyNote('Accounts you open, searches and cases show up here.', semanticsId: 'profile_activity_empty')
       else
         MgPanel(
           children: [
-            for (final e in entries) ActivityRow(e),
-            _SettingRow(icon: Icons.history, title: 'See all activity', onTap: () => _push(const ActivityScreen())),
+            for (final (i, e) in entries.indexed) ActivityRow(e, semanticsId: 'profile_activity_row_$i'),
+            _SettingRow(
+                icon: Icons.history,
+                title: 'See all activity',
+                onTap: () => _push(const ActivityScreen()),
+                semanticsId: 'profile_see_all_activity'),
           ],
         ),
       const SizedBox(height: 28),
@@ -263,6 +288,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 : 'Set a screen lock on this phone to use it',
             value: _security.lockEnabled,
             onChanged: _security.deviceSupported ? _toggleLock : null,
+            switchId: 'profile_lock_switch',
           ),
           if (_security.lockEnabled)
             _SettingRow(
@@ -270,26 +296,36 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               title: 'Lock after leaving',
               value: lockAfterLabel(_security.lockAfterMinutes).replaceFirst('After ', ''),
               onTap: _chooseLockAfter,
+              semanticsId: 'profile_lock_after',
             ),
           _SettingRow(
             icon: Icons.screenshot_monitor_outlined,
             title: 'Screen protection',
             detail: 'Blocks screenshots, recording and previews',
             value: AppSecurity.screenProtection ? 'On' : 'Off (dev)',
+            semanticsId: 'profile_screen_protection',
           ),
           const _SettingRow(
             icon: Icons.logout,
             title: 'Auto sign-out',
             detail: 'After 30 minutes without a touch',
             value: '30 min',
+            semanticsId: 'profile_auto_sign_out',
           ),
-          if (_usesPassword) _SettingRow(icon: Icons.lock_reset, title: 'Reset password', onTap: _resetPassword),
+          if (_usesPassword)
+            _SettingRow(
+                icon: Icons.lock_reset,
+                title: 'Reset password',
+                onTap: _resetPassword,
+                semanticsId: 'profile_reset_password'),
         ],
       ),
       if (signIns.isNotEmpty) ...[
         const SizedBox(height: 28),
         const MgSectionTitle('Recent sign-ins', 'Newest first'),
-        MgPanel(children: [for (final s in signIns) _SignInRow(s)]),
+        MgPanel(children: [
+          for (final (i, s) in signIns.indexed) testId('profile_sign_in_row_$i', _SignInRow(s)),
+        ]),
       ],
       const SizedBox(height: 28),
     ];
@@ -303,12 +339,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       const MgSectionTitle('Account'),
       MgPanel(
         children: [
-          _SettingRow(icon: Icons.badge_outlined, title: 'Name', value: user.displayName, onTap: _editName),
-          MgFactRow('Role', 'Investigator'),
-          MgFactRow('Signs in with', _usesGoogle ? 'Google' : 'Email and password'),
-          if (created != null) MgFactRow('Member since', longDate(created)),
-          if (lastSignIn != null) MgFactRow('Last sign-in', dateTimeLabel(lastSignIn)),
-          MgFactRow('User ID', user.uid.substring(0, 8), mono: true),
+          _SettingRow(
+              icon: Icons.badge_outlined,
+              title: 'Name',
+              value: user.displayName,
+              onTap: _editName,
+              semanticsId: 'profile_name'),
+          MgFactRow('Role', 'Investigator', semanticsId: 'profile_role'),
+          MgFactRow('Signs in with', _usesGoogle ? 'Google' : 'Email and password', semanticsId: 'profile_signs_in_with'),
+          if (created != null) MgFactRow('Member since', longDate(created), semanticsId: 'profile_member_since'),
+          if (lastSignIn != null)
+            MgFactRow('Last sign-in', dateTimeLabel(lastSignIn), semanticsId: 'profile_last_sign_in'),
+          MgFactRow('User ID', user.uid.substring(0, 8), mono: true, semanticsId: 'profile_user_id'),
         ],
       ),
       const SizedBox(height: 28),
@@ -349,9 +391,10 @@ class _ProfileHeader extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              const _HeaderPill('Investigator'),
-              _HeaderPill(verified ? 'Email verified' : 'Email not verified', warn: !verified),
-              _HeaderPill(google ? 'Google' : 'Email sign-in'),
+              const _HeaderPill('Investigator', semanticsId: 'profile_pill_role'),
+              _HeaderPill(verified ? 'Email verified' : 'Email not verified',
+                  warn: !verified, semanticsId: 'profile_pill_verified'),
+              _HeaderPill(google ? 'Google' : 'Email sign-in', semanticsId: 'profile_pill_sign_in_method'),
             ],
           ),
         ),
@@ -361,12 +404,13 @@ class _ProfileHeader extends StatelessWidget {
 }
 
 class _HeaderPill extends StatelessWidget {
-  const _HeaderPill(this.text, {this.warn = false});
+  const _HeaderPill(this.text, {this.warn = false, this.semanticsId});
   final String text;
   final bool warn;
+  final String? semanticsId; // QA only
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => testId(semanticsId, Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: warn ? MgColors.signal.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.1),
@@ -380,7 +424,7 @@ class _HeaderPill extends StatelessWidget {
         color: warn ? MgColors.signal : Colors.white,
       ),
     ),
-  );
+  ));
 }
 
 class _RecentAccountRow extends StatelessWidget {
@@ -457,15 +501,16 @@ class _SignInRow extends StatelessWidget {
 }
 
 class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.icon, required this.title, this.detail, this.value, this.onTap});
+  const _SettingRow({required this.icon, required this.title, this.detail, this.value, this.onTap, this.semanticsId});
   final IconData icon;
   final String title;
   final String? detail;
   final String? value;
   final VoidCallback? onTap;
+  final String? semanticsId; // QA only: the row; its value text gets `<id>_value`
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => testId(semanticsId, InkWell(
     onTap: onTap,
     child: Padding(
       padding: EdgeInsets.fromLTRB(16, 14, onTap == null ? 16 : 10, 14),
@@ -486,20 +531,20 @@ class _SettingRow extends StatelessWidget {
             const SizedBox(width: 10),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 130),
-              child: Text(
+              child: testId(semanticsId == null ? null : '${semanticsId}_value', Text(
                 value!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: mgBody(14),
-              ),
+              )),
             ),
           ],
           if (onTap != null) const Icon(Icons.chevron_right, color: MgColors.slate, size: 20),
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _SwitchRow extends StatelessWidget {
@@ -509,12 +554,14 @@ class _SwitchRow extends StatelessWidget {
     required this.detail,
     required this.value,
     this.onChanged,
+    this.switchId,
   });
   final IconData icon;
   final String title;
   final String detail;
   final bool value;
   final ValueChanged<bool>? onChanged;
+  final String? switchId; // QA only
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -535,7 +582,8 @@ class _SwitchRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: MgColors.ink),
+          testId(switchId,
+              Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: MgColors.ink)),
         ],
       ),
     ),

@@ -47,13 +47,13 @@ const DatasetManagement: React.FC = () => {
             <Typography variant="body2" color="textSecondary" sx={{ mb: 4 }}>
               Upload CSV datasets containing synthetic UPI transactions for model retraining or baseline testing.
             </Typography>
-            <Button variant="outlined" fullWidth size="large">Select File</Button>
+            <Button data-testid="dataset-select-file" variant="outlined" fullWidth size="large">Select File</Button>
           </CardContent>
         </Card>
 
         <Card sx={{ flex: 1, border: `2px solid ${simulating ? theme.palette.error.main : theme.palette.divider}` }}>
           <CardContent sx={{ p: 4 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: simulating ? theme.palette.error.main : 'inherit', mb: 1 }}>
+            <Typography data-testid="dataset-simulation-title" variant="h6" sx={{ fontWeight: 700, color: simulating ? theme.palette.error.main : 'inherit', mb: 1 }}>
               Live Simulation Mode {simulating && '(ACTIVE)'}
             </Typography>
             <Typography variant="body2" color="textSecondary" sx={{ mb: 4, height: 40 }}>
@@ -64,6 +64,7 @@ const DatasetManagement: React.FC = () => {
 
             <Box sx={{ display: 'flex', gap: 2 }}>
               <Button 
+                data-testid="dataset-start-simulation"
                 variant="contained" 
                 color="error" 
                 fullWidth 
@@ -74,6 +75,7 @@ const DatasetManagement: React.FC = () => {
                 Start Fraud Simulation
               </Button>
               <Button 
+                data-testid="dataset-stop-simulation"
                 variant="outlined" 
                 color="inherit" 
                 fullWidth 
@@ -89,12 +91,13 @@ const DatasetManagement: React.FC = () => {
       </Box>
 
       <Snackbar 
+        data-testid="dataset-snackbar"
         open={!!toast} 
         autoHideDuration={4000} 
         onClose={() => setToast('')}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
-        <Alert onClose={() => setToast('')} severity={simulating ? "error" : "success"} sx={{ width: '100%', borderRadius: 2 }}>
+        <Alert data-testid="dataset-snackbar-message" onClose={() => setToast('')} severity={simulating ? "error" : "success"} sx={{ width: '100%', borderRadius: 2 }}>
           {toast}
         </Alert>
       </Snackbar>

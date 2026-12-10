@@ -5,6 +5,7 @@ import '../widgets/auth_ui.dart';
 import 'login_screen.dart';
 import 'main_screen.dart';
 import 'verify_email_screen.dart';
+import '../widgets/test_ids.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -89,6 +90,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       title: 'Create an account',
       subtitle: 'Set up your analyst sign-in for MuleGraph.',
       onBack: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+      backId: 'create_account_back',
       form: _buildForm(),
     );
   }
@@ -101,7 +103,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const AuthFieldLabel('Full name'),
-            TextFormField(
+            testId('create_account_name', TextFormField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
@@ -109,10 +111,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               style: authFieldText,
               decoration: authFieldDecoration(icon: Icons.person_outline),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name.' : null,
-            ),
+            )),
             const SizedBox(height: 14),
             const AuthFieldLabel('Work email'),
-            TextFormField(
+            testId('create_account_email', TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
@@ -126,10 +128,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 if (!value.contains('@')) return 'Enter a valid email address.';
                 return null;
               },
-            ),
+            )),
             const SizedBox(height: 14),
             const AuthFieldLabel('Password'),
-            TextFormField(
+            testId('create_account_password', TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
@@ -139,7 +141,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               decoration: authFieldDecoration(
                 helper: 'At least 6 characters.',
                 icon: Icons.lock_outline,
-                suffix: IconButton(
+                suffix: testId('create_account_password_toggle', IconButton(
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
@@ -147,22 +149,28 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     size: 20,
                   ),
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                ),
+                )),
               ),
               validator: (v) {
                 if (v == null || v.isEmpty) return 'Choose a password.';
                 if (v.length < 6) return 'Use at least 6 characters.';
                 return null;
               },
-            ),
+            )),
             const SizedBox(height: 18),
             if (_authError != null) ...[
-              AuthErrorBox(_authError!),
+              AuthErrorBox(_authError!, semanticsId: 'create_account_error'),
               const SizedBox(height: 12),
             ],
             AuthPrimaryButton(
-                label: 'Create account', onPressed: _isGoogleLoading ? null : _handleRegister, isLoading: _isLoading),
-            GoogleSignInSection(onPressed: _isLoading ? null : _handleGoogle, isLoading: _isGoogleLoading),
+                label: 'Create account',
+                semanticsId: 'create_account_submit',
+                onPressed: _isGoogleLoading ? null : _handleRegister,
+                isLoading: _isLoading),
+            GoogleSignInSection(
+                semanticsId: 'create_account_google',
+                onPressed: _isLoading ? null : _handleGoogle,
+                isLoading: _isGoogleLoading),
             const SizedBox(height: 8),
             Center(
               child: Wrap(
@@ -170,14 +178,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 children: [
                   Text('Already have an account?',
                       style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
-                  TextButton(
+                  testId('create_account_sign_in', TextButton(
                     onPressed: () => Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (context) => const LoginScreen()),
                     ),
                     style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
                     child: Text('Sign in', style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
-                  ),
+                  )),
                 ],
               ),
             ),

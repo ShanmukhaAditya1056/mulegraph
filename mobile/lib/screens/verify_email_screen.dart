@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../services/security.dart';
 import '../widgets/auth_ui.dart';
 import 'main_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// Shown to email-and-password accounts until the address is verified.
 /// The server refuses unverified accounts, so there's nothing to do until then.
@@ -91,7 +92,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink),
           ),
           const SizedBox(height: 6),
-          Text.rich(
+          testId('verify_email_message', Text.rich(
             TextSpan(
               children: [
                 const TextSpan(text: 'Open the link we sent to '),
@@ -103,31 +104,35 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               ],
             ),
             style: GoogleFonts.hankenGrotesk(fontSize: 15, height: 1.4, color: AuthColors.slate),
-          ),
+          )),
           if (_note != null) ...[
             const SizedBox(height: 10),
-            Text(_note!, style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
+            testId('verify_email_note', Text(_note!, style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate))),
           ],
           const SizedBox(height: 18),
-          if (_error != null) ...[AuthErrorBox(_error!), const SizedBox(height: 12)],
-          AuthPrimaryButton(label: 'I\'ve verified it', isLoading: _checking, onPressed: _sending ? null : _check),
+          if (_error != null) ...[AuthErrorBox(_error!, semanticsId: 'verify_email_error'), const SizedBox(height: 12)],
+          AuthPrimaryButton(
+              label: 'I\'ve verified it',
+              semanticsId: 'verify_email_verified',
+              isLoading: _checking,
+              onPressed: _sending ? null : _check),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              TextButton(
+              testId('verify_email_resend', TextButton(
                 onPressed: _sending || _checking ? null : _resend,
                 style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
                 child: Text(
                   _sending ? 'Sending…' : 'Send the link again',
                   style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
-              ),
-              TextButton(
+              )),
+              testId('verify_email_sign_out', TextButton(
                 onPressed: () => AppSecurity.instance.signOutAndShowLogin(),
                 style: TextButton.styleFrom(foregroundColor: AuthColors.slate),
                 child: Text('Sign out', style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
-              ),
+              )),
             ],
           ),
         ],

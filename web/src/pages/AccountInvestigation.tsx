@@ -25,6 +25,7 @@ import {
 import { User, ShieldAlert, Network } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { API_ORIGIN } from '../lib/api';
+import { exposeCy } from '../lib/qa';
 
 const COLORS = {
   target: '#F04438',
@@ -55,7 +56,7 @@ const ScoreRing = ({ score, label, color }: { score: number, label: string, colo
           </PieChart>
         </ResponsiveContainer>
         <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Typography variant="body1" sx={{ fontWeight: 700 }}>{score}</Typography>
+          <Typography data-testid={`investigation-score-${label.toLowerCase().replace(/ /g, '-')}`} variant="body1" sx={{ fontWeight: 700 }}>{score}</Typography>
         </Box>
       </Box>
       <Typography variant="body2" color="textSecondary" sx={{ mt: 1, fontWeight: 500 }}>{label}</Typography>
@@ -145,8 +146,9 @@ const AccountInvestigation: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            slotProps={{ htmlInput: { 'data-testid': 'investigation-search' } }}
           />
-          <Button variant="contained" color="primary" sx={{ px: 4 }} onClick={handleSearch}>
+          <Button data-testid="investigation-search-button" variant="contained" color="primary" sx={{ px: 4 }} onClick={handleSearch}>
             Search
           </Button>
         </CardContent>
@@ -163,11 +165,11 @@ const AccountInvestigation: React.FC = () => {
                   <User size={28} />
                 </Avatar>
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>{account?.upi_id || account?.account_id || 'Unknown'}</Typography>
+                  <Typography data-testid="investigation-account-id" variant="h6" sx={{ fontWeight: 700 }}>{account?.upi_id || account?.account_id || 'Unknown'}</Typography>
                   <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                    <Typography variant="body2" color="textSecondary">{account?.name || 'Account'}</Typography>
+                    <Typography data-testid="investigation-account-name" variant="body2" color="textSecondary">{account?.name || 'Account'}</Typography>
                     {account?.is_mule && (
-                      <Chip label="Potential Mule" size="small" sx={{ height: 20, fontSize: '0.7rem', bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 600 }} />
+                      <Chip data-testid="investigation-mule-chip" label="Potential Mule" size="small" sx={{ height: 20, fontSize: '0.7rem', bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 600 }} />
                     )}
                   </Box>
                 </Box>
@@ -177,29 +179,29 @@ const AccountInvestigation: React.FC = () => {
                 <Grid size={{ xs: 6 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Total Transactions</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.total_tx || 0}</Typography>
+                    <Typography data-testid="investigation-stat-total-transactions" variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.total_tx || 0}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Unique Senders</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.unique_senders || 0}</Typography>
+                    <Typography data-testid="investigation-stat-unique-senders" variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.unique_senders || 0}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Unique Receivers</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.unique_receivers || 0}</Typography>
+                    <Typography data-testid="investigation-stat-unique-receivers" variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.unique_receivers || 0}</Typography>
                   </Box>
                 </Grid>
                 <Grid size={{ xs: 6 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Account Age</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>5 months</Typography>
+                    <Typography data-testid="investigation-stat-account-age" variant="body2" sx={{ fontWeight: 600 }}>5 months</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Total Inflow</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>₹{parseFloat(account?.stats?.total_inflow || '0').toLocaleString()}</Typography>
+                    <Typography data-testid="investigation-stat-total-inflow" variant="body2" sx={{ fontWeight: 600 }}>₹{parseFloat(account?.stats?.total_inflow || '0').toLocaleString()}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Total Outflow</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>₹{parseFloat(account?.stats?.total_outflow || '0').toLocaleString()}</Typography>
+                    <Typography data-testid="investigation-stat-total-outflow" variant="body2" sx={{ fontWeight: 600 }}>₹{parseFloat(account?.stats?.total_outflow || '0').toLocaleString()}</Typography>
                   </Box>
                 </Grid>
               </Grid>
@@ -219,7 +221,7 @@ const AccountInvestigation: React.FC = () => {
               </Box>
               
               <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'rgba(224, 82, 82, 0.05)', borderRadius: 2, border: '1px solid rgba(224, 82, 82, 0.2)' }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.error.main }}>86/100</Typography>
+                <Typography data-testid="investigation-overall-risk" variant="h4" sx={{ fontWeight: 700, color: theme.palette.error.main }}>86/100</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: theme.palette.error.main, mb: 0.5 }}>Potential Network Risk</Typography>
                 <Typography variant="caption" color="textSecondary">This account shares characteristics similar to known money mule networks.</Typography>
               </Box>
@@ -230,16 +232,16 @@ const AccountInvestigation: React.FC = () => {
 
       <Card>
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabIndex} onChange={(_, newValue) => setTabIndex(newValue)} sx={{ px: 2 }}>
-            <Tab label="Transaction History" sx={{ textTransform: 'none', fontWeight: 600 }} />
-            <Tab label="Network Graph" sx={{ textTransform: 'none', fontWeight: 600 }} />
-            <Tab label="Explanation" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tabs data-testid="investigation-tabs" value={tabIndex} onChange={(_, newValue) => setTabIndex(newValue)} sx={{ px: 2 }}>
+            <Tab data-testid="investigation-tab-history" label="Transaction History" sx={{ textTransform: 'none', fontWeight: 600 }} />
+            <Tab data-testid="investigation-tab-graph" label="Network Graph" sx={{ textTransform: 'none', fontWeight: 600 }} />
+            <Tab data-testid="investigation-tab-explanation" label="Explanation" sx={{ textTransform: 'none', fontWeight: 600 }} />
           </Tabs>
         </Box>
         
         {tabIndex === 0 && (
           <TableContainer>
-            <Table>
+            <Table data-testid="investigation-tx-table">
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ color: theme.palette.text.secondary }}>Txn ID</TableCell>
@@ -252,14 +254,15 @@ const AccountInvestigation: React.FC = () => {
               </TableHead>
               <TableBody>
                 {transactions.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell sx={{ fontWeight: 500, color: theme.palette.secondary.main }}>{row.txId}</TableCell>
+                  <TableRow key={row.id} data-testid={`investigation-tx-row-${row.id}`}>
+                    <TableCell data-testid={`investigation-tx-id-${row.id}`} sx={{ fontWeight: 500, color: theme.palette.secondary.main }}>{row.txId}</TableCell>
                     <TableCell>{row.date}</TableCell>
-                    <TableCell>{row.sender}</TableCell>
-                    <TableCell>{row.receiver}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{row.amount}</TableCell>
+                    <TableCell data-testid={`investigation-tx-sender-${row.id}`}>{row.sender}</TableCell>
+                    <TableCell data-testid={`investigation-tx-receiver-${row.id}`}>{row.receiver}</TableCell>
+                    <TableCell data-testid={`investigation-tx-amount-${row.id}`} sx={{ fontWeight: 600 }}>{row.amount}</TableCell>
                     <TableCell>
                       <Chip 
+                        data-testid={`investigation-tx-risk-${row.id}`}
                         label={row.risk} 
                         size="small" 
                         sx={{ 
@@ -277,7 +280,7 @@ const AccountInvestigation: React.FC = () => {
           </TableContainer>
         )}
         {tabIndex === 1 && (
-          <Box sx={{ 
+          <Box data-testid="investigation-graph" sx={{
             height: 600, 
             bgcolor: '#ffffff',
             position: 'relative',
@@ -288,6 +291,7 @@ const AccountInvestigation: React.FC = () => {
             {networkData.length > 0 ? (
               <CytoscapeComponent
                 elements={networkData}
+                cy={(cy) => exposeCy('investigations', cy)}
                 style={{ width: '100%', height: '100%', position: 'relative', zIndex: 1 }}
                 stylesheet={[
                     {
@@ -356,7 +360,7 @@ const AccountInvestigation: React.FC = () => {
                   }}
               />
             ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+              <Box data-testid="investigation-graph-loading" sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
                 <Network size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
                 <Typography>Loading network graph data...</Typography>
               </Box>
@@ -365,7 +369,7 @@ const AccountInvestigation: React.FC = () => {
         )}
         
         {tabIndex === 2 && (
-          <Box sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
+          <Box data-testid="investigation-explanation-placeholder" sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
             <ShieldAlert size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
             <Typography>AI Explanation details will be shown here.</Typography>
           </Box>

@@ -52,3 +52,8 @@ mobile/android/key.properties
 
 # Test output (CI uploads it as an artifact)
 test-results/
+
+# QA automation output and local lock
+qa-results/
+automation/env/.qa-env.lock
+automation/appium/.appium/

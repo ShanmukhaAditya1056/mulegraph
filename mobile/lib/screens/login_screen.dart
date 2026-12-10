@@ -8,6 +8,7 @@ import 'main_screen.dart';
 import 'forgot_password_screen.dart';
 import 'create_account_screen.dart';
 import 'verify_email_screen.dart';
+import '../widgets/test_ids.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -95,6 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       title: 'MuleGraph',
       subtitle: 'Trace money mule networks in UPI payments.',
       onBack: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
+      backId: 'login_back',
       form: _buildForm(),
     );
   }
@@ -117,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 18),
             const AuthFieldLabel('Email'),
-            TextFormField(
+            testId('login_email', TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
@@ -131,19 +133,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (!value.contains('@')) return 'Enter a valid email address.';
                 return null;
               },
-            ),
+            )),
             const SizedBox(height: 14),
             AuthFieldLabel(
               'Password',
               trailing: AuthTextLink(
                 'Forgot password?',
+                semanticsId: 'login_forgot_password',
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => ForgotPasswordScreen(initialEmail: _emailController.text)),
                 ),
               ),
             ),
-            TextFormField(
+            testId('login_password', TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
@@ -152,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
               style: authFieldText,
               decoration: authFieldDecoration(
                 icon: Icons.lock_outline,
-                suffix: IconButton(
+                suffix: testId('login_password_toggle', IconButton(
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
@@ -160,25 +163,31 @@ class _LoginScreenState extends State<LoginScreen> {
                     size: 20,
                   ),
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                ),
+                )),
               ),
               validator: (v) => (v == null || v.isEmpty) ? 'Enter your password.' : null,
-            ),
+            )),
             const SizedBox(height: 18),
             if (_authError != null) ...[
-              AuthErrorBox(_authError!),
+              AuthErrorBox(_authError!, semanticsId: 'login_error'),
               const SizedBox(height: 12),
             ],
             AuthPrimaryButton(
-                label: 'Sign in', onPressed: _isGoogleLoading ? null : _handleLogin, isLoading: _isLoading),
-            GoogleSignInSection(onPressed: _isLoading ? null : _handleGoogle, isLoading: _isGoogleLoading),
+                label: 'Sign in',
+                semanticsId: 'login_sign_in',
+                onPressed: _isGoogleLoading ? null : _handleLogin,
+                isLoading: _isLoading),
+            GoogleSignInSection(
+                semanticsId: 'login_google',
+                onPressed: _isLoading ? null : _handleGoogle,
+                isLoading: _isGoogleLoading),
             const SizedBox(height: 8),
             Center(
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('New analyst?', style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
-                  TextButton(
+                  testId('login_create_account', TextButton(
                     onPressed: () => Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (context) => const CreateAccountScreen()),
@@ -186,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
                     child: Text('Create an account',
                         style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
-                  ),
+                  )),
                 ],
               ),
             ),

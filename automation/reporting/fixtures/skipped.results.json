@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0",
+  "suite": "selenium",
+  "surface": "web",
+  "shard": null,
+  "run": {
+    "startedAt": "2026-12-10T10:00:00.000Z",
+    "finishedAt": "2026-12-10T10:05:00.000Z",
+    "commit": "0000000000000000000000000000000000000000",
+    "ref": "refs/heads/main",
+    "runner": "local",
+    "runId": null,
+    "runAttempt": null,
+    "workflow": null,
+    "githubRunUrl": null,
+    "command": "fixture",
+    "retriesAllowed": 1
+  },
+  "outcome": "completed",
+  "infrastructureError": null,
+  "environment": {
+    "os": "linux",
+    "node": "v24.0.0",
+    "services": {
+      "postgres": true,
+      "neo4j": true,
+      "authEmulator": true,
+      "ml": true,
+      "api": true
+    },
+    "browser": "chrome 158",
+    "device": null,
+    "appVersion": null
+  },
+  "tests": [
+    {
+      "module": "Cases",
+      "feature": "WEB-CASES",
+      "title": "fixture case",
+      "priority": "P2",
+      "tags": [
+        "regression"
+      ],
+      "roles": [
+        "analyst"
+      ],
+      "preconditions": "Signed in as analyst A",
+      "steps": [
+        "Open /cases"
+      ],
+      "fixtureRef": "seed:CASE-QA-001",
+      "expected": "Case list shows seeded case",
+      "actual": null,
+      "status": "skipped",
+      "reason": "Smoke run: case tagged regression only",
+      "attempts": 1,
+      "flaky": false,
+      "firstAttemptStatus": "skipped",
+      "firstAttemptEvidence": [],
+      "durationMs": 0,
+      "file": "tests/cases.spec.mjs",
+      "evidence": [],
+      "id": "WEB-CASES-004"
+    }
+  ],
+  "metrics": [],
+  "artifacts": []
+}

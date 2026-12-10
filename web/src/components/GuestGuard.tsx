@@ -9,7 +9,7 @@ const GuestGuard: React.FC = () => {
   if (loading) {
     return (
       <Box sx={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', bgcolor: '#F4F7FB' }}>
-        <CircularProgress />
+        <CircularProgress data-testid="guest-guard-loading" />
       </Box>
     );
   }

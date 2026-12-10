@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// "Check UPI" tab: look up a UPI ID or account ID in the payments data and
 /// open what MuleGraph knows about it. Recent checks are kept on this phone.
@@ -86,7 +87,7 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          testId('check_upi_query', TextField(
             controller: _query,
             style: authFieldText,
             autocorrect: false,
@@ -94,9 +95,9 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _check(),
             decoration: authFieldDecoration(hint: 'name@okaxis or account ID', icon: Icons.search),
-          ),
+          )),
           const SizedBox(height: 12),
-          SizedBox(
+          testId('check_upi_check', SizedBox(
             height: 52,
             child: FilledButton(
               onPressed: _checking ? null : _check,
@@ -111,37 +112,37 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
                       width: 20, height: 20, child: CircularProgressIndicator(color: MgColors.ink, strokeWidth: 2))
                   : Text('Check', style: mgDisplay(15)),
             ),
-          ),
+          )),
         ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_message != null) ...[
-            Text(_message!, style: mgBody(15, MgColors.ink)),
+            testId('check_upi_message', Text(_message!, style: mgBody(15, MgColors.ink))),
             const SizedBox(height: 24),
           ],
           if (_recent.isEmpty)
-            Text(
+            testId('check_upi_empty', Text(
               'Enter a UPI ID such as name@okaxis, or an account ID from a case or alert. '
               'Accounts you check are listed here.',
               style: mgBody(14),
-            )
+            ))
           else ...[
             Row(
               children: [
                 Expanded(child: Text('Recent checks', style: mgDisplay(19))),
-                TextButton(
+                testId('check_upi_clear', TextButton(
                   onPressed: _clearRecent,
                   style: TextButton.styleFrom(foregroundColor: MgColors.slate),
                   child: const Text('Clear'),
-                ),
+                )),
               ],
             ),
             const SizedBox(height: 8),
             MgPanel(children: [
-              for (final r in _recent)
-                InkWell(
+              for (final (i, r) in _recent.indexed)
+                testId('check_upi_recent_$i', InkWell(
                   onTap: _checking
                       ? null
                       : () {
@@ -159,7 +160,7 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
                       ],
                     ),
                   ),
-                ),
+                )),
             ]),
           ],
         ],

@@ -1,0 +1,55 @@
+name: Build QA reports
+description: Publish the job summary, workbook, HTML and sanitized Pages bundle
+inputs:
+  suite:
+    description: Contract suite name
+    required: true
+  results:
+    description: Directory containing result contracts
+    required: true
+  suffix:
+    description: Unique suffix for shard artifacts
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+    - name: Generate reports and summary
+      shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
+        RESULTS: ${{ inputs.results }}
+      run: |
+        set -u
+        mkdir -p "$RESULTS/report" "$RESULTS/public"
+        if ! npm ci --prefix automation/reporting --no-audit --no-fund; then
+          printf '## QA reporting infrastructure failure\n\nReporting dependencies could not be installed.\n' | tee "$RESULTS/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit 3
+        fi
+        manifest=automation/coverage-manifest.json
+        private_status=0
+        public_status=0
+        node automation/reporting/bin/report.mjs build --suite "$SUITE" --in "$RESULTS" --out "$RESULTS/report" --manifest "$manifest" --require-executed || private_status=$?
+        node automation/reporting/bin/report.mjs build --suite "$SUITE" --in "$RESULTS" --out "$RESULTS/public" --manifest "$manifest" --public --require-executed || public_status=$?
+        if (( private_status > public_status )); then exit "$private_status"; fi
+        exit "$public_status"
+    - name: Upload execution reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.suite }}-results-${{ github.run_attempt }}${{ inputs.suffix }}
+        path: ${{ inputs.results }}/report/
+        retention-days: 30
+        if-no-files-found: error
+    - name: Upload sanitized Pages input
+      if: always() && inputs.suffix == '' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      uses: actions/upload-artifact@v4
+      with:
+        name: qa-public-${{ inputs.suite }}-${{ github.run_attempt }}
+        path: |
+          ${{ inputs.results }}/public/public-results.json
+          ${{ inputs.results }}/public/summary.json
+        retention-days: 30
+        if-no-files-found: error

@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// Every payment, newest first, searchable by payment ID or account ID.
 class PaymentsScreen extends StatefulWidget {
@@ -102,14 +103,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(formatRupees(toDouble(tx['amount'])), style: mgDisplay(28)),
+              testId('payment_sheet_amount', Text(formatRupees(toDouble(tx['amount'])), style: mgDisplay(28))),
               if (time != null) Text(dateTimeLabel(time), style: mgBody(14)),
               const SizedBox(height: 16),
               MgPanel(children: [
-                MgFactRow('Payment ID', tx['transaction_id'].toString(), mono: true),
-                MgFactRow('From', tx['sender_id'].toString(), mono: true),
-                MgFactRow('To', tx['receiver_id'].toString(), mono: true),
-                if (tx['upi_id'] != null) MgFactRow('UPI ID', tx['upi_id'].toString(), mono: true),
+                MgFactRow('Payment ID', tx['transaction_id'].toString(), mono: true, semanticsId: 'payment_sheet_id'),
+                MgFactRow('From', tx['sender_id'].toString(), mono: true, semanticsId: 'payment_sheet_from'),
+                MgFactRow('To', tx['receiver_id'].toString(), mono: true, semanticsId: 'payment_sheet_to'),
+                if (tx['upi_id'] != null)
+                  MgFactRow('UPI ID', tx['upi_id'].toString(), mono: true, semanticsId: 'payment_sheet_upi'),
               ]),
               const SizedBox(height: 16),
               Row(
@@ -117,13 +119,17 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   Expanded(
                     child: MgButton(
                       label: 'Open sender',
+                      semanticsId: 'payment_sheet_open_sender',
                       secondary: true,
                       onPressed: () => _openAccount(tx['sender_id'].toString()),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: MgButton(label: 'Open receiver', onPressed: () => _openAccount(tx['receiver_id'].toString())),
+                    child: MgButton(
+                        label: 'Open receiver',
+                        semanticsId: 'payment_sheet_open_receiver',
+                        onPressed: () => _openAccount(tx['receiver_id'].toString())),
                   ),
                 ],
               ),
@@ -140,13 +146,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final searching = _query.text.trim().isNotEmpty;
     return MgPage(
       title: 'All payments',
+      titleId: 'payments_title',
+      backId: 'payments_back',
       subtitle: p == null
           ? 'Newest first. Tap a payment to open either account.'
           : searching
               ? '${formatCount(_total)} payment${_total == 1 ? '' : 's'} match'
               : '${formatCount(_total)} payments, newest first. Tap one to open either account.',
       onRefresh: _load,
-      header: TextField(
+      header: testId('payments_search', TextField(
         controller: _query,
         style: authFieldText,
         autocorrect: false,
@@ -157,13 +165,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           _load();
         },
         decoration: authFieldDecoration(hint: 'Payment ID or account ID', icon: Icons.search),
-      ),
+      )),
       body: _buildBody(p, searching),
     );
   }
 
   Widget _buildBody(List<Map<String, dynamic>>? payments, bool searching) {
-    if (_error != null && payments == null) return MgMessage.error(_error!, onRetry: _load);
+    if (_error != null && payments == null) {
+      return MgMessage.error(_error!, onRetry: _load, semanticsId: 'payments_error');
+    }
     if (payments == null) return const MgSkeleton(rows: 6);
     if (payments.isEmpty) {
       return MgMessage(
@@ -172,16 +182,21 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         body: searching
             ? 'Nothing matches "${_query.text.trim()}". Try part of an account ID or a payment ID such as TXN123.'
             : 'Payments appear here once they are recorded.',
+        semanticsId: 'payments_empty',
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MgPanel(children: [for (final t in payments) MgPaymentRow(tx: t, onTap: () => _showPayment(t))]),
+        MgPanel(children: [
+          for (final t in payments)
+            MgPaymentRow(tx: t, onTap: () => _showPayment(t), semanticsId: 'payment_row_${t['transaction_id']}'),
+        ]),
         if (_page < _totalPages) ...[
           const SizedBox(height: 16),
           MgButton(
             label: 'Show more',
+            semanticsId: 'payments_show_more',
             secondary: true,
             loading: _loadingMore,
             onPressed: _loadingMore ? null : _loadMore,

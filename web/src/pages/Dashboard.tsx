@@ -242,6 +242,7 @@ const Dashboard: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>Overview</Typography>
         <Button 
+          data-testid="dashboard-simulation-toggle"
           variant="contained" 
           color={simulating ? "error" : "primary"} 
           onClick={toggleSimulation}
@@ -256,7 +257,7 @@ const Dashboard: React.FC = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {liveKpis.map((kpi, idx) => (
           <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
-            <Card>
+            <Card data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}`}>
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                   <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
@@ -265,12 +266,12 @@ const Dashboard: React.FC = () => {
                   <Box sx={{ color: theme.palette.text.secondary }}>{kpi.icon}</Box>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'baseline' }}>
-                  <Typography variant="h4" sx={{ fontWeight: 700, mr: 2 }}>
+                  <Typography data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}-value`} variant="h4" sx={{ fontWeight: 700, mr: 2 }}>
                     {kpi.value}
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', color: kpi.up ? theme.palette.success.main : theme.palette.error.main }}>
                     {kpi.up ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                    <Typography variant="body2" sx={{ fontWeight: 600, ml: 0.5 }}>{kpi.trend}</Typography>
+                    <Typography data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}-trend`} variant="body2" sx={{ fontWeight: 600, ml: 0.5 }}>{kpi.trend}</Typography>
                   </Box>
                 </Box>
               </CardContent>
@@ -352,10 +353,10 @@ const Dashboard: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>Recent Transactions</Typography>
-                <Typography variant="body2" color="primary" sx={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => navigate('/transactions')}>View all</Typography>
+                <Typography data-testid="dashboard-view-all-transactions" variant="body2" color="primary" sx={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => navigate('/transactions')}>View all</Typography>
               </Box>
               <TableContainer>
-                <Table size="small">
+                <Table size="small" data-testid="dashboard-recent-transactions-table">
                   <TableHead>
                     <TableRow>
                       <TableCell sx={{ color: theme.palette.text.secondary }}>Time</TableCell>
@@ -367,13 +368,14 @@ const Dashboard: React.FC = () => {
                   </TableHead>
                   <TableBody>
                     {liveTransactions.map((row) => (
-                      <TableRow key={row.id} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                      <TableRow key={row.id} data-testid={`dashboard-tx-row-${row.id}`} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                         <TableCell sx={{ fontWeight: 500 }}>{row.time}</TableCell>
-                        <TableCell>{row.sender}</TableCell>
-                        <TableCell>{row.receiver}</TableCell>
-                        <TableCell sx={{ fontWeight: 600 }}>{row.amount}</TableCell>
+                        <TableCell data-testid={`dashboard-tx-sender-${row.id}`}>{row.sender}</TableCell>
+                        <TableCell data-testid={`dashboard-tx-receiver-${row.id}`}>{row.receiver}</TableCell>
+                        <TableCell data-testid={`dashboard-tx-amount-${row.id}`} sx={{ fontWeight: 600 }}>{row.amount}</TableCell>
                         <TableCell>
                           <Chip 
+                            data-testid={`dashboard-tx-risk-${row.id}`}
                             label={row.risk} 
                             size="small" 
                             sx={{ 
@@ -400,9 +402,9 @@ const Dashboard: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>Realtime Alerts</Typography>
               </Box>
-              <List disablePadding>
+              <List disablePadding data-testid="dashboard-alerts-list">
                 {liveAlerts.length === 0 && (
-                  <Box sx={{ p: 3, textAlign: 'center' }}>
+                  <Box data-testid="dashboard-alerts-empty" sx={{ p: 3, textAlign: 'center' }}>
                     <Typography variant="body2" color="textSecondary">
                       Monitoring real-time stream. High-risk anomalies will appear here...
                     </Typography>
@@ -415,7 +417,7 @@ const Dashboard: React.FC = () => {
                   if (alert.type === 'device') alertIcon = <Smartphone color="#718096" size={20} />;
                   
                   return (
-                  <ListItem key={idx} alignItems="flex-start" sx={{ px: 0, py: 1.5, borderBottom: idx < liveAlerts.length - 1 ? '1px solid #F1F5F9' : 'none' }}>
+                  <ListItem key={idx} data-testid={`dashboard-alert-${idx}`} alignItems="flex-start" sx={{ px: 0, py: 1.5, borderBottom: idx < liveAlerts.length - 1 ? '1px solid #F1F5F9' : 'none' }}>
                     <ListItemIcon sx={{ minWidth: 40, mt: 0.5 }}>
                       <Box sx={{ p: 1, bgcolor: 'rgba(241, 245, 249, 0.5)', borderRadius: 2 }}>
                         {alertIcon}

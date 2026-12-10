@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// One account's money flow drawn as a graph: who paid it on the left, who it
 /// paid on the right. Line thickness follows the amount. Tap a dot to open it.
@@ -66,6 +67,8 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
   Widget build(BuildContext context) {
     return MgPage(
       title: 'Money network',
+      titleId: 'account_network_title',
+      backId: 'account_network_back',
       subtitle: widget.accountId,
       onRefresh: _load,
       body: _buildBody(),
@@ -75,13 +78,16 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
   Widget _buildBody() {
     final payers = _payers;
     final payees = _payees;
-    if (_error != null && payers == null) return MgMessage.error(_error!, onRetry: _load);
+    if (_error != null && payers == null) {
+      return MgMessage.error(_error!, onRetry: _load, semanticsId: 'account_network_error');
+    }
     if (payers == null || payees == null) return const MgSkeleton(rows: 4);
     if (payers.isEmpty && payees.isEmpty) {
       return const MgMessage(
         icon: Icons.hub_outlined,
         title: 'No connections',
         body: 'This account has not sent or received any payment in the data.',
+        semanticsId: 'account_network_empty',
       );
     }
 
@@ -104,23 +110,24 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
             border: Border.all(color: MgColors.line),
           ),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: _FlowGraph(
+          child: testId('account_network_graph', _FlowGraph(
             accountId: widget.accountId,
             payers: shownIn,
             payees: shownOut,
             onTapAccount: _openAccount,
-          ),
+          )),
         ),
         const SizedBox(height: 12),
-        Text(
+        testId('account_network_caption', Text(
           'Showing the ${shownIn.length} largest of ${payers.length} payers and '
           '${shownOut.length} of ${payees.length} payees. Thicker lines moved more money. '
           'Tap an account to open it.',
           style: mgBody(13),
-        ),
+        )),
         const SizedBox(height: 24),
         MgButton(
           label: 'Open ${widget.accountId}',
+          semanticsId: 'account_network_open_account',
           onPressed: () => _openAccount(widget.accountId),
         ),
       ],

@@ -1,0 +1,21 @@
+{
+  "name": "mulegraph-appium-e2e",
+  "private": true,
+  "description": "Appium (UiAutomator2) end-to-end suite for the MuleGraph Android app. Runs inside the shared QA environment (automation/env/qa-env.mjs) against a debug QA build on an emulator and writes contract v1.0 results.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "appium:setup": "node scripts/setup-appium.mjs",
+    "build:apk": "node scripts/build-apk.mjs --slot 4",
+    "test:smoke": "node ../env/qa-env.mjs run --suite appium --slot 4 --results ../../qa-results/appium --require neo4j -- node scripts/run.mjs --grep @smoke",
+    "test:full": "node ../env/qa-env.mjs run --suite appium --slot 4 --results ../../qa-results/appium --require neo4j -- node scripts/run.mjs",
+    "validate": "node scripts/validate-results.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "appium": "4.1.0",
+    "mocha": "12.0.3",
+    "webdriverio": "10.2.0"
+  }
+}

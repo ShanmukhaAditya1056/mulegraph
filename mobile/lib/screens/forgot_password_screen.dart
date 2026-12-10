@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/auth_ui.dart';
+import '../widgets/test_ids.dart';
 
 /// Sends a Firebase password reset link. Same one-page layout as sign-in.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -57,6 +58,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       title: 'MuleGraph',
       subtitle: 'Trace money mule networks in UPI payments.',
       onBack: () => Navigator.pop(context),
+      backId: 'forgot_password_back',
       form: _sentTo == null ? _buildForm() : _buildSent(_sentTo!),
     );
   }
@@ -74,7 +76,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
           const SizedBox(height: 18),
           const AuthFieldLabel('Email'),
-          TextFormField(
+          testId('forgot_password_email', TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.send,
@@ -89,10 +91,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               if (!value.contains('@')) return 'Enter a full email address.';
               return null;
             },
-          ),
-          if (_error != null) ...[const SizedBox(height: 12), AuthErrorBox(_error!)],
+          )),
+          if (_error != null) ...[const SizedBox(height: 12), AuthErrorBox(_error!, semanticsId: 'forgot_password_error')],
           const SizedBox(height: 20),
-          AuthPrimaryButton(label: 'Send reset link', onPressed: _send, isLoading: _sending),
+          AuthPrimaryButton(
+              label: 'Send reset link', semanticsId: 'forgot_password_send', onPressed: _send, isLoading: _sending),
         ],
       ),
     );
@@ -102,16 +105,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Check your email',
-            style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink)),
+        testId('forgot_password_success_title', Text('Check your email',
+            style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink))),
         const SizedBox(height: 6),
-        Text(
+        testId('forgot_password_success_body', Text(
           'If $email has a MuleGraph account, a reset link is on its way. '
           'Open it, choose a new password, then sign in.',
           style: GoogleFonts.hankenGrotesk(fontSize: 15, color: AuthColors.slate, height: 1.4),
-        ),
+        )),
         const SizedBox(height: 20),
-        AuthPrimaryButton(label: 'Back to sign in', onPressed: () => Navigator.pop(context)),
+        AuthPrimaryButton(
+            label: 'Back to sign in',
+            semanticsId: 'forgot_password_back_to_sign_in',
+            onPressed: () => Navigator.pop(context)),
       ],
     );
   }

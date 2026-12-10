@@ -9,7 +9,7 @@ const ProtectedRoute: React.FC = () => {
   if (loading) {
     return (
       <Box sx={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', bgcolor: '#F4F7FB' }}>
-        <CircularProgress />
+        <CircularProgress data-testid="protected-route-loading" />
       </Box>
     );
   }

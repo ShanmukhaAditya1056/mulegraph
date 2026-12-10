@@ -1,0 +1,1197 @@
+{
+  "onboarding_sign_in": {
+    "screen": "onboarding",
+    "element": "\"Sign in\" button (opens login)",
+    "kind": "control"
+  },
+  "onboarding_create_account": {
+    "screen": "onboarding",
+    "element": "\"Create an account\" button (opens create_account)",
+    "kind": "control"
+  },
+  "login_back": {
+    "screen": "login",
+    "element": "Back arrow (only when login was pushed, e.g. from onboarding)",
+    "kind": "control"
+  },
+  "login_email": {
+    "screen": "login",
+    "element": "Email text field (editable node)",
+    "kind": "control"
+  },
+  "login_password": {
+    "screen": "login",
+    "element": "Password text field (editable node)",
+    "kind": "control"
+  },
+  "login_password_toggle": {
+    "screen": "login",
+    "element": "Show/hide password icon button inside the password field",
+    "kind": "control"
+  },
+  "login_forgot_password": {
+    "screen": "login",
+    "element": "\"Forgot password?\" link (opens forgot_password)",
+    "kind": "control"
+  },
+  "login_sign_in": {
+    "screen": "login",
+    "element": "\"Sign in\" primary button",
+    "kind": "control"
+  },
+  "login_google": {
+    "screen": "login",
+    "element": "\"Continue with Google\" button",
+    "kind": "control"
+  },
+  "login_create_account": {
+    "screen": "login",
+    "element": "\"Create an account\" link (replaces login with create_account)",
+    "kind": "control"
+  },
+  "login_error": {
+    "screen": "login",
+    "element": "Error box above the sign-in button (auth error or sign-out notice)",
+    "kind": "output"
+  },
+  "create_account_back": {
+    "screen": "create_account",
+    "element": "Back arrow (only when pushed)",
+    "kind": "control"
+  },
+  "create_account_name": {
+    "screen": "create_account",
+    "element": "Full name text field (editable node)",
+    "kind": "control"
+  },
+  "create_account_email": {
+    "screen": "create_account",
+    "element": "Work email text field (editable node)",
+    "kind": "control"
+  },
+  "create_account_password": {
+    "screen": "create_account",
+    "element": "Password text field (editable node)",
+    "kind": "control"
+  },
+  "create_account_password_toggle": {
+    "screen": "create_account",
+    "element": "Show/hide password icon button inside the password field",
+    "kind": "control"
+  },
+  "create_account_submit": {
+    "screen": "create_account",
+    "element": "\"Create account\" primary button",
+    "kind": "control"
+  },
+  "create_account_google": {
+    "screen": "create_account",
+    "element": "\"Continue with Google\" button",
+    "kind": "control"
+  },
+  "create_account_sign_in": {
+    "screen": "create_account",
+    "element": "\"Sign in\" link (replaces with login)",
+    "kind": "control"
+  },
+  "create_account_error": {
+    "screen": "create_account",
+    "element": "Error box above the create button",
+    "kind": "output"
+  },
+  "forgot_password_back": {
+    "screen": "forgot_password",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "forgot_password_email": {
+    "screen": "forgot_password",
+    "element": "Email text field (editable node)",
+    "kind": "control"
+  },
+  "forgot_password_send": {
+    "screen": "forgot_password",
+    "element": "\"Send reset link\" button",
+    "kind": "control"
+  },
+  "forgot_password_error": {
+    "screen": "forgot_password",
+    "element": "Error box under the email field",
+    "kind": "output"
+  },
+  "forgot_password_success_title": {
+    "screen": "forgot_password",
+    "element": "\"Check your email\" title shown after the link is sent",
+    "kind": "state"
+  },
+  "forgot_password_success_body": {
+    "screen": "forgot_password",
+    "element": "Text naming the address the link was sent to",
+    "kind": "output"
+  },
+  "forgot_password_back_to_sign_in": {
+    "screen": "forgot_password",
+    "element": "\"Back to sign in\" button (after sending)",
+    "kind": "control"
+  },
+  "verify_email_message": {
+    "screen": "verify_email",
+    "element": "\"Open the link we sent to <email>, then come back here.\" text",
+    "kind": "output"
+  },
+  "verify_email_note": {
+    "screen": "verify_email",
+    "element": "Note that a (new) verification link was sent",
+    "kind": "output"
+  },
+  "verify_email_error": {
+    "screen": "verify_email",
+    "element": "Error box (not verified yet / resend failed)",
+    "kind": "output"
+  },
+  "verify_email_verified": {
+    "screen": "verify_email",
+    "element": "\"I've verified it\" button",
+    "kind": "control"
+  },
+  "verify_email_resend": {
+    "screen": "verify_email",
+    "element": "\"Send the link again\" button",
+    "kind": "control"
+  },
+  "verify_email_sign_out": {
+    "screen": "verify_email",
+    "element": "\"Sign out\" button",
+    "kind": "control"
+  },
+  "lock_screen_title": {
+    "screen": "lock_screen",
+    "element": "\"MuleGraph is locked\" title (present only while the app is locked)",
+    "kind": "state"
+  },
+  "lock_screen_message": {
+    "screen": "lock_screen",
+    "element": "Unlock instructions; changes after a failed unlock",
+    "kind": "output"
+  },
+  "lock_screen_signed_in_as": {
+    "screen": "lock_screen",
+    "element": "\"Signed in as <name or email>\" text",
+    "kind": "output"
+  },
+  "lock_screen_unlock": {
+    "screen": "lock_screen",
+    "element": "\"Unlock\" button (starts the biometric / PIN prompt)",
+    "kind": "control"
+  },
+  "lock_screen_sign_out": {
+    "screen": "lock_screen",
+    "element": "\"Sign out instead\" button",
+    "kind": "control"
+  },
+  "nav_home": {
+    "screen": "main_screen",
+    "element": "Bottom navigation: Home tab",
+    "kind": "control"
+  },
+  "nav_check_upi": {
+    "screen": "main_screen",
+    "element": "Bottom navigation: Check UPI tab",
+    "kind": "control"
+  },
+  "nav_mule_rings": {
+    "screen": "main_screen",
+    "element": "Bottom navigation: Mule rings tab",
+    "kind": "control"
+  },
+  "nav_alerts": {
+    "screen": "main_screen",
+    "element": "Bottom navigation: Alerts tab",
+    "kind": "control"
+  },
+  "fab_open_case": {
+    "screen": "main_screen",
+    "element": "\"Open a case\" floating button (Home tab only; opens report_incident)",
+    "kind": "control"
+  },
+  "dashboard_profile": {
+    "screen": "dashboard",
+    "element": "Profile avatar in the header (opens profile_settings)",
+    "kind": "control"
+  },
+  "dashboard_hero_amount": {
+    "screen": "dashboard",
+    "element": "Hero text \"<amount> moved across <n> payments\"",
+    "kind": "output"
+  },
+  "dashboard_hero_count": {
+    "screen": "dashboard",
+    "element": "\"<n> accounts in the network[, <m> flagged as mules]\" text",
+    "kind": "output"
+  },
+  "dashboard_high_risk_see_all": {
+    "screen": "dashboard",
+    "element": "\"See all\" next to High-risk accounts (opens graph)",
+    "kind": "control"
+  },
+  "dashboard_high_risk_empty": {
+    "screen": "dashboard",
+    "element": "\"No high-risk accounts right now.\" note",
+    "kind": "state"
+  },
+  "dashboard_risk_row_<accountId>": {
+    "screen": "dashboard",
+    "element": "High-risk account row (opens account_investigation)",
+    "kind": "control"
+  },
+  "dashboard_payments_see_all": {
+    "screen": "dashboard",
+    "element": "\"See all\" next to Recent payments (opens payments)",
+    "kind": "control"
+  },
+  "dashboard_payments_empty": {
+    "screen": "dashboard",
+    "element": "\"No payments recorded yet.\" note",
+    "kind": "state"
+  },
+  "dashboard_payment_row_<txId>": {
+    "screen": "dashboard",
+    "element": "Recent payment row (not tappable); txId is transaction_id",
+    "kind": "output"
+  },
+  "dashboard_cases_card": {
+    "screen": "dashboard",
+    "element": "Open-cases card (opens cases)",
+    "kind": "control"
+  },
+  "dashboard_cases_count": {
+    "screen": "dashboard",
+    "element": "Open-cases count text on the cases card",
+    "kind": "output"
+  },
+  "dashboard_error_title": {
+    "screen": "dashboard",
+    "element": "\"Can't reach the MuleGraph server\" title when loading fails",
+    "kind": "state"
+  },
+  "dashboard_retry": {
+    "screen": "dashboard",
+    "element": "\"Try again\" button when loading fails",
+    "kind": "control"
+  },
+  "check_upi_query": {
+    "screen": "check_upi",
+    "element": "UPI ID / account ID text field (editable node)",
+    "kind": "control"
+  },
+  "check_upi_check": {
+    "screen": "check_upi",
+    "element": "\"Check\" button",
+    "kind": "control"
+  },
+  "check_upi_message": {
+    "screen": "check_upi",
+    "element": "Validation / not-found / error message under the header",
+    "kind": "output"
+  },
+  "check_upi_empty": {
+    "screen": "check_upi",
+    "element": "Hint text shown when there are no recent checks",
+    "kind": "state"
+  },
+  "check_upi_clear": {
+    "screen": "check_upi",
+    "element": "\"Clear\" recent checks button",
+    "kind": "control"
+  },
+  "check_upi_recent_<index>": {
+    "screen": "check_upi",
+    "element": "Recent check row, 0 = newest (re-runs that check)",
+    "kind": "control"
+  },
+  "graph_search": {
+    "screen": "graph",
+    "element": "Account ID / UPI ID search field (editable node)",
+    "kind": "control"
+  },
+  "graph_summary": {
+    "screen": "graph",
+    "element": "\"<n> high-risk accounts out of <m>[ matching]\" text in the header",
+    "kind": "output"
+  },
+  "graph_tier_all": {
+    "screen": "graph",
+    "element": "Risk filter chip: all (selected state exposed)",
+    "kind": "control"
+  },
+  "graph_tier_high": {
+    "screen": "graph",
+    "element": "Risk filter chip: high (selected state exposed)",
+    "kind": "control"
+  },
+  "graph_tier_medium": {
+    "screen": "graph",
+    "element": "Risk filter chip: medium (selected state exposed)",
+    "kind": "control"
+  },
+  "graph_tier_low": {
+    "screen": "graph",
+    "element": "Risk filter chip: low (selected state exposed)",
+    "kind": "control"
+  },
+  "graph_row_<accountId>": {
+    "screen": "graph",
+    "element": "Account row (opens account_investigation)",
+    "kind": "control"
+  },
+  "graph_showing": {
+    "screen": "graph",
+    "element": "\"Showing <n> of <total>\" text",
+    "kind": "output"
+  },
+  "graph_show_more": {
+    "screen": "graph",
+    "element": "\"Show more\" button (more pages exist)",
+    "kind": "control"
+  },
+  "graph_empty_title": {
+    "screen": "graph",
+    "element": "Empty result message (\"No accounts match\" / \"No accounts here\"): title",
+    "kind": "output"
+  },
+  "graph_empty_body": {
+    "screen": "graph",
+    "element": "Empty result message (\"No accounts match\" / \"No accounts here\"): explanation text",
+    "kind": "output"
+  },
+  "graph_error_title": {
+    "screen": "graph",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "graph_error_body": {
+    "screen": "graph",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "graph_error_action": {
+    "screen": "graph",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "alerts_filter_all": {
+    "screen": "alerts",
+    "element": "Filter chip: All",
+    "kind": "control"
+  },
+  "alerts_filter_fast_cash_out": {
+    "screen": "alerts",
+    "element": "Filter chip: Fast cash-out",
+    "kind": "control"
+  },
+  "alerts_filter_pass_through": {
+    "screen": "alerts",
+    "element": "Filter chip: Pass-through",
+    "kind": "control"
+  },
+  "alert_row_<accountId>_<kind>": {
+    "screen": "alerts",
+    "element": "Alert row; kind is fast_cash_out or pass_through (opens account_investigation)",
+    "kind": "control"
+  },
+  "alerts_empty_title": {
+    "screen": "alerts",
+    "element": "\"No alerts\" message: title",
+    "kind": "output"
+  },
+  "alerts_empty_body": {
+    "screen": "alerts",
+    "element": "\"No alerts\" message: explanation text",
+    "kind": "output"
+  },
+  "alerts_error_title": {
+    "screen": "alerts",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "alerts_error_body": {
+    "screen": "alerts",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "alerts_error_action": {
+    "screen": "alerts",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "account_investigation_title": {
+    "screen": "account_investigation",
+    "element": "Page title (the account ID)",
+    "kind": "output"
+  },
+  "account_investigation_back": {
+    "screen": "account_investigation",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "account_investigation_risk": {
+    "screen": "account_investigation",
+    "element": "\"<tier>, score <n> of 100\" text (only when scored)",
+    "kind": "output"
+  },
+  "account_investigation_summary": {
+    "screen": "account_investigation",
+    "element": "Plain-language summary sentence in the header",
+    "kind": "output"
+  },
+  "account_investigation_received": {
+    "screen": "account_investigation",
+    "element": "Header figure: amount received",
+    "kind": "output"
+  },
+  "account_investigation_paid_out": {
+    "screen": "account_investigation",
+    "element": "Header figure: amount paid out",
+    "kind": "output"
+  },
+  "account_investigation_payments": {
+    "screen": "account_investigation",
+    "element": "Header figure: number of payments",
+    "kind": "output"
+  },
+  "account_investigation_open_case": {
+    "screen": "account_investigation",
+    "element": "\"Open a case\" button (opens report_incident with suspect pre-filled)",
+    "kind": "control"
+  },
+  "account_investigation_network": {
+    "screen": "account_investigation",
+    "element": "\"Network\" button (opens account_network)",
+    "kind": "control"
+  },
+  "account_investigation_timeline": {
+    "screen": "account_investigation",
+    "element": "\"Timeline\" row (opens account_timeline)",
+    "kind": "control"
+  },
+  "account_investigation_share_report": {
+    "screen": "account_investigation",
+    "element": "\"Share report\" row (opens the Android share sheet)",
+    "kind": "control"
+  },
+  "account_investigation_payer_<accountId>": {
+    "screen": "account_investigation",
+    "element": "\"Who paid it\" counterparty row (opens that account)",
+    "kind": "control"
+  },
+  "account_investigation_payers_empty": {
+    "screen": "account_investigation",
+    "element": "\"Nobody has paid this account.\" note",
+    "kind": "state"
+  },
+  "account_investigation_payee_<accountId>": {
+    "screen": "account_investigation",
+    "element": "\"Who it paid\" counterparty row (opens that account)",
+    "kind": "control"
+  },
+  "account_investigation_payees_empty": {
+    "screen": "account_investigation",
+    "element": "\"This account has not paid anyone.\" note",
+    "kind": "state"
+  },
+  "account_investigation_payment_row_<txId>": {
+    "screen": "account_investigation",
+    "element": "Latest payments row (opens the other account)",
+    "kind": "control"
+  },
+  "account_investigation_fact_first_payment": {
+    "screen": "account_investigation",
+    "element": "\"First payment\" fact value",
+    "kind": "output"
+  },
+  "account_investigation_fact_last_payment": {
+    "screen": "account_investigation",
+    "element": "\"Last payment\" fact value",
+    "kind": "output"
+  },
+  "account_investigation_fact_payments": {
+    "screen": "account_investigation",
+    "element": "\"Payments\" fact value",
+    "kind": "output"
+  },
+  "account_investigation_no_payments_title": {
+    "screen": "account_investigation",
+    "element": "\"No payments for this account\" message: title",
+    "kind": "output"
+  },
+  "account_investigation_no_payments_body": {
+    "screen": "account_investigation",
+    "element": "\"No payments for this account\" message: explanation text",
+    "kind": "output"
+  },
+  "account_investigation_error_title": {
+    "screen": "account_investigation",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "account_investigation_error_body": {
+    "screen": "account_investigation",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "account_investigation_error_action": {
+    "screen": "account_investigation",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "account_network_title": {
+    "screen": "account_network",
+    "element": "\"Money network\" page title",
+    "kind": "output"
+  },
+  "account_network_back": {
+    "screen": "account_network",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "account_network_graph": {
+    "screen": "account_network",
+    "element": "Drawn flow graph (single node; tap by coordinates to open a payer/payee)",
+    "kind": "output"
+  },
+  "account_network_caption": {
+    "screen": "account_network",
+    "element": "\"Showing the <n> largest of <m> payers ...\" caption",
+    "kind": "output"
+  },
+  "account_network_open_account": {
+    "screen": "account_network",
+    "element": "\"Open <accountId>\" button",
+    "kind": "control"
+  },
+  "account_network_empty_title": {
+    "screen": "account_network",
+    "element": "\"No connections\" message: title",
+    "kind": "output"
+  },
+  "account_network_empty_body": {
+    "screen": "account_network",
+    "element": "\"No connections\" message: explanation text",
+    "kind": "output"
+  },
+  "account_network_error_title": {
+    "screen": "account_network",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "account_network_error_body": {
+    "screen": "account_network",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "account_network_error_action": {
+    "screen": "account_network",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "account_timeline_title": {
+    "screen": "account_timeline",
+    "element": "\"Timeline\" page title",
+    "kind": "output"
+  },
+  "account_timeline_back": {
+    "screen": "account_timeline",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "account_timeline_burst_banner": {
+    "screen": "account_timeline",
+    "element": "\"Burst of activity\" banner (5+ payments in one hour)",
+    "kind": "state"
+  },
+  "account_timeline_fact_payments_in": {
+    "screen": "account_timeline",
+    "element": "\"Payments in\" fact value",
+    "kind": "output"
+  },
+  "account_timeline_fact_payments_out": {
+    "screen": "account_timeline",
+    "element": "\"Payments out\" fact value",
+    "kind": "output"
+  },
+  "account_timeline_fact_sent_within_hour": {
+    "screen": "account_timeline",
+    "element": "\"Sent on within an hour\" fact value",
+    "kind": "output"
+  },
+  "account_timeline_fact_busiest_hour": {
+    "screen": "account_timeline",
+    "element": "\"Busiest hour\" fact value",
+    "kind": "output"
+  },
+  "account_timeline_day_<index>": {
+    "screen": "account_timeline",
+    "element": "Day group heading (date and payment count), 0 = newest day",
+    "kind": "output"
+  },
+  "account_timeline_payment_row_<txId>": {
+    "screen": "account_timeline",
+    "element": "Payment row in a day group (opens the other account)",
+    "kind": "control"
+  },
+  "account_timeline_empty_title": {
+    "screen": "account_timeline",
+    "element": "\"No payments for this account\" message: title",
+    "kind": "output"
+  },
+  "account_timeline_empty_body": {
+    "screen": "account_timeline",
+    "element": "\"No payments for this account\" message: explanation text",
+    "kind": "output"
+  },
+  "account_timeline_error_title": {
+    "screen": "account_timeline",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "account_timeline_error_body": {
+    "screen": "account_timeline",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "account_timeline_error_action": {
+    "screen": "account_timeline",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "payments_title": {
+    "screen": "payments",
+    "element": "\"All payments\" page title",
+    "kind": "output"
+  },
+  "payments_back": {
+    "screen": "payments",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "payments_search": {
+    "screen": "payments",
+    "element": "Payment ID / account ID search field (editable node)",
+    "kind": "control"
+  },
+  "payment_row_<txId>": {
+    "screen": "payments",
+    "element": "Payment row (opens the payment sheet)",
+    "kind": "control"
+  },
+  "payments_show_more": {
+    "screen": "payments",
+    "element": "\"Show more\" button",
+    "kind": "control"
+  },
+  "payment_sheet_amount": {
+    "screen": "payments",
+    "element": "Payment sheet: amount",
+    "kind": "output"
+  },
+  "payment_sheet_id": {
+    "screen": "payments",
+    "element": "Payment sheet: Payment ID value",
+    "kind": "output"
+  },
+  "payment_sheet_from": {
+    "screen": "payments",
+    "element": "Payment sheet: From (sender) value",
+    "kind": "output"
+  },
+  "payment_sheet_to": {
+    "screen": "payments",
+    "element": "Payment sheet: To (receiver) value",
+    "kind": "output"
+  },
+  "payment_sheet_upi": {
+    "screen": "payments",
+    "element": "Payment sheet: UPI ID value (only when present)",
+    "kind": "output"
+  },
+  "payment_sheet_open_sender": {
+    "screen": "payments",
+    "element": "Payment sheet: \"Open sender\" button",
+    "kind": "control"
+  },
+  "payment_sheet_open_receiver": {
+    "screen": "payments",
+    "element": "Payment sheet: \"Open receiver\" button",
+    "kind": "control"
+  },
+  "payments_empty_title": {
+    "screen": "payments",
+    "element": "\"No payments match\" / \"No payments yet\" message: title",
+    "kind": "output"
+  },
+  "payments_empty_body": {
+    "screen": "payments",
+    "element": "\"No payments match\" / \"No payments yet\" message: explanation text",
+    "kind": "output"
+  },
+  "payments_error_title": {
+    "screen": "payments",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "payments_error_body": {
+    "screen": "payments",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "payments_error_action": {
+    "screen": "payments",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "cases_title": {
+    "screen": "cases",
+    "element": "\"Cases\" page title",
+    "kind": "output"
+  },
+  "cases_back": {
+    "screen": "cases",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "cases_scope_mine": {
+    "screen": "cases",
+    "element": "Scope chip: My cases",
+    "kind": "control"
+  },
+  "cases_scope_all": {
+    "screen": "cases",
+    "element": "Scope chip: All cases",
+    "kind": "control"
+  },
+  "case_row_<caseId>": {
+    "screen": "cases",
+    "element": "Case row (opens case_details)",
+    "kind": "control"
+  },
+  "cases_empty_title": {
+    "screen": "cases",
+    "element": "No-cases message: title",
+    "kind": "output"
+  },
+  "cases_empty_body": {
+    "screen": "cases",
+    "element": "No-cases message: explanation text",
+    "kind": "output"
+  },
+  "cases_empty_action": {
+    "screen": "cases",
+    "element": "No-cases message: \"Open a case\" button",
+    "kind": "control"
+  },
+  "cases_sign_in_needed_title": {
+    "screen": "cases",
+    "element": "\"Sign in to see your cases\" message (401): title",
+    "kind": "output"
+  },
+  "cases_sign_in_needed_body": {
+    "screen": "cases",
+    "element": "\"Sign in to see your cases\" message (401): explanation text",
+    "kind": "output"
+  },
+  "cases_error_title": {
+    "screen": "cases",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "cases_error_body": {
+    "screen": "cases",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "cases_error_action": {
+    "screen": "cases",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "case_details_title": {
+    "screen": "case_details",
+    "element": "Page title (the case ID)",
+    "kind": "output"
+  },
+  "case_details_back": {
+    "screen": "case_details",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "case_details_status": {
+    "screen": "case_details",
+    "element": "\"Status\" fact value",
+    "kind": "output"
+  },
+  "case_details_suspect": {
+    "screen": "case_details",
+    "element": "\"Suspect\" fact value",
+    "kind": "output"
+  },
+  "case_details_type": {
+    "screen": "case_details",
+    "element": "\"What happened\" fact value",
+    "kind": "output"
+  },
+  "case_details_amount": {
+    "screen": "case_details",
+    "element": "\"Amount\" fact value",
+    "kind": "output"
+  },
+  "case_details_opened_by": {
+    "screen": "case_details",
+    "element": "\"Opened by\" fact value",
+    "kind": "output"
+  },
+  "case_details_details": {
+    "screen": "case_details",
+    "element": "Details text (or \"No details were added.\")",
+    "kind": "output"
+  },
+  "case_details_investigate": {
+    "screen": "case_details",
+    "element": "\"Investigate the suspect account\" button",
+    "kind": "control"
+  },
+  "case_details_not_found_title": {
+    "screen": "case_details",
+    "element": "\"Case not found\" message (404): title",
+    "kind": "output"
+  },
+  "case_details_not_found_body": {
+    "screen": "case_details",
+    "element": "\"Case not found\" message (404): explanation text",
+    "kind": "output"
+  },
+  "case_details_error_title": {
+    "screen": "case_details",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "case_details_error_body": {
+    "screen": "case_details",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "case_details_error_action": {
+    "screen": "case_details",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "report_title": {
+    "screen": "report_incident",
+    "element": "\"Open a case\" page title",
+    "kind": "output"
+  },
+  "report_back": {
+    "screen": "report_incident",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "report_suspect": {
+    "screen": "report_incident",
+    "element": "Suspect account or UPI ID field (editable node)",
+    "kind": "control"
+  },
+  "report_type_money_mule": {
+    "screen": "report_incident",
+    "element": "\"What happened\" chip: Money mule (selected state exposed)",
+    "kind": "control"
+  },
+  "report_type_upi_fraud": {
+    "screen": "report_incident",
+    "element": "\"What happened\" chip: UPI fraud (selected state exposed)",
+    "kind": "control"
+  },
+  "report_type_phishing": {
+    "screen": "report_incident",
+    "element": "\"What happened\" chip: Phishing (selected state exposed)",
+    "kind": "control"
+  },
+  "report_type_identity_theft": {
+    "screen": "report_incident",
+    "element": "\"What happened\" chip: Identity theft (selected state exposed)",
+    "kind": "control"
+  },
+  "report_type_other": {
+    "screen": "report_incident",
+    "element": "\"What happened\" chip: Other (selected state exposed)",
+    "kind": "control"
+  },
+  "report_amount": {
+    "screen": "report_incident",
+    "element": "Amount involved field (editable node)",
+    "kind": "control"
+  },
+  "report_details": {
+    "screen": "report_incident",
+    "element": "Details (optional) multi-line field (editable node)",
+    "kind": "control"
+  },
+  "report_open_case": {
+    "screen": "report_incident",
+    "element": "\"Open case\" button in the bottom bar",
+    "kind": "control"
+  },
+  "report_error": {
+    "screen": "report_incident",
+    "element": "Error box under the form",
+    "kind": "output"
+  },
+  "activity_title": {
+    "screen": "activity",
+    "element": "\"Your activity\" page title",
+    "kind": "output"
+  },
+  "activity_back": {
+    "screen": "activity",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "activity_row_<index>": {
+    "screen": "activity",
+    "element": "Activity entry row, 0 = newest (opens account/case when it has one)",
+    "kind": "control"
+  },
+  "activity_show_older": {
+    "screen": "activity",
+    "element": "\"Show older\" button",
+    "kind": "control"
+  },
+  "activity_empty_title": {
+    "screen": "activity",
+    "element": "\"Nothing yet\" message: title",
+    "kind": "output"
+  },
+  "activity_empty_body": {
+    "screen": "activity",
+    "element": "\"Nothing yet\" message: explanation text",
+    "kind": "output"
+  },
+  "activity_error_title": {
+    "screen": "activity",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "activity_error_body": {
+    "screen": "activity",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "activity_error_action": {
+    "screen": "activity",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "profile_title": {
+    "screen": "profile_settings",
+    "element": "Page title (display name or email user)",
+    "kind": "output"
+  },
+  "profile_back": {
+    "screen": "profile_settings",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "profile_pill_role": {
+    "screen": "profile_settings",
+    "element": "Header pill \"Investigator\"",
+    "kind": "output"
+  },
+  "profile_pill_verified": {
+    "screen": "profile_settings",
+    "element": "Header pill \"Email verified\" / \"Email not verified\"",
+    "kind": "state"
+  },
+  "profile_pill_sign_in_method": {
+    "screen": "profile_settings",
+    "element": "Header pill \"Google\" / \"Email sign-in\"",
+    "kind": "output"
+  },
+  "profile_cases_opened": {
+    "screen": "profile_settings",
+    "element": "\"Cases you opened\" row (opens cases)",
+    "kind": "control"
+  },
+  "profile_cases_opened_value": {
+    "screen": "profile_settings",
+    "element": "\"Cases you opened\" count",
+    "kind": "output"
+  },
+  "profile_reports_shared": {
+    "screen": "profile_settings",
+    "element": "\"Reports shared\" row",
+    "kind": "output"
+  },
+  "profile_reports_shared_value": {
+    "screen": "profile_settings",
+    "element": "\"Reports shared\" count",
+    "kind": "output"
+  },
+  "profile_recent_account_<accountId>": {
+    "screen": "profile_settings",
+    "element": "\"Accounts you looked at\" row (opens account_investigation)",
+    "kind": "control"
+  },
+  "profile_recent_accounts_empty": {
+    "screen": "profile_settings",
+    "element": "\"Accounts you open appear here.\" note",
+    "kind": "state"
+  },
+  "profile_activity_row_<index>": {
+    "screen": "profile_settings",
+    "element": "Recent activity row, 0 = newest",
+    "kind": "control"
+  },
+  "profile_activity_empty": {
+    "screen": "profile_settings",
+    "element": "No recent activity note",
+    "kind": "state"
+  },
+  "profile_see_all_activity": {
+    "screen": "profile_settings",
+    "element": "\"See all activity\" row (opens activity)",
+    "kind": "control"
+  },
+  "profile_lock_switch": {
+    "screen": "profile_settings",
+    "element": "\"Face or fingerprint unlock\" switch (toggled state exposed)",
+    "kind": "control"
+  },
+  "profile_lock_after": {
+    "screen": "profile_settings",
+    "element": "\"Lock after leaving\" row (only when app lock is on; opens the lock-after dialog)",
+    "kind": "control"
+  },
+  "profile_lock_after_value": {
+    "screen": "profile_settings",
+    "element": "\"Lock after leaving\" current value",
+    "kind": "output"
+  },
+  "lock_after_<minutes>": {
+    "screen": "profile_settings",
+    "element": "Lock-after dialog option; minutes is 0, 1, 2 or 5",
+    "kind": "control"
+  },
+  "profile_screen_protection": {
+    "screen": "profile_settings",
+    "element": "\"Screen protection\" row",
+    "kind": "output"
+  },
+  "profile_screen_protection_value": {
+    "screen": "profile_settings",
+    "element": "\"Screen protection\" value: \"On\" or \"Off (dev)\"",
+    "kind": "state"
+  },
+  "profile_auto_sign_out": {
+    "screen": "profile_settings",
+    "element": "\"Auto sign-out\" row",
+    "kind": "output"
+  },
+  "profile_auto_sign_out_value": {
+    "screen": "profile_settings",
+    "element": "\"Auto sign-out\" value (\"30 min\")",
+    "kind": "output"
+  },
+  "profile_reset_password": {
+    "screen": "profile_settings",
+    "element": "\"Reset password\" row (password accounts only)",
+    "kind": "control"
+  },
+  "profile_sign_in_row_<index>": {
+    "screen": "profile_settings",
+    "element": "\"Recent sign-ins\" row, 0 = newest",
+    "kind": "output"
+  },
+  "profile_name": {
+    "screen": "profile_settings",
+    "element": "\"Name\" row (opens the name dialog)",
+    "kind": "control"
+  },
+  "profile_name_value": {
+    "screen": "profile_settings",
+    "element": "\"Name\" current value (absent when no display name)",
+    "kind": "output"
+  },
+  "profile_name_field": {
+    "screen": "profile_settings",
+    "element": "Name dialog: text field (editable node)",
+    "kind": "control"
+  },
+  "profile_name_save": {
+    "screen": "profile_settings",
+    "element": "Name dialog: \"Save\" button",
+    "kind": "control"
+  },
+  "profile_name_cancel": {
+    "screen": "profile_settings",
+    "element": "Name dialog: \"Cancel\" button",
+    "kind": "control"
+  },
+  "profile_role": {
+    "screen": "profile_settings",
+    "element": "\"Role\" fact value",
+    "kind": "output"
+  },
+  "profile_signs_in_with": {
+    "screen": "profile_settings",
+    "element": "\"Signs in with\" fact value",
+    "kind": "output"
+  },
+  "profile_member_since": {
+    "screen": "profile_settings",
+    "element": "\"Member since\" fact value",
+    "kind": "output"
+  },
+  "profile_last_sign_in": {
+    "screen": "profile_settings",
+    "element": "\"Last sign-in\" fact value",
+    "kind": "output"
+  },
+  "profile_user_id": {
+    "screen": "profile_settings",
+    "element": "\"User ID\" fact value (first 8 characters)",
+    "kind": "output"
+  },
+  "profile_server": {
+    "screen": "profile_settings",
+    "element": "\"Server\" fact value (API base URL)",
+    "kind": "output"
+  },
+  "profile_sign_out": {
+    "screen": "profile_settings",
+    "element": "\"Sign out\" button (opens confirm dialog)",
+    "kind": "control"
+  },
+  "profile_sign_out_confirm": {
+    "screen": "profile_settings",
+    "element": "Sign-out dialog: \"Sign out\" button",
+    "kind": "control"
+  },
+  "profile_sign_out_cancel": {
+    "screen": "profile_settings",
+    "element": "Sign-out dialog: \"Cancel\" button",
+    "kind": "control"
+  },
+  "profile_error_title": {
+    "screen": "profile_settings",
+    "element": "Load error message: title",
+    "kind": "output"
+  },
+  "profile_error_body": {
+    "screen": "profile_settings",
+    "element": "Load error message: explanation text",
+    "kind": "output"
+  },
+  "profile_error_action": {
+    "screen": "profile_settings",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  }
+}

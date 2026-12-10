@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show AuthErrorBox, AuthFieldLabel, authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import 'case_details_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// Opens a case. Saves exactly what the investigator entered; the case appears
 /// under "My cases" on the web and on every signed-in phone straight away.
@@ -82,13 +83,15 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
   Widget build(BuildContext context) {
     return MgPage(
       title: 'Open a case',
+      titleId: 'report_title',
+      backId: 'report_back',
       subtitle: 'Record a suspect account and what happened.',
       bottomBar: SafeArea(
         top: false,
         child: Container(
           color: MgColors.paper,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: MgButton(label: 'Open case', loading: _saving, onPressed: _submit),
+          child: MgButton(label: 'Open case', semanticsId: 'report_open_case', loading: _saving, onPressed: _submit),
         ),
       ),
       body: Form(
@@ -97,24 +100,25 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const AuthFieldLabel('Suspect account or UPI ID'),
-            TextFormField(
+            testId('report_suspect', TextFormField(
               controller: _suspect,
               style: authFieldText,
               textInputAction: TextInputAction.next,
               autocorrect: false,
               decoration: authFieldDecoration(hint: 'e.g. 4d169b17 or name@okaxis', icon: Icons.account_balance_outlined),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter the account or UPI ID.' : null,
-            ),
+            )),
             const SizedBox(height: 20),
             const AuthFieldLabel('What happened'),
             MgSegmented<String>(
               options: [for (final t in _types) (t, t)],
               selected: _type,
               onChanged: (t) => setState(() => _type = t),
+              semanticsIdOf: (t) => 'report_type_${t.toLowerCase().replaceAll(' ', '_')}',
             ),
             const SizedBox(height: 20),
             const AuthFieldLabel('Amount involved'),
-            TextFormField(
+            testId('report_amount', TextFormField(
               controller: _amount,
               style: authFieldText,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -127,10 +131,10 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                 if (n <= 0) return 'The amount must be more than zero.';
                 return null;
               },
-            ),
+            )),
             const SizedBox(height: 20),
             const AuthFieldLabel('Details (optional)'),
-            TextFormField(
+            testId('report_details', TextFormField(
               controller: _details,
               style: authFieldText,
               minLines: 3,
@@ -138,10 +142,10 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
               decoration: authFieldDecoration(hint: 'How the money moved, who reported it, reference numbers'),
-            ),
+            )),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              AuthErrorBox(_error!),
+              AuthErrorBox(_error!, semanticsId: 'report_error'),
             ],
           ],
         ),

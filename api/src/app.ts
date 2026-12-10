@@ -18,7 +18,8 @@ import alertRoutes from './routes/alerts';
 import meRoutes from './routes/me';
 import { identifyInvestigator, requireInvestigator } from './middleware/user';
 
-export const WEB_ORIGIN = 'http://localhost:5173';
+// Browser origin allowed by CORS and Socket.IO. QA runs serve the web app on another port.
+export const WEB_ORIGIN = process.env.WEB_ORIGIN || 'http://localhost:5173';
 
 /** Builds the Express app without starting a server, so tests can use it directly. */
 export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {

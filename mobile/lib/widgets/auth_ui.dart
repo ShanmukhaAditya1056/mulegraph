@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
+import 'test_ids.dart';
 
 /// Signs in with Google through Firebase's browser flow.
 /// Returns null on success, '' if the user backed out, or an error message.
@@ -26,10 +27,11 @@ Future<String?> signInWithGoogle() async {
 
 /// "or" divider followed by the Google button.
 class GoogleSignInSection extends StatelessWidget {
-  const GoogleSignInSection({super.key, required this.onPressed, this.isLoading = false});
+  const GoogleSignInSection({super.key, required this.onPressed, this.isLoading = false, this.semanticsId});
 
   final VoidCallback? onPressed;
   final bool isLoading;
+  final String? semanticsId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +49,7 @@ class GoogleSignInSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
+        testId(semanticsId, SizedBox(
           width: double.infinity,
           height: 52,
           child: OutlinedButton(
@@ -71,7 +73,7 @@ class GoogleSignInSection extends StatelessWidget {
                     ],
                   ),
           ),
-        ),
+        )),
       ],
     );
   }
@@ -124,12 +126,14 @@ class AuthPage extends StatelessWidget {
     required this.subtitle,
     required this.form,
     this.onBack,
+    this.backId,
   });
 
   final String title;
   final String subtitle;
   final Widget form;
   final VoidCallback? onBack;
+  final String? backId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +152,7 @@ class AuthPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      child: AuthHeader(title: title, subtitle: subtitle, onBack: onBack, showGraph: !keyboardOpen),
+                      child: AuthHeader(title: title, subtitle: subtitle, onBack: onBack, backId: backId, showGraph: !keyboardOpen),
                     ),
                     // Paper sheet rising out of the ink header
                     Container(
@@ -180,12 +184,14 @@ class AuthHeader extends StatelessWidget {
     required this.subtitle,
     this.onBack,
     this.showGraph = true,
+    this.backId,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback? onBack;
   final bool showGraph;
+  final String? backId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -199,11 +205,11 @@ class AuthHeader extends StatelessWidget {
           if (onBack != null)
             Transform.translate(
               offset: const Offset(-12, 0),
-              child: IconButton(
+              child: testId(backId, IconButton(
                 tooltip: 'Back',
                 onPressed: onBack,
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
-              ),
+              )),
             ),
           if (showGraph)
             const Expanded(
@@ -262,12 +268,13 @@ class AuthFieldLabel extends StatelessWidget {
 
 /// Compact text link that doesn't add extra height to the row it sits in.
 class AuthTextLink extends StatelessWidget {
-  const AuthTextLink(this.label, {super.key, required this.onPressed});
+  const AuthTextLink(this.label, {super.key, required this.onPressed, this.semanticsId});
   final String label;
   final VoidCallback onPressed;
+  final String? semanticsId; // QA only
 
   @override
-  Widget build(BuildContext context) => TextButton(
+  Widget build(BuildContext context) => testId(semanticsId, TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
           foregroundColor: AuthColors.ink,
@@ -276,7 +283,7 @@ class AuthTextLink extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: Text(label, style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
-      );
+      ));
 }
 
 InputDecoration authFieldDecoration({String? hint, String? helper, Widget? suffix, IconData? icon}) {
@@ -302,17 +309,18 @@ InputDecoration authFieldDecoration({String? hint, String? helper, Widget? suffi
 }
 
 class AuthErrorBox extends StatelessWidget {
-  const AuthErrorBox(this.message, {super.key});
+  const AuthErrorBox(this.message, {super.key, this.semanticsId});
   final String message;
+  final String? semanticsId; // QA only
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => testId(semanticsId, Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: AppTheme.dangerLight, borderRadius: BorderRadius.circular(10)),
         child: Text(message,
             style: GoogleFonts.hankenGrotesk(fontSize: 14, color: const Color(0xFF9F1239), height: 1.35)),
-      );
+      ));
 }
 
 class AuthPrimaryButton extends StatelessWidget {
@@ -322,18 +330,20 @@ class AuthPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.inverted = false,
+    this.semanticsId,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool inverted; // white button on an ink background
+  final String? semanticsId; // QA only
 
   @override
   Widget build(BuildContext context) {
     final bg = inverted ? Colors.white : AuthColors.ink;
     final fg = inverted ? AuthColors.ink : Colors.white;
-    return SizedBox(
+    return testId(semanticsId, SizedBox(
       width: double.infinity,
       height: 52,
       child: FilledButton(
@@ -348,7 +358,7 @@ class AuthPrimaryButton extends StatelessWidget {
             ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: fg, strokeWidth: 2))
             : Text(label, style: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
       ),
-    );
+    ));
   }
 }
 

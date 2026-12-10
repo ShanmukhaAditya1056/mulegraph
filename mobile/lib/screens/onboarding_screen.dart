@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../widgets/auth_ui.dart';
 import 'login_screen.dart';
 import 'create_account_screen.dart';
+import '../widgets/test_ids.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -50,13 +51,14 @@ class OnboardingScreen extends StatelessWidget {
                 AuthPrimaryButton(
                   label: 'Sign in',
                   inverted: true,
+                  semanticsId: 'onboarding_sign_in',
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => const LoginScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
+                testId('onboarding_create_account', SizedBox(
                   width: double.infinity,
                   height: 52,
                   child: OutlinedButton(
@@ -72,7 +74,7 @@ class OnboardingScreen extends StatelessWidget {
                     child: Text('Create an account',
                         style: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
-                ),
+                )),
               ],
             ),
           ),

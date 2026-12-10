@@ -1,0 +1,21 @@
+{
+  "name": "mulegraph-selenium-e2e",
+  "private": true,
+  "description": "Selenium WebDriver end-to-end suite for the MuleGraph web app. Runs inside the shared QA environment (automation/env/qa-env.mjs) and writes contract v1.0 results.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test:smoke": "node ../env/qa-env.mjs run --suite selenium --slot 3 --results ../../qa-results/selenium --require neo4j,ml -- node scripts/run.mjs --grep @smoke",
+    "test:full": "node ../env/qa-env.mjs run --suite selenium --slot 3 --results ../../qa-results/selenium --require neo4j,ml -- node scripts/run.mjs",
+    "e2e:local": "node ../env/qa-env.mjs run --suite selenium --slot 3 --results ../../qa-results/selenium-local -- node scripts/run.mjs --headed",
+    "suite": "node scripts/run.mjs",
+    "validate": "node scripts/validate-results.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "mocha": "12.0.3",
+    "pg": "8.23.1",
+    "selenium-webdriver": "4.54.0"
+  }
+}

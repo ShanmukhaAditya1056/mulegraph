@@ -6,6 +6,7 @@ import '../widgets/mg_ui.dart';
 import 'account_network_screen.dart';
 import 'account_timeline_screen.dart';
 import 'report_incident_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// Everything known about one account from the payments data: how much it
 /// collected and paid out, who paid it, who it paid, and its latest payments.
@@ -99,6 +100,8 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
     final d = _data;
     return MgPage(
       title: widget.accountId,
+      titleId: 'account_investigation_title',
+      backId: 'account_investigation_back',
       subtitle: d == null ? null : (d.upiId ?? 'No UPI ID on record'),
       onRefresh: _load,
       header: d == null || d.totalPayments == 0 ? null : _Summary(data: d),
@@ -107,13 +110,16 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
   }
 
   Widget _buildBody(_AccountData? d) {
-    if (_error != null && d == null) return MgMessage.error(_error!, onRetry: _load);
+    if (_error != null && d == null) {
+      return MgMessage.error(_error!, onRetry: _load, semanticsId: 'account_investigation_error');
+    }
     if (d == null) return const MgSkeleton(rows: 4);
     if (d.totalPayments == 0) {
       return const MgMessage(
         icon: Icons.search_off,
         title: 'No payments for this account',
         body: 'This ID has not sent or received any payment in the data. Check the ID and try again.',
+        semanticsId: 'account_investigation_no_payments',
       );
     }
 
@@ -125,6 +131,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
             Expanded(
               child: MgButton(
                 label: 'Open a case',
+                semanticsId: 'account_investigation_open_case',
                 icon: Icons.add,
                 onPressed: () => Navigator.push(
                   context,
@@ -136,6 +143,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
             Expanded(
               child: MgButton(
                 label: 'Network',
+                semanticsId: 'account_investigation_network',
                 icon: Icons.hub_outlined,
                 secondary: true,
                 onPressed: () => Navigator.push(
@@ -148,7 +156,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
         ),
         const SizedBox(height: 16),
         MgPanel(children: [
-          _LinkRow(
+          testId('account_investigation_timeline', _LinkRow(
             icon: Icons.timeline,
             title: 'Timeline',
             detail: 'Every payment in and out, day by day',
@@ -156,36 +164,49 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
               context,
               MaterialPageRoute(builder: (_) => AccountTimelineScreen(accountId: widget.accountId)),
             ),
-          ),
-          _LinkRow(
+          )),
+          testId('account_investigation_share_report', _LinkRow(
             icon: Icons.ios_share,
             title: 'Share report',
             detail: 'Send a summary by WhatsApp, email and more',
             onTap: () => _shareReport(d),
-          ),
+          )),
         ]),
         const SizedBox(height: 28),
         MgSectionTitle('Who paid it', '${formatCount(d.uniqueSenders)} accounts, largest first'),
         if (d.payers.isEmpty)
-          const MgEmptyNote('Nobody has paid this account.')
+          const MgEmptyNote('Nobody has paid this account.', semanticsId: 'account_investigation_payers_empty')
         else
-          MgPanel(children: [for (final c in d.payers.take(6)) _CounterpartyRow(c, onTap: () => _open(c.id))]),
+          MgPanel(children: [
+            for (final c in d.payers.take(6))
+              testId('account_investigation_payer_${c.id}', _CounterpartyRow(c, onTap: () => _open(c.id))),
+          ]),
         const SizedBox(height: 28),
         MgSectionTitle('Who it paid', '${formatCount(d.uniqueReceivers)} accounts, largest first'),
         if (d.payees.isEmpty)
-          const MgEmptyNote('This account has not paid anyone.')
+          const MgEmptyNote('This account has not paid anyone.', semanticsId: 'account_investigation_payees_empty')
         else
-          MgPanel(children: [for (final c in d.payees.take(6)) _CounterpartyRow(c, onTap: () => _open(c.id))]),
+          MgPanel(children: [
+            for (final c in d.payees.take(6))
+              testId('account_investigation_payee_${c.id}', _CounterpartyRow(c, onTap: () => _open(c.id))),
+          ]),
         const SizedBox(height: 28),
         const MgSectionTitle('Latest payments'),
         MgPanel(children: [
-          for (final t in d.timeline) AccountPaymentRow(tx: t, accountId: widget.accountId, onTap: _open),
+          for (final t in d.timeline)
+            AccountPaymentRow(
+                tx: t,
+                accountId: widget.accountId,
+                onTap: _open,
+                semanticsId: 'account_investigation_payment_row_${t['transaction_id']}'),
         ]),
         const SizedBox(height: 28),
         MgPanel(children: [
-          if (d.firstSeen != null) MgFactRow('First payment', dateTimeLabel(d.firstSeen!)),
-          if (d.lastSeen != null) MgFactRow('Last payment', dateTimeLabel(d.lastSeen!)),
-          MgFactRow('Payments', formatCount(d.totalPayments)),
+          if (d.firstSeen != null)
+            MgFactRow('First payment', dateTimeLabel(d.firstSeen!), semanticsId: 'account_investigation_fact_first_payment'),
+          if (d.lastSeen != null)
+            MgFactRow('Last payment', dateTimeLabel(d.lastSeen!), semanticsId: 'account_investigation_fact_last_payment'),
+          MgFactRow('Payments', formatCount(d.totalPayments), semanticsId: 'account_investigation_fact_payments'),
         ]),
       ],
     );
@@ -296,14 +317,14 @@ class _Summary extends StatelessWidget {
         : 'Paid out ${d.passThrough}% of the ${formatRupees(d.received)} it collected from '
             '${formatCount(d.uniqueSenders)} account${d.uniqueSenders == 1 ? '' : 's'}.';
 
-    Widget figure(String value, String label) => Expanded(
+    Widget figure(String value, String label, String id) => Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(value, style: mgDisplay(20, Colors.white)),
+                child: testId(id, Text(value, style: mgDisplay(20, Colors.white))),
               ),
               const SizedBox(height: 2),
               Text(label, style: mgBody(12, muted)),
@@ -327,10 +348,10 @@ class _Summary extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
+                child: testId('account_investigation_risk', Text(
                   '${tierLabel(d.tier!)}, score ${d.score} of 100',
                   style: mgBody(14, d.tier == 'high' ? MgColors.signal : Colors.white).copyWith(fontWeight: FontWeight.w700),
-                ),
+                )),
               ),
             ],
           ),
@@ -341,13 +362,13 @@ class _Summary extends StatelessWidget {
             ),
           const SizedBox(height: 12),
         ],
-        Text(sentence, style: mgBody(16, Colors.white)),
+        testId('account_investigation_summary', Text(sentence, style: mgBody(16, Colors.white))),
         const SizedBox(height: 18),
         Row(
           children: [
-            figure(formatRupees(d.received), 'Received'),
-            figure(formatRupees(d.sent), 'Paid out'),
-            figure(formatCount(d.totalPayments), 'Payments'),
+            figure(formatRupees(d.received), 'Received', 'account_investigation_received'),
+            figure(formatRupees(d.sent), 'Paid out', 'account_investigation_paid_out'),
+            figure(formatCount(d.totalPayments), 'Payments', 'account_investigation_payments'),
           ],
         ),
       ],
@@ -435,10 +456,12 @@ class _LinkRow extends StatelessWidget {
 
 /// A payment seen from one account: in or out, the other account, amount and time.
 class AccountPaymentRow extends StatelessWidget {
-  const AccountPaymentRow({super.key, required this.tx, required this.accountId, required this.onTap, this.showClock = false});
+  const AccountPaymentRow(
+      {super.key, required this.tx, required this.accountId, required this.onTap, this.showClock = false, this.semanticsId});
   final Map<String, dynamic> tx;
   final String accountId;
   final ValueChanged<String> onTap;
+  final String? semanticsId; // QA only
   /// Exact clock time instead of "3 h ago" (used where rows are grouped by day).
   final bool showClock;
 
@@ -447,7 +470,7 @@ class AccountPaymentRow extends StatelessWidget {
     final incoming = tx['receiver_id'] == accountId;
     final other = (incoming ? tx['sender_id'] : tx['receiver_id']).toString();
     final time = parseTime(tx['timestamp']);
-    return InkWell(
+    return testId(semanticsId, InkWell(
       onTap: () => onTap(other),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -475,6 +498,6 @@ class AccountPaymentRow extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

@@ -6,6 +6,7 @@ import 'check_upi_screen.dart';
 import 'graph_screen.dart';
 import 'alert_list_screen.dart';
 import 'report_incident_screen.dart';
+import '../widgets/test_ids.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -25,10 +26,10 @@ class _MainScreenState extends State<MainScreen> {
   ];
 
   static const _tabs = [
-    (Icons.space_dashboard_outlined, Icons.space_dashboard, 'Home'),
-    (Icons.document_scanner_outlined, Icons.document_scanner, 'Check UPI'),
-    (Icons.hub_outlined, Icons.hub, 'Mule rings'),
-    (Icons.notifications_none, Icons.notifications, 'Alerts'),
+    (Icons.space_dashboard_outlined, Icons.space_dashboard, 'Home', 'nav_home'),
+    (Icons.document_scanner_outlined, Icons.document_scanner, 'Check UPI', 'nav_check_upi'),
+    (Icons.hub_outlined, Icons.hub, 'Mule rings', 'nav_mule_rings'),
+    (Icons.notifications_none, Icons.notifications, 'Alerts', 'nav_alerts'),
   ];
 
   @override
@@ -36,7 +37,7 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       body: _screens[_selectedIndex],
       floatingActionButton: _selectedIndex == 0
-          ? FloatingActionButton.extended(
+          ? testId('fab_open_case', FloatingActionButton.extended(
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ReportIncidentScreen()),
@@ -47,7 +48,7 @@ class _MainScreenState extends State<MainScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               icon: const Icon(Icons.add, size: 22, color: AuthColors.signal),
               label: Text('Open a case', style: GoogleFonts.spaceGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
-            )
+            ))
           : null,
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
@@ -75,8 +76,8 @@ class _MainScreenState extends State<MainScreen> {
             selectedIndex: _selectedIndex,
             onDestinationSelected: (i) => setState(() => _selectedIndex = i),
             destinations: [
-              for (final (icon, selected, label) in _tabs)
-                NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
+              for (final (icon, selected, label, id) in _tabs)
+                testId(id, NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label)),
             ],
           ),
         ),

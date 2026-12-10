@@ -1,0 +1,73 @@
+name: Security Review
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - automation/HANDOFF.md
+      - automation/README.md
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: UTC
+      QA_PG_HOST: 127.0.0.1
+      QA_PG_PORT: '5432'
+      QA_PG_USER: postgres
+      QA_PG_PASSWORD: qa-postgres-password
+      QA_NEO4J_URI: bolt://127.0.0.1:7687
+      QA_NEO4J_USER: neo4j
+      QA_NEO4J_PASSWORD: qa-neo4j-password
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: qa-postgres-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      neo4j:
+        image: neo4j:5.26-community
+        env:
+          NEO4J_AUTH: neo4j/qa-neo4j-password
+        ports: ['7687:7687']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/qa-env
+      - name: Install defensive review dependencies
+        run: npm ci --prefix automation/security --no-audit --no-fund
+      - name: Check route authentication
+        working-directory: automation/security
+        run: node ../env/qa-env.mjs run --suite security --slot 2 --results ../../qa-results/security -- node node_modules/vitest/vitest.mjs run tests/00-auth-matrix.test.mjs
+      - name: Run source, dependency and credential scanners
+        if: always()
+        working-directory: automation/security
+        run: npm run scan
+      - name: Build review
+        if: always()
+        working-directory: automation/security
+        run: npm run report
+      - name: Upload review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-defensive-review-${{ github.run_attempt }}
+          path: qa-results/security/review/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Apply security gate
+        if: always()
+        working-directory: automation/security
+        run: npm run gate
+      - name: Build and upload security reports
+        if: always()
+        uses: ./.github/actions/qa-report
+        with:
+          suite: security
+          results: qa-results/security

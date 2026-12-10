@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// An account's latest payments in and out, grouped by day, with how often money
 /// is sent on within an hour and the busiest hour.
@@ -48,6 +49,8 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
     final p = _payments;
     return MgPage(
       title: 'Timeline',
+      titleId: 'account_timeline_title',
+      backId: 'account_timeline_back',
       subtitle: p == null
           ? widget.accountId
           : p.length >= _limit
@@ -59,13 +62,16 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
   }
 
   Widget _buildBody(List<Map<String, dynamic>>? payments) {
-    if (_error != null && payments == null) return MgMessage.error(_error!, onRetry: _load);
+    if (_error != null && payments == null) {
+      return MgMessage.error(_error!, onRetry: _load, semanticsId: 'account_timeline_error');
+    }
     if (payments == null) return const MgSkeleton(rows: 5);
     if (payments.isEmpty) {
       return const MgMessage(
         icon: Icons.timeline,
         title: 'No payments for this account',
         body: 'This ID has not sent or received any payment in the data.',
+        semanticsId: 'account_timeline_empty',
       );
     }
 
@@ -80,7 +86,7 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (stats.peakCount >= _burst) ...[
-          Container(
+          testId('account_timeline_burst_banner', Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: MgColors.signal.withValues(alpha: 0.14),
@@ -100,12 +106,14 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
                 ),
               ],
             ),
-          ),
+          )),
           const SizedBox(height: 16),
         ],
         MgPanel(children: [
-          MgFactRow('Payments in', '${formatCount(stats.incoming)}, ${formatRupees(stats.received)}'),
-          MgFactRow('Payments out', '${formatCount(stats.outgoing)}, ${formatRupees(stats.sent)}'),
+          MgFactRow('Payments in', '${formatCount(stats.incoming)}, ${formatRupees(stats.received)}',
+              semanticsId: 'account_timeline_fact_payments_in'),
+          MgFactRow('Payments out', '${formatCount(stats.outgoing)}, ${formatRupees(stats.sent)}',
+              semanticsId: 'account_timeline_fact_payments_out'),
           if (stats.incoming > 0 && stats.outgoing > 0)
             MgFactRow(
               'Sent on within an hour',
@@ -113,16 +121,24 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
                   ? 'Never'
                   : '${stats.quickHolds.length} of ${stats.incoming} payments in, usually after '
                       '${formatMinutes(stats.medianQuickHold)}',
+              semanticsId: 'account_timeline_fact_sent_within_hour',
             ),
           if (stats.peakHour != null)
-            MgFactRow('Busiest hour', '${stats.peakCount} payment${stats.peakCount == 1 ? '' : 's'}, ${dateTimeLabel(stats.peakHour!)}'),
+            MgFactRow('Busiest hour', '${stats.peakCount} payment${stats.peakCount == 1 ? '' : 's'}, ${dateTimeLabel(stats.peakHour!)}',
+                semanticsId: 'account_timeline_fact_busiest_hour'),
         ]),
-        for (final entry in days.entries) ...[
+        for (final (i, entry) in days.entries.indexed) ...[
           const SizedBox(height: 24),
-          MgSectionTitle(entry.key, '${entry.value.length} payment${entry.value.length == 1 ? '' : 's'}'),
+          testId('account_timeline_day_$i',
+              MgSectionTitle(entry.key, '${entry.value.length} payment${entry.value.length == 1 ? '' : 's'}')),
           MgPanel(children: [
             for (final t in entry.value)
-              AccountPaymentRow(tx: t, accountId: widget.accountId, onTap: _open, showClock: true),
+              AccountPaymentRow(
+                  tx: t,
+                  accountId: widget.accountId,
+                  onTap: _open,
+                  showClock: true,
+                  semanticsId: 'account_timeline_payment_row_${t['transaction_id']}'),
           ]),
         ],
       ],

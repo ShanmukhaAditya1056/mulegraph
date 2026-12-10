@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import '../widgets/test_ids.dart';
 
 /// "Mule rings" tab: every account ranked by its suspect score (0-100), with the
 /// reasons behind it. Search by account ID or UPI ID, filter by risk level.
@@ -107,7 +108,7 @@ class _GraphScreenState extends State<GraphScreen> {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          testId('graph_search', TextField(
             controller: _query,
             style: authFieldText,
             autocorrect: false,
@@ -119,7 +120,7 @@ class _GraphScreenState extends State<GraphScreen> {
               _load();
             },
             decoration: authFieldDecoration(hint: 'Account ID or UPI ID', icon: Icons.search),
-          ),
+          )),
           if (high != null) ...[
             const SizedBox(height: 14),
             Row(
@@ -133,11 +134,11 @@ class _GraphScreenState extends State<GraphScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: testId('graph_summary', Text(
                     '${formatCount(high)} high-risk account${high == 1 ? '' : 's'} out of ${formatCount(all)}'
                     '${searching ? ' matching' : ''}',
                     style: mgBody(14, Colors.white),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -158,10 +159,11 @@ class _GraphScreenState extends State<GraphScreen> {
           options: [(null, 'All'), ('high', chip('High', 'high')), ('medium', chip('Medium', 'medium')), ('low', chip('Low', 'low'))],
           selected: _tier,
           onChanged: _setTier,
+          semanticsIdOf: (tier) => 'graph_tier_${tier ?? 'all'}',
         ),
         const SizedBox(height: 16),
         if (_error != null && accounts == null)
-          MgMessage.error(_error!, onRetry: _load)
+          MgMessage.error(_error!, onRetry: _load, semanticsId: 'graph_error')
         else if (accounts == null)
           const MgSkeleton(rows: 5)
         else if (accounts.isEmpty)
@@ -172,24 +174,26 @@ class _GraphScreenState extends State<GraphScreen> {
                 ? 'Nothing matches "${_query.text.trim()}"${_tier == null ? '' : ' at this risk level'}. '
                     'Try part of an account ID, or a UPI ID like name@okaxis.'
                 : 'No accounts at this risk level yet.',
+            semanticsId: 'graph_empty',
           )
         else ...[
           MgPanel(children: [
             for (final a in accounts)
-              _AccountRow(
+              testId('graph_row_${a['accountId']}', _AccountRow(
                 account: a,
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => AccountInvestigationScreen(accountId: a['accountId'].toString())),
                 ),
-              ),
+              )),
           ]),
           const SizedBox(height: 12),
-          Text('Showing ${formatCount(accounts.length)} of ${formatCount(_total)}', style: mgBody(13)),
+          testId('graph_showing', Text('Showing ${formatCount(accounts.length)} of ${formatCount(_total)}', style: mgBody(13))),
           if (accounts.length < _total) ...[
             const SizedBox(height: 12),
             MgButton(
               label: 'Show more',
+              semanticsId: 'graph_show_more',
               secondary: true,
               loading: _loadingMore,
               onPressed: _loadingMore ? null : _loadMore,

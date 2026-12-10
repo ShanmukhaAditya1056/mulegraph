@@ -59,7 +59,7 @@ const EvidenceVerification: React.FC = () => {
             Verify integrity of user-uploaded fraud evidence and screenshots.
           </Typography>
         </Box>
-        <Chip label={`Case: ${caseId}`} sx={{ fontWeight: 600, bgcolor: 'rgba(59, 130, 246, 0.1)', color: '#3B82F6' }} />
+        <Chip data-testid="evidence-case-chip" label={`Case: ${caseId}`} sx={{ fontWeight: 600, bgcolor: 'rgba(59, 130, 246, 0.1)', color: '#3B82F6' }} />
       </Box>
 
       <Grid container spacing={4}>
@@ -69,13 +69,13 @@ const EvidenceVerification: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>Uploaded Screenshot</Typography>
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <input type="file" hidden ref={fileInputRef} accept="image/*" onChange={handleFileUpload} />
-                  <Button variant="contained" size="small" startIcon={<Upload size={16} />} onClick={() => fileInputRef.current?.click()}>Upload File</Button>
-                  {preview && <Button variant="outlined" size="small" startIcon={<Download size={16} />} onClick={() => window.open(preview)}>Download Original</Button>}
+                  <input data-testid="evidence-file-input" type="file" hidden ref={fileInputRef} accept="image/*" onChange={handleFileUpload} />
+                  <Button data-testid="evidence-upload-button" variant="contained" size="small" startIcon={<Upload size={16} />} onClick={() => fileInputRef.current?.click()}>Upload File</Button>
+                  {preview && <Button data-testid="evidence-download-button" variant="outlined" size="small" startIcon={<Download size={16} />} onClick={() => window.open(preview)}>Download Original</Button>}
                 </Box>
               </Box>
               
-              <Box sx={{ 
+              <Box data-testid="evidence-image-area" sx={{
                 flexGrow: 1, 
                 bgcolor: '#F1F5F9', 
                 borderRadius: 2, 
@@ -87,9 +87,9 @@ const EvidenceVerification: React.FC = () => {
                 position: 'relative'
               }}>
                 {preview ? (
-                  <img src={preview} alt="Evidence Preview" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                  <img data-testid="evidence-image-preview" src={preview} alt="Evidence Preview" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                 ) : (
-                  <Box sx={{ textAlign: 'center', color: '#94A3B8' }}>
+                  <Box data-testid="evidence-image-empty" sx={{ textAlign: 'center', color: '#94A3B8' }}>
                     <FileCheck size={64} style={{ marginBottom: 16, opacity: 0.5 }} />
                     <Typography>Secure Image Viewer</Typography>
                     <Typography variant="caption">Please upload an evidence file to begin verification.</Typography>
@@ -116,11 +116,11 @@ const EvidenceVerification: React.FC = () => {
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
                   {verified === null ? <AlertCircle size={20} color="#64748B" /> : verified ? <CheckCircle size={20} color={theme.palette.success.main} /> : <AlertCircle size={20} color={theme.palette.error.main} />}
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: verified === null ? '#475569' : verified ? theme.palette.success.main : theme.palette.error.main }}>
+                  <Typography data-testid="evidence-status" variant="subtitle1" sx={{ fontWeight: 700, color: verified === null ? '#475569' : verified ? theme.palette.success.main : theme.palette.error.main }}>
                     {verified === null ? 'Pending Verification' : verified ? 'Signature Valid' : 'Tampering Detected'}
                   </Typography>
                 </Box>
-                <Typography variant="body2" sx={{ color: '#475569' }}>
+                <Typography data-testid="evidence-status-detail" variant="body2" sx={{ color: '#475569' }}>
                   {verified === null 
                     ? "Upload a file and click verify to check its cryptographic signature against our immutable ledger." 
                     : verified 
@@ -134,7 +134,7 @@ const EvidenceVerification: React.FC = () => {
                 fullWidth 
                 size="small" 
                 value={hash || 'N/A'} 
-                slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.8rem', color: hash ? '#475569' : '#94A3B8', bgcolor: '#F8FAFC' } } }}
+                slotProps={{ htmlInput: { 'data-testid': 'evidence-hash' }, input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.8rem', color: hash ? '#475569' : '#94A3B8', bgcolor: '#F8FAFC' } } }}
                 sx={{ mb: 4 }}
               />
 
@@ -143,22 +143,22 @@ const EvidenceVerification: React.FC = () => {
               <Typography variant="subtitle2" sx={{ color: '#64748B', mb: 1 }}>Extracted Metadata</Typography>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1.5 }}>
                 <Typography variant="body2">File Name</Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>{file ? file.name : 'N/A'}</Typography>
+                <Typography data-testid="evidence-file-name" variant="body2" sx={{ fontWeight: 600 }}>{file ? file.name : 'N/A'}</Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1.5 }}>
                 <Typography variant="body2">File Size</Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>{file ? (file.size / 1024).toFixed(2) + ' KB' : 'N/A'}</Typography>
+                <Typography data-testid="evidence-file-size" variant="body2" sx={{ fontWeight: 600 }}>{file ? (file.size / 1024).toFixed(2) + ' KB' : 'N/A'}</Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 4 }}>
                 <Typography variant="body2">Reported Date</Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>{file ? new Date(file.lastModified).toLocaleString() : 'N/A'}</Typography>
+                <Typography data-testid="evidence-reported-date" variant="body2" sx={{ fontWeight: 600 }}>{file ? new Date(file.lastModified).toLocaleString() : 'N/A'}</Typography>
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, mt: 'auto' }}>
-                <Button fullWidth variant="outlined" color="error" sx={{ py: 1.5 }} disabled={!file} onClick={() => setVerified(false)}>
+                <Button data-testid="evidence-reject-button" fullWidth variant="outlined" color="error" sx={{ py: 1.5 }} disabled={!file} onClick={() => setVerified(false)}>
                   Reject Evidence
                 </Button>
-                <Button fullWidth variant="contained" color="success" sx={{ py: 1.5, color: '#FFF' }} disabled={!file || verified === true} onClick={handleVerify}>
+                <Button data-testid="evidence-verify-button" fullWidth variant="contained" color="success" sx={{ py: 1.5, color: '#FFF' }} disabled={!file || verified === true} onClick={handleVerify}>
                   {verified ? 'Verified Successfully' : 'Verify & Approve'}
                 </Button>
               </Box>

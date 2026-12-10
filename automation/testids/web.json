@@ -1,0 +1,1472 @@
+{
+  "nav-dashboard": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Dashboard\" (navigates to /dashboard)",
+    "kind": "control"
+  },
+  "nav-cases": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Cases\" (navigates to /cases)",
+    "kind": "control"
+  },
+  "nav-transactions": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Transactions\" (navigates to /transactions)",
+    "kind": "control"
+  },
+  "nav-networks": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Networks\" (navigates to /networks)",
+    "kind": "control"
+  },
+  "nav-timeline": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Timeline\" (navigates to /timeline)",
+    "kind": "control"
+  },
+  "nav-explanation": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"AI Explanations\" (navigates to /explanation)",
+    "kind": "control"
+  },
+  "nav-investigations": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Investigations\" (navigates to /investigations)",
+    "kind": "control"
+  },
+  "nav-evidence": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Evidence\" (navigates to /evidence)",
+    "kind": "control"
+  },
+  "nav-reports": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Reports\" (navigates to /reports)",
+    "kind": "control"
+  },
+  "nav-analytics": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Analytics\" (navigates to /analytics)",
+    "kind": "control"
+  },
+  "nav-dataset": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Dataset\" (navigates to /dataset)",
+    "kind": "control"
+  },
+  "nav-settings": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Settings\" (navigates to /settings)",
+    "kind": "control"
+  },
+  "nav-logout": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar \"Log Out\" item; signs out and goes to /login",
+    "kind": "control"
+  },
+  "topbar-user-name": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Top bar signed-in user display name (falls back to \"Analyst\")",
+    "kind": "output"
+  },
+  "topbar-user-email": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Top bar signed-in user email (falls back to \"admin\")",
+    "kind": "output"
+  },
+  "protected-route-loading": {
+    "page": "ProtectedRoute",
+    "route": "/* (protected routes)",
+    "element": "Spinner shown while auth state is loading on a protected route",
+    "kind": "state"
+  },
+  "guest-guard-loading": {
+    "page": "GuestGuard",
+    "route": "/login",
+    "element": "Spinner shown while auth state is loading on a guest route",
+    "kind": "state"
+  },
+  "login-heading": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Form heading: \"Welcome Back\" (sign-in) or \"Create Account\" (sign-up)",
+    "kind": "output"
+  },
+  "login-first-name": {
+    "page": "Login",
+    "route": "/login",
+    "element": "First name input (sign-up mode only)",
+    "kind": "control"
+  },
+  "login-last-name": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Last name input (sign-up mode only)",
+    "kind": "control"
+  },
+  "login-email": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Email input",
+    "kind": "control"
+  },
+  "login-password": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Password input",
+    "kind": "control"
+  },
+  "login-confirm-password": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Confirm password input (sign-up mode only)",
+    "kind": "control"
+  },
+  "login-toggle-password": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Show/hide password icon button",
+    "kind": "control"
+  },
+  "login-toggle-confirm-password": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Show/hide confirm password icon button (sign-up mode only)",
+    "kind": "control"
+  },
+  "login-keep-signed-in": {
+    "page": "Login",
+    "route": "/login",
+    "element": "\"Keep me signed in\" checkbox (native input)",
+    "kind": "control"
+  },
+  "login-forgot-password": {
+    "page": "Login",
+    "route": "/login",
+    "element": "\"Forgot Password?\" link button (sign-in mode only)",
+    "kind": "control"
+  },
+  "login-submit": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Submit button: \"Sign In\" / \"Create Account\"",
+    "kind": "control"
+  },
+  "login-google": {
+    "page": "Login",
+    "route": "/login",
+    "element": "\"Continue with Google\" button",
+    "kind": "control"
+  },
+  "login-mode-toggle": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Link toggling sign-in/sign-up: \"Create an Account\" / \"Sign In\"",
+    "kind": "control"
+  },
+  "login-error": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Error message area (rendered only when there is an error)",
+    "kind": "output"
+  },
+  "login-message": {
+    "page": "Login",
+    "route": "/login",
+    "element": "Success/info message area, e.g. password reset sent (rendered only when set)",
+    "kind": "output"
+  },
+  "verify-email-address": {
+    "page": "VerifyEmail",
+    "route": "/verify-email",
+    "element": "Email address the verification was sent to",
+    "kind": "output"
+  },
+  "verify-email-message": {
+    "page": "VerifyEmail",
+    "route": "/verify-email",
+    "element": "Info alert with status message (rendered only when set)",
+    "kind": "output"
+  },
+  "verify-email-check": {
+    "page": "VerifyEmail",
+    "route": "/verify-email",
+    "element": "\"Check Verification Status\" button",
+    "kind": "control"
+  },
+  "verify-email-resend": {
+    "page": "VerifyEmail",
+    "route": "/verify-email",
+    "element": "\"Resend Verification Email\" button (disabled 60s after use)",
+    "kind": "control"
+  },
+  "verify-email-sign-out": {
+    "page": "VerifyEmail",
+    "route": "/verify-email",
+    "element": "\"Sign out and switch account\" button",
+    "kind": "control"
+  },
+  "dashboard-simulation-toggle": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "\"Start/Stop Live Simulation\" button",
+    "kind": "control"
+  },
+  "dashboard-kpi-total-transactions": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI card \"Total Transactions\"",
+    "kind": "output"
+  },
+  "dashboard-kpi-total-transactions-value": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Total Transactions\" value",
+    "kind": "output"
+  },
+  "dashboard-kpi-total-transactions-trend": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Total Transactions\" trend percentage",
+    "kind": "output"
+  },
+  "dashboard-kpi-accounts-analyzed": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI card \"Accounts Analyzed\"",
+    "kind": "output"
+  },
+  "dashboard-kpi-accounts-analyzed-value": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Accounts Analyzed\" value",
+    "kind": "output"
+  },
+  "dashboard-kpi-accounts-analyzed-trend": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Accounts Analyzed\" trend percentage",
+    "kind": "output"
+  },
+  "dashboard-kpi-potential-risk-accounts": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI card \"Potential Risk Accounts\"",
+    "kind": "output"
+  },
+  "dashboard-kpi-potential-risk-accounts-value": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Potential Risk Accounts\" value",
+    "kind": "output"
+  },
+  "dashboard-kpi-potential-risk-accounts-trend": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Potential Risk Accounts\" trend percentage",
+    "kind": "output"
+  },
+  "dashboard-kpi-suspicious-networks": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI card \"Suspicious Networks\"",
+    "kind": "output"
+  },
+  "dashboard-kpi-suspicious-networks-value": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Suspicious Networks\" value",
+    "kind": "output"
+  },
+  "dashboard-kpi-suspicious-networks-trend": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "KPI \"Suspicious Networks\" trend percentage",
+    "kind": "output"
+  },
+  "dashboard-view-all-transactions": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "\"View all\" link to /transactions",
+    "kind": "control"
+  },
+  "dashboard-recent-transactions-table": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transactions table",
+    "kind": "output"
+  },
+  "dashboard-tx-row-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transaction row; {id} = transaction_id (seed rows use 1-4)",
+    "kind": "output"
+  },
+  "dashboard-tx-sender-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transaction sender cell",
+    "kind": "output"
+  },
+  "dashboard-tx-receiver-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transaction receiver cell",
+    "kind": "output"
+  },
+  "dashboard-tx-amount-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transaction amount cell (e.g. \"₹5,000\")",
+    "kind": "output"
+  },
+  "dashboard-tx-risk-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Recent transaction risk chip",
+    "kind": "output"
+  },
+  "dashboard-alerts-list": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Realtime alerts list",
+    "kind": "output"
+  },
+  "dashboard-alert-{id}": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Realtime alert item; {id} = zero-based position (newest first)",
+    "kind": "output"
+  },
+  "dashboard-alerts-empty": {
+    "page": "Dashboard",
+    "route": "/dashboard",
+    "element": "Alerts empty state (\"Monitoring real-time stream...\")",
+    "kind": "state"
+  },
+  "cases-create-button": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "\"Create Manual Case\" button (opens dialog)",
+    "kind": "control"
+  },
+  "cases-scope-all": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "\"All cases\" scope toggle button",
+    "kind": "control"
+  },
+  "cases-scope-mine": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "\"My cases\" scope toggle button",
+    "kind": "control"
+  },
+  "cases-search": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Search input (Case ID or Reporter; 500ms debounce)",
+    "kind": "control"
+  },
+  "cases-status-filter": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter button (opens menu)",
+    "kind": "control"
+  },
+  "cases-status-option-all": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"All\"",
+    "kind": "control"
+  },
+  "cases-status-option-open": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"Open\"",
+    "kind": "control"
+  },
+  "cases-status-option-in-progress": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"In Progress\"",
+    "kind": "control"
+  },
+  "cases-status-option-closed": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"Closed\"",
+    "kind": "control"
+  },
+  "cases-risk-filter": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk level filter button (opens menu)",
+    "kind": "control"
+  },
+  "cases-risk-option-all": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk filter menu item \"All\"",
+    "kind": "control"
+  },
+  "cases-risk-option-critical": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk filter menu item \"Critical\"",
+    "kind": "control"
+  },
+  "cases-risk-option-high": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk filter menu item \"High\"",
+    "kind": "control"
+  },
+  "cases-risk-option-medium": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk filter menu item \"Medium\"",
+    "kind": "control"
+  },
+  "cases-risk-option-low": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Risk filter menu item \"Low\"",
+    "kind": "control"
+  },
+  "cases-review-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Row \"Review\" button; navigates to /investigations/<user_id>; {id} = case_id",
+    "kind": "control"
+  },
+  "cases-pagination": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Table pagination root (contains rows-per-page select and prev/next buttons)",
+    "kind": "control"
+  },
+  "cases-table": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Cases table",
+    "kind": "output"
+  },
+  "cases-row-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Case row; {id} = case_id",
+    "kind": "output"
+  },
+  "cases-cell-id-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Case ID cell",
+    "kind": "output"
+  },
+  "cases-cell-reporter-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Reporter (user_id) cell",
+    "kind": "output"
+  },
+  "cases-cell-type-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Incident type cell",
+    "kind": "output"
+  },
+  "cases-cell-amount-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Reported amount cell",
+    "kind": "output"
+  },
+  "cases-cell-opened-by-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Opened-by cell (\"Unassigned\" when none)",
+    "kind": "output"
+  },
+  "cases-cell-status-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status chip",
+    "kind": "output"
+  },
+  "cases-cell-risk-{id}": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "AI risk chip",
+    "kind": "output"
+  },
+  "cases-loading": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Loading row (\"Loading cases...\")",
+    "kind": "state"
+  },
+  "cases-empty": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Empty row (\"No cases found.\" / \"You haven't opened any cases yet.\")",
+    "kind": "state"
+  },
+  "cases-create-dialog": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Create Manual Case dialog root (present only while open)",
+    "kind": "state"
+  },
+  "cases-create-user-id": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"User / Entity ID\" input",
+    "kind": "control"
+  },
+  "cases-create-incident-type": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"Incident Type\" input",
+    "kind": "control"
+  },
+  "cases-create-description": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"Description\" textarea",
+    "kind": "control"
+  },
+  "cases-create-amount": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"Reported Amount\" number input",
+    "kind": "control"
+  },
+  "cases-create-cancel": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"Cancel\" button",
+    "kind": "control"
+  },
+  "cases-create-submit": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog \"Create Case\" button",
+    "kind": "control"
+  },
+  "cases-create-error": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Dialog error alert (rendered only on failure)",
+    "kind": "output"
+  },
+  "transactions-search": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Search input (TXN ID or accounts; 500ms debounce)",
+    "kind": "control"
+  },
+  "transactions-filter-button": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Filter icon button (no action yet)",
+    "kind": "control"
+  },
+  "transactions-download-button": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Download icon button (no action yet)",
+    "kind": "control"
+  },
+  "transactions-pagination": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Table pagination root (contains rows-per-page select and prev/next buttons)",
+    "kind": "control"
+  },
+  "transactions-table": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Transactions table",
+    "kind": "output"
+  },
+  "transactions-row-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Transaction row; {id} = transaction_id",
+    "kind": "output"
+  },
+  "transactions-cell-id-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Transaction ID cell",
+    "kind": "output"
+  },
+  "transactions-cell-time-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Date & time cell",
+    "kind": "output"
+  },
+  "transactions-cell-sender-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Sender account cell",
+    "kind": "output"
+  },
+  "transactions-cell-receiver-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Receiver account cell",
+    "kind": "output"
+  },
+  "transactions-cell-amount-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Amount cell (e.g. \"₹1,200\")",
+    "kind": "output"
+  },
+  "transactions-cell-risk-{id}": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Risk level cell (contains High/Medium/Low Risk chip)",
+    "kind": "output"
+  },
+  "transactions-loading": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Loading row",
+    "kind": "state"
+  },
+  "transactions-empty": {
+    "page": "Transactions",
+    "route": "/transactions",
+    "element": "Empty row (\"No transactions found for ...\")",
+    "kind": "state"
+  },
+  "investigation-search": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Account/UPI search input (typing re-fetches)",
+    "kind": "control"
+  },
+  "investigation-search-button": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "\"Search\" button",
+    "kind": "control"
+  },
+  "investigation-account-id": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Account heading: upi_id, else account_id, else \"Unknown\"",
+    "kind": "output"
+  },
+  "investigation-account-name": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Account name (falls back to \"Account\")",
+    "kind": "output"
+  },
+  "investigation-mule-chip": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "\"Potential Mule\" chip (only when is_mule)",
+    "kind": "output"
+  },
+  "investigation-stat-total-transactions": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Total Transactions\"",
+    "kind": "output"
+  },
+  "investigation-stat-unique-senders": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Unique Senders\"",
+    "kind": "output"
+  },
+  "investigation-stat-unique-receivers": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Unique Receivers\"",
+    "kind": "output"
+  },
+  "investigation-stat-account-age": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Account Age\"",
+    "kind": "output"
+  },
+  "investigation-stat-total-inflow": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Total Inflow\"",
+    "kind": "output"
+  },
+  "investigation-stat-total-outflow": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Stat value \"Total Outflow\"",
+    "kind": "output"
+  },
+  "investigation-score-behavior-risk": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Score ring value \"Behavior Risk\"",
+    "kind": "output"
+  },
+  "investigation-score-network-risk": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Score ring value \"Network Risk\"",
+    "kind": "output"
+  },
+  "investigation-score-anomaly-score": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Score ring value \"Anomaly Score\"",
+    "kind": "output"
+  },
+  "investigation-overall-risk": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Overall risk value (\"86/100\")",
+    "kind": "output"
+  },
+  "investigation-tabs": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Tabs container",
+    "kind": "control"
+  },
+  "investigation-tab-history": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "\"Transaction History\" tab",
+    "kind": "control"
+  },
+  "investigation-tab-graph": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "\"Network Graph\" tab",
+    "kind": "control"
+  },
+  "investigation-tab-explanation": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "\"Explanation\" tab",
+    "kind": "control"
+  },
+  "investigation-tx-table": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Transaction history table (history tab)",
+    "kind": "output"
+  },
+  "investigation-tx-row-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "History row; {id} = full transaction_id",
+    "kind": "output"
+  },
+  "investigation-tx-id-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Txn ID cell (first 8 chars)",
+    "kind": "output"
+  },
+  "investigation-tx-sender-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Sender cell",
+    "kind": "output"
+  },
+  "investigation-tx-receiver-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Receiver cell",
+    "kind": "output"
+  },
+  "investigation-tx-amount-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Amount cell",
+    "kind": "output"
+  },
+  "investigation-tx-risk-{id}": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Risk chip",
+    "kind": "output"
+  },
+  "investigation-graph": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Network graph container (graph tab); cytoscape on window.__mgCy.investigations when VITE_QA=true",
+    "kind": "output"
+  },
+  "investigation-graph-loading": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Graph placeholder while no network data",
+    "kind": "state"
+  },
+  "investigation-explanation-placeholder": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Explanation tab placeholder",
+    "kind": "state"
+  },
+  "networks-kpi-total-nodes-value": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "KPI \"Total Nodes\" value",
+    "kind": "output"
+  },
+  "networks-kpi-total-transactions-value": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "KPI \"Total Transactions\" value",
+    "kind": "output"
+  },
+  "networks-kpi-suspicious-accounts-value": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "KPI \"Suspicious Accounts\" value",
+    "kind": "output"
+  },
+  "networks-kpi-total-amount-inr-value": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "KPI \"Total Amount (INR)\" value",
+    "kind": "output"
+  },
+  "networks-search": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Graph search input (Enter fetches)",
+    "kind": "control"
+  },
+  "networks-expand": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Expand\" toolbar button (no action yet)",
+    "kind": "control"
+  },
+  "networks-reset": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Reset\" toolbar button (no action yet)",
+    "kind": "control"
+  },
+  "networks-export": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Export\" toolbar button (no action yet)",
+    "kind": "control"
+  },
+  "networks-zoom-in": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Zoom in icon button (no action yet)",
+    "kind": "control"
+  },
+  "networks-zoom-out": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Zoom out icon button (no action yet)",
+    "kind": "control"
+  },
+  "networks-zoom-fit": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Fit icon button (no action yet)",
+    "kind": "control"
+  },
+  "networks-zoom-search": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Search icon button in zoom panel (no action yet)",
+    "kind": "control"
+  },
+  "networks-graph": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Graph canvas container; cytoscape on window.__mgCy.networks when VITE_QA=true",
+    "kind": "output"
+  },
+  "networks-graph-loading": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Loading graph...\" state",
+    "kind": "state"
+  },
+  "networks-graph-empty": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Empty graph state (\"Search for an account...\")",
+    "kind": "state"
+  },
+  "networks-node-empty": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node details empty state (\"Click on a node...\")",
+    "kind": "state"
+  },
+  "networks-node-close": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node details close (X) icon button (no action yet)",
+    "kind": "control"
+  },
+  "networks-node-tabs": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node details tabs container",
+    "kind": "control"
+  },
+  "networks-node-tab-overview": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Overview\" tab",
+    "kind": "control"
+  },
+  "networks-node-tab-transactions": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Transactions\" tab",
+    "kind": "control"
+  },
+  "networks-node-tab-connections": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Connections\" tab",
+    "kind": "control"
+  },
+  "networks-view-full-details": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"View Full Details\" button; navigates to /investigations/<id>",
+    "kind": "control"
+  },
+  "networks-investigate": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Investigate\" button; navigates to /investigations/<id>",
+    "kind": "control"
+  },
+  "networks-node-details": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node details panel (present after a node is tapped)",
+    "kind": "output"
+  },
+  "networks-node-title": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Selected node heading (account_id)",
+    "kind": "output"
+  },
+  "networks-node-target-chip": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Target Account\" chip (only when is_mule)",
+    "kind": "output"
+  },
+  "networks-node-risk-score": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Risk score (\"82/100\" mule, \"12/100\" otherwise)",
+    "kind": "output"
+  },
+  "networks-node-risk-chip": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Risk chip (\"High Risk\"/\"Low Risk\")",
+    "kind": "output"
+  },
+  "networks-node-account-id": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Account ID\" value",
+    "kind": "output"
+  },
+  "networks-node-upi-id": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"UPI ID\" value",
+    "kind": "output"
+  },
+  "networks-node-account-type": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Account Type\" value",
+    "kind": "output"
+  },
+  "networks-node-first-seen": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"First Seen\" value",
+    "kind": "output"
+  },
+  "networks-node-total-transactions": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Total Transactions\" value",
+    "kind": "output"
+  },
+  "networks-node-total-received": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Total Received\" value",
+    "kind": "output"
+  },
+  "networks-node-total-sent": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Total Sent\" value",
+    "kind": "output"
+  },
+  "networks-node-current-balance": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "Node detail \"Current Balance\" value",
+    "kind": "output"
+  },
+  "timeline-search": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Account search input (Enter loads timeline)",
+    "kind": "control"
+  },
+  "timeline-stat-velocity": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Derived \"Transaction Velocity\"",
+    "kind": "output"
+  },
+  "timeline-stat-avg-holding-time": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Derived \"Avg Holding Time\"",
+    "kind": "output"
+  },
+  "timeline-stat-account-age": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "\"Account Age\" value",
+    "kind": "output"
+  },
+  "timeline-stat-fan-in-out": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Derived \"Fan-in / Fan-out\" (\"<n> In / <m> Out\")",
+    "kind": "output"
+  },
+  "timeline-summary": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Narrative summary text under indicators",
+    "kind": "output"
+  },
+  "timeline-layering-chip": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "\"Potential Layering Sequence Detected\" chip (only on burst)",
+    "kind": "output"
+  },
+  "timeline-row-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Timeline event row; {id} = transaction_id",
+    "kind": "output"
+  },
+  "timeline-cell-time-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Event time",
+    "kind": "output"
+  },
+  "timeline-cell-sender-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Event sender",
+    "kind": "output"
+  },
+  "timeline-cell-receiver-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Event receiver",
+    "kind": "output"
+  },
+  "timeline-cell-amount-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Event amount",
+    "kind": "output"
+  },
+  "timeline-cell-high-value-{id}": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "\"High Value Transfer\" chip (amount > 100000)",
+    "kind": "output"
+  },
+  "timeline-loading": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "\"Loading timeline...\" state",
+    "kind": "state"
+  },
+  "timeline-empty": {
+    "page": "TemporalTimeline",
+    "route": "/timeline",
+    "element": "Empty state (\"No transactions found for this account.\")",
+    "kind": "state"
+  },
+  "explanation-account-id": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Account ID in subtitle",
+    "kind": "output"
+  },
+  "explanation-risk-chip": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Risk chip \"<level> Risk (<pct>%)\" (after analysis loads)",
+    "kind": "output"
+  },
+  "explanation-feature-row-{id}": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "SHAP feature row; {id} = zero-based index",
+    "kind": "output"
+  },
+  "explanation-feature-name-{id}": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Feature name",
+    "kind": "output"
+  },
+  "explanation-feature-score-{id}": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Feature importance (\"+0.xx\")",
+    "kind": "output"
+  },
+  "explanation-graph": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Supporting subgraph container",
+    "kind": "output"
+  },
+  "explanation-direct-neighbors": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "\"Direct Neighbors\" value",
+    "kind": "output"
+  },
+  "explanation-suspicious-2hop": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "\"Suspicious 2-Hop Connections\" value",
+    "kind": "output"
+  },
+  "evidence-case-chip": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Case chip (\"Case: <id>\")",
+    "kind": "output"
+  },
+  "evidence-file-input": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Hidden native file input (send_keys a path here)",
+    "kind": "control"
+  },
+  "evidence-upload-button": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "\"Upload File\" button",
+    "kind": "control"
+  },
+  "evidence-download-button": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "\"Download Original\" button (after upload)",
+    "kind": "control"
+  },
+  "evidence-reject-button": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "\"Reject Evidence\" button",
+    "kind": "control"
+  },
+  "evidence-verify-button": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "\"Verify & Approve\" button",
+    "kind": "control"
+  },
+  "evidence-image-area": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Image viewer area",
+    "kind": "output"
+  },
+  "evidence-image-preview": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Uploaded image preview <img>",
+    "kind": "output"
+  },
+  "evidence-status": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Status heading: \"Pending Verification\" / \"Signature Valid\" / \"Tampering Detected\"",
+    "kind": "output"
+  },
+  "evidence-status-detail": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Status description text",
+    "kind": "output"
+  },
+  "evidence-hash": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Read-only SHA-256 hash input (value \"N/A\" before upload)",
+    "kind": "output"
+  },
+  "evidence-file-name": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "File name value",
+    "kind": "output"
+  },
+  "evidence-file-size": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "File size value (\"<n> KB\")",
+    "kind": "output"
+  },
+  "evidence-reported-date": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Reported date value",
+    "kind": "output"
+  },
+  "evidence-image-empty": {
+    "page": "EvidenceVerification",
+    "route": "/evidence",
+    "element": "Image viewer empty state",
+    "kind": "state"
+  },
+  "reports-download-pdf": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Download PDF\" button (window.print; disabled until a report exists)",
+    "kind": "control"
+  },
+  "reports-target-id": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Account / UPI ID input",
+    "kind": "control"
+  },
+  "reports-include-graph": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Include Network Graph\" checkbox (native input)",
+    "kind": "control"
+  },
+  "reports-include-explanation": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Include Explanation\" checkbox (native input)",
+    "kind": "control"
+  },
+  "reports-format-select": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Report format select root",
+    "kind": "control"
+  },
+  "reports-format-pdf": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Format menu item \"PDF\"",
+    "kind": "control"
+  },
+  "reports-format-csv": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Format menu item \"CSV Export\"",
+    "kind": "control"
+  },
+  "reports-format-json": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Format menu item \"JSON Data\"",
+    "kind": "control"
+  },
+  "reports-generate": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Generate Report\" button",
+    "kind": "control"
+  },
+  "reports-summary": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Report content section (after generation)",
+    "kind": "output"
+  },
+  "reports-account-id": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Executive summary \"Target ID\"",
+    "kind": "output"
+  },
+  "reports-risk-score": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Risk Score\" value",
+    "kind": "output"
+  },
+  "reports-risk-level": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Risk Level\" value",
+    "kind": "output"
+  },
+  "reports-total-tx": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Total Transactions\" value",
+    "kind": "output"
+  },
+  "reports-unique-counterparties": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Unique Counterparties\" value",
+    "kind": "output"
+  },
+  "reports-total-flow": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "\"Total Flow Volume\" value",
+    "kind": "output"
+  },
+  "reports-key-findings": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Key findings list",
+    "kind": "output"
+  },
+  "reports-graph": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Network visualization container; cytoscape on window.__mgCy.reports when VITE_QA=true",
+    "kind": "output"
+  },
+  "reports-empty": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Preview empty state (\"Enter an ID and click Generate Report.\")",
+    "kind": "state"
+  },
+  "reports-graph-empty": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Graph placeholder (\"[ Network Graph Export ]\")",
+    "kind": "state"
+  },
+  "dataset-select-file": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "\"Select File\" button (no action yet)",
+    "kind": "control"
+  },
+  "dataset-start-simulation": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "\"Start Fraud Simulation\" button",
+    "kind": "control"
+  },
+  "dataset-stop-simulation": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "\"Stop Stream\" button",
+    "kind": "control"
+  },
+  "dataset-simulation-title": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "\"Live Simulation Mode\" title (suffix \"(ACTIVE)\" while running)",
+    "kind": "output"
+  },
+  "dataset-snackbar": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "Snackbar root (present only while a toast is shown)",
+    "kind": "output"
+  },
+  "dataset-snackbar-message": {
+    "page": "DatasetManagement",
+    "route": "/dataset",
+    "element": "Snackbar alert text",
+    "kind": "output"
+  },
+  "settings-heading": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "\"System Settings\" heading",
+    "kind": "output"
+  },
+  "settings-hybrid-fusion": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "\"Enable Hybrid Fusion Model\" switch (native checkbox input)",
+    "kind": "control"
+  },
+  "settings-email-alerts": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "\"Email alerts for Critical Risk incidents\" switch (native checkbox input)",
+    "kind": "control"
+  },
+  "settings-auto-assignment": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "\"Automated analyst assignment\" switch (native checkbox input)",
+    "kind": "control"
+  },
+  "settings-save": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "\"Save Changes\" button (no action yet)",
+    "kind": "control"
+  },
+  "analytics-heading": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Analytics page heading",
+    "kind": "output"
+  }
+}

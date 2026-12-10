@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mulegraph.local/qa/result.schema.json",
+  "title": "MuleGraph QA suite result (contract v1.0)",
+  "description": "One file per suite run or shard: <suite>[-<shard>].results.json. Written by every automation suite, read by automation/reporting. Owned by the QA lead; change only with a version bump.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "suite", "surface", "run", "outcome", "environment", "tests"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "suite": { "enum": ["security", "performance", "selenium", "appium"] },
+    "surface": { "enum": ["api", "web", "android"] },
+    "shard": { "type": ["string", "null"], "description": "e.g. 1/2; null when not sharded" },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startedAt", "finishedAt", "commit", "runner", "runId", "runAttempt"],
+      "properties": {
+        "startedAt": { "type": "string", "format": "date-time" },
+        "finishedAt": { "type": "string", "format": "date-time" },
+        "commit": { "type": ["string", "null"], "description": "git SHA tested" },
+        "ref": { "type": ["string", "null"] },
+        "runner": { "enum": ["local", "github-actions"] },
+        "runId": { "type": ["string", "null"], "description": "GITHUB_RUN_ID, null locally" },
+        "runAttempt": { "type": ["integer", "null"], "minimum": 1 },
+        "workflow": { "type": ["string", "null"] },
+        "githubRunUrl": { "type": ["string", "null"] },
+        "command": { "type": "string", "description": "exact command that produced the result" },
+        "retriesAllowed": { "type": "integer", "minimum": 0, "maximum": 2 }
+      }
+    },
+    "outcome": {
+      "description": "completed: the runner finished and every collected case has a final status. infrastructure_error: services, build, driver or runner failed, so results are missing or partial.",
+      "enum": ["completed", "infrastructure_error"]
+    },
+    "infrastructureError": { "type": ["string", "null"] },
+    "environment": {
+      "type": "object",
+      "description": "What the run used. Booleans for disposable services (false makes dependent cases blocked), strings for versions.",
+      "properties": {
+        "os": { "type": "string" },
+        "node": { "type": "string" },
+        "services": { "type": "object", "additionalProperties": { "type": "boolean" } },
+        "browser": { "type": ["string", "null"] },
+        "device": { "type": ["string", "null"] },
+        "appVersion": { "type": ["string", "null"] }
+      },
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "rawTotals": {
+      "type": "object",
+      "description": "Counts as reported by the underlying runner, used to reconcile the normalized tests array.",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string" },
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "tests": { "type": "array", "items": { "$ref": "#/$defs/test" } },
+    "metrics": { "type": "array", "items": { "$ref": "#/$defs/metric" } },
+    "artifacts": { "type": "array", "items": { "type": "string" }, "description": "Run-level evidence: service logs, logcat, appium log, raw runner output (paths relative to the results dir)" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "infrastructure_error" } } },
+      "then": { "required": ["infrastructureError"], "properties": { "infrastructureError": { "type": "string", "minLength": 1 } } }
+    }
+  ],
+  "$defs": {
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "module", "feature", "title", "priority", "tags", "roles", "expected", "status", "attempts", "flaky", "durationMs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(API|SR|WEB|AND|PERF)-[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3}$" },
+        "module": { "type": "string", "minLength": 1 },
+        "feature": { "type": "string", "pattern": "^[A-Z]+(-[A-Z0-9]+)*$", "description": "Feature id in automation/coverage-manifest.json" },
+        "title": { "type": "string", "minLength": 1 },
+        "priority": { "enum": ["P1", "P2", "P3"] },
+        "tags": { "type": "array", "items": { "enum": ["smoke", "regression", "critical", "security", "a11y", "perf", "offline", "static-ui", "known-defect"] } },
+        "roles": { "type": "array", "minItems": 1, "items": { "enum": ["guest", "unverified", "analyst"] } },
+        "preconditions": { "type": ["string", "null"] },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "fixtureRef": { "type": ["string", "null"], "description": "Seed record or fixture used, e.g. seed:MULE01" },
+        "expected": { "type": "string", "minLength": 1 },
+        "actual": { "type": ["string", "null"], "description": "What was observed (for failures: the observed value)" },
+        "status": { "enum": ["passed", "failed", "skipped", "blocked"] },
+        "reason": { "type": ["string", "null"], "description": "Required for failed, skipped, blocked" },
+        "attempts": { "type": "integer", "minimum": 1, "description": "Times the case ran, including retries" },
+        "flaky": { "type": "boolean", "description": "Final status passed only after at least one failed attempt" },
+        "firstAttemptStatus": { "enum": ["passed", "failed", "skipped", "blocked", null] },
+        "firstAttemptEvidence": { "type": "array", "items": { "type": "string" } },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "file": { "type": ["string", "null"] },
+        "evidence": { "type": "array", "items": { "type": "string" }, "description": "Paths relative to the results dir (screenshots, logs)" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["failed", "skipped", "blocked"] } } },
+          "then": { "required": ["reason"], "properties": { "reason": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "flaky": { "const": true } } },
+          "then": { "properties": { "status": { "const": "passed" }, "attempts": { "type": "integer", "minimum": 2 }, "firstAttemptStatus": { "const": "failed" } } }
+        }
+      ]
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value", "unit"],
+      "properties": {
+        "testId": { "type": ["string", "null"] },
+        "scope": { "type": ["string", "null"], "description": "e.g. endpoint name, or 'all'" },
+        "name": { "type": "string" },
+        "value": { "type": ["number", "null"] },
+        "unit": { "type": "string" },
+        "threshold": { "type": ["string", "null"] },
+        "provisional": { "type": "boolean" }
+      }
+    }
+  }
+}

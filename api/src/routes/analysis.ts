@@ -3,11 +3,14 @@ import { query } from '../db/postgres';
 
 const router = Router();
 
+// ML service address (QA runs point this at a throwaway instance).
+const ML_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
+
 // POST /api/analysis/account
 router.post('/account', async (req: Request, res: Response) => {
   const { account_id } = req.body;
   try {
-    const mlRes = await fetch('http://127.0.0.1:8000/analyze-account', {
+    const mlRes = await fetch(`${ML_URL}/analyze-account`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account_id: account_id || "acc_01" })
@@ -24,7 +27,7 @@ router.post('/account', async (req: Request, res: Response) => {
 router.get('/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
-    const mlRes = await fetch('http://127.0.0.1:8000/analyze-account', {
+    const mlRes = await fetch(`${ML_URL}/analyze-account`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account_id: id })
@@ -49,7 +52,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 router.post('/transaction', async (req: Request, res: Response) => {
   const { transaction_id } = req.body;
   try {
-    const mlRes = await fetch('http://127.0.0.1:8000/analyze-transaction', {
+    const mlRes = await fetch(`${ML_URL}/analyze-transaction`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
@@ -69,7 +72,7 @@ router.post('/transaction', async (req: Request, res: Response) => {
 router.post('/network', async (req: Request, res: Response) => {
   const { network_id } = req.body;
   try {
-    const mlRes = await fetch('http://127.0.0.1:8000/analyze-network', {
+    const mlRes = await fetch(`${ML_URL}/analyze-network`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ network_id: network_id || "net_01" })
@@ -86,7 +89,7 @@ router.post('/network', async (req: Request, res: Response) => {
 router.post('/fast-scan', async (req: Request, res: Response) => {
   const { query: searchQuery } = req.body;
   try {
-    const mlResponse = await fetch('http://127.0.0.1:8000/analyze-account', {
+    const mlResponse = await fetch(`${ML_URL}/analyze-account`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account_id: searchQuery || "merchant@upi" })

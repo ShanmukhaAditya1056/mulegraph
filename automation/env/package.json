@@ -1,0 +1,15 @@
+{
+  "name": "mulegraph-qa-env",
+  "private": true,
+  "description": "Disposable QA environment shared by the automation suites: Firebase Auth emulator, throwaway Postgres database, Neo4j, ML service and API, seeded with fixed synthetic data.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "run": "node qa-env.mjs run"
+  },
+  "dependencies": {
+    "firebase-tools": "15.39.0",
+    "neo4j-driver": "6.3.2",
+    "pg": "8.23.1"
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import 'auth_ui.dart' show AuthColors;
+import 'test_ids.dart';
 
 /// Shared look for every signed-in screen: an ink header with the page title,
 /// over a paper sheet holding the content. Amber (AuthColors.signal) is kept for
@@ -36,6 +37,8 @@ class MgPage extends StatelessWidget {
     this.onRefresh,
     this.bottomBar,
     this.bottomPadding = 32,
+    this.titleId,
+    this.backId,
   });
 
   final String title;
@@ -46,6 +49,8 @@ class MgPage extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final Widget? bottomBar;
   final double bottomPadding;
+  final String? titleId; // QA only
+  final String? backId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -68,18 +73,18 @@ class MgPage extends StatelessWidget {
                       if (canPop)
                         Transform.translate(
                           offset: const Offset(-12, 0),
-                          child: IconButton(
+                          child: testId(backId, IconButton(
                             tooltip: 'Back',
                             onPressed: () => Navigator.maybePop(context),
                             icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          ),
+                          )),
                         ),
                       const Spacer(),
                       ...actions,
                     ],
                   ),
                 if (canPop || actions.isNotEmpty) const SizedBox(height: 4),
-                Text(title, style: mgDisplay(28, Colors.white)),
+                testId(titleId, Text(title, style: mgDisplay(28, Colors.white))),
                 if (subtitle != null) ...[
                   const SizedBox(height: 6),
                   Text(subtitle!, style: mgBody(14, muted)),
@@ -164,10 +169,11 @@ class MgPanel extends StatelessWidget {
 
 /// Label on the left, value on the right; the value wraps instead of overflowing.
 class MgFactRow extends StatelessWidget {
-  const MgFactRow(this.label, this.value, {super.key, this.mono = false});
+  const MgFactRow(this.label, this.value, {super.key, this.mono = false, this.semanticsId});
   final String label;
   final String value;
   final bool mono;
+  final String? semanticsId; // QA only: id of the value text
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -178,11 +184,11 @@ class MgFactRow extends StatelessWidget {
             SizedBox(width: 118, child: Text(label, style: mgBody(14))),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: testId(semanticsId, Text(
                 value,
                 textAlign: TextAlign.right,
                 style: mono ? mgMono(14) : mgBody(15, MgColors.ink).copyWith(fontWeight: FontWeight.w600),
-              ),
+              )),
             ),
           ],
         ),
@@ -190,11 +196,12 @@ class MgFactRow extends StatelessWidget {
 }
 
 class MgEmptyNote extends StatelessWidget {
-  const MgEmptyNote(this.text, {super.key});
+  const MgEmptyNote(this.text, {super.key, this.semanticsId});
   final String text;
+  final String? semanticsId; // QA only
 
   @override
-  Widget build(BuildContext context) => Text(text, style: mgBody(14));
+  Widget build(BuildContext context) => testId(semanticsId, Text(text, style: mgBody(14)));
 }
 
 /// Empty or error state: what happened and what to do next.
@@ -206,10 +213,11 @@ class MgMessage extends StatelessWidget {
     required this.body,
     this.actionLabel,
     this.onAction,
+    this.semanticsId,
   });
 
   /// For a failed load: shows the API's message and a retry button.
-  factory MgMessage.error(Object error, {required VoidCallback onRetry}) => MgMessage(
+  factory MgMessage.error(Object error, {required VoidCallback onRetry, String? semanticsId}) => MgMessage(
         icon: Icons.cloud_off_outlined,
         title: error is ApiException && error.statusCode == null
             ? "Can't reach the MuleGraph server"
@@ -217,6 +225,7 @@ class MgMessage extends StatelessWidget {
         body: apiErrorText(error),
         actionLabel: 'Try again',
         onAction: onRetry,
+        semanticsId: semanticsId,
       );
 
   final IconData icon;
@@ -224,6 +233,11 @@ class MgMessage extends StatelessWidget {
   final String body;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// QA only: prefix for `<id>_title`, `<id>_body` and `<id>_action`.
+  final String? semanticsId;
+
+  String? _id(String part) => semanticsId == null ? null : '${semanticsId}_$part';
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -233,12 +247,12 @@ class MgMessage extends StatelessWidget {
           children: [
             Icon(icon, size: 32, color: MgColors.slate),
             const SizedBox(height: 14),
-            Text(title, style: mgDisplay(19)),
+            testId(_id('title'), Text(title, style: mgDisplay(19))),
             const SizedBox(height: 6),
-            Text(body, style: mgBody(14)),
+            testId(_id('body'), Text(body, style: mgBody(14))),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 18),
-              MgButton(label: actionLabel!, onPressed: onAction, expand: false),
+              MgButton(label: actionLabel!, onPressed: onAction, expand: false, semanticsId: _id('action')),
             ],
           ],
         ),
@@ -281,6 +295,7 @@ class MgButton extends StatelessWidget {
     this.secondary = false,
     this.loading = false,
     this.expand = true,
+    this.semanticsId,
   });
 
   final String label;
@@ -289,6 +304,7 @@ class MgButton extends StatelessWidget {
   final bool secondary;
   final bool loading;
   final bool expand;
+  final String? semanticsId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -332,16 +348,18 @@ class MgButton extends StatelessWidget {
             ),
             child: child,
           );
-    return SizedBox(width: expand ? double.infinity : null, height: 52, child: button);
+    return testId(semanticsId, SizedBox(width: expand ? double.infinity : null, height: 52, child: button));
   }
 }
 
 /// Two or three mutually exclusive choices, e.g. All cases / My cases.
 class MgSegmented<T> extends StatelessWidget {
-  const MgSegmented({super.key, required this.options, required this.selected, required this.onChanged});
+  const MgSegmented(
+      {super.key, required this.options, required this.selected, required this.onChanged, this.semanticsIdOf});
   final List<(T, String)> options;
   final T selected;
   final ValueChanged<T> onChanged;
+  final String Function(T value)? semanticsIdOf; // QA only: id for each option
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -350,6 +368,7 @@ class MgSegmented<T> extends StatelessWidget {
         children: [
           for (final (value, label) in options)
             Semantics(
+              identifier: semanticsIdOf?.call(value),
               selected: value == selected,
               button: true,
               child: Material(
@@ -378,12 +397,13 @@ class MgSegmented<T> extends StatelessWidget {
 
 /// Small status label. [flagged] uses the amber that marks suspected mules.
 class MgPill extends StatelessWidget {
-  const MgPill(this.text, {super.key, this.flagged = false});
+  const MgPill(this.text, {super.key, this.flagged = false, this.semanticsId});
   final String text;
   final bool flagged;
+  final String? semanticsId; // QA only
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => testId(semanticsId, Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: flagged ? MgColors.signal.withValues(alpha: 0.16) : MgColors.ink.withValues(alpha: 0.06),
@@ -397,7 +417,7 @@ class MgPill extends StatelessWidget {
             color: flagged ? MgColors.signalText : MgColors.ink,
           ),
         ),
-      );
+      ));
 }
 
 /// Suspect score (0-100) from the server. Only the High tier uses amber.
@@ -429,9 +449,10 @@ String tierLabel(String tier) => switch (tier) { 'high' => 'High risk', 'medium'
 
 /// One payment: sender over receiver, amount and time on the right.
 class MgPaymentRow extends StatelessWidget {
-  const MgPaymentRow({super.key, required this.tx, this.onTap});
+  const MgPaymentRow({super.key, required this.tx, this.onTap, this.semanticsId});
   final Map<String, dynamic> tx;
   final VoidCallback? onTap;
+  final String? semanticsId; // QA only
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +488,7 @@ class MgPaymentRow extends StatelessWidget {
         ],
       ),
     );
-    return onTap == null ? row : InkWell(onTap: onTap, child: row);
+    return testId(semanticsId, onTap == null ? row : InkWell(onTap: onTap, child: row));
   }
 }
 

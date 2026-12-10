@@ -1,0 +1,16 @@
+{
+  "name": "mulegraph-qa-reporting",
+  "private": true,
+  "description": "Validates, merges and reports MuleGraph QA suite results (contract v1.0): Excel workbooks, static HTML, summary JSON/Markdown, Pages history.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "bin": { "qa-report": "bin/report.mjs" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "exceljs": "4.4.0"
+  }
+}

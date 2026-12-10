@@ -21,6 +21,7 @@ import { FileDown, FileText } from 'lucide-react';
 import axios from 'axios';
 import CytoscapeComponent from 'react-cytoscapejs';
 import { API_ORIGIN } from '../lib/api';
+import { exposeCy } from '../lib/qa';
 
 const COLORS = {
   target: '#F04438',
@@ -147,7 +148,7 @@ const Reports: React.FC = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }} className="no-print">
         <Typography variant="h5" sx={{ fontWeight: 700 }}>Investigation Report</Typography>
-        <Button variant="contained" color="primary" startIcon={<FileDown size={18} />} onClick={() => window.print()} disabled={!reportData}>
+        <Button data-testid="reports-download-pdf" variant="contained" color="primary" startIcon={<FileDown size={18} />} onClick={() => window.print()} disabled={!reportData}>
           Download PDF
         </Button>
       </Box>
@@ -166,6 +167,7 @@ const Reports: React.FC = () => {
                 fullWidth 
                 value={targetId} 
                 onChange={(e) => setTargetId(e.target.value)}
+                slotProps={{ htmlInput: { 'data-testid': 'reports-target-id' } }}
                 size="small"
                 variant="outlined"
                 sx={{ mb: 3 }}
@@ -173,25 +175,25 @@ const Reports: React.FC = () => {
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 3 }}>
                 <FormControlLabel
-                  control={<Checkbox defaultChecked color="primary" />}
+                  control={<Checkbox defaultChecked color="primary" slotProps={{ input: { 'data-testid': 'reports-include-graph' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
                   label={<Typography variant="body2">Include Network Graph</Typography>}
                 />
                 <FormControlLabel
-                  control={<Checkbox defaultChecked color="primary" />}
+                  control={<Checkbox defaultChecked color="primary" slotProps={{ input: { 'data-testid': 'reports-include-explanation' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
                   label={<Typography variant="body2">Include Explanation</Typography>}
                 />
               </Box>
 
               <Typography variant="body2" color="textSecondary" sx={{ mb: 1, fontWeight: 500 }}>Report Format</Typography>
               <FormControl fullWidth size="small" sx={{ mb: 4 }}>
-                <Select defaultValue="pdf">
-                  <MenuItem value="pdf">PDF</MenuItem>
-                  <MenuItem value="csv">CSV Export</MenuItem>
-                  <MenuItem value="json">JSON Data</MenuItem>
+                <Select data-testid="reports-format-select" defaultValue="pdf">
+                  <MenuItem data-testid="reports-format-pdf" value="pdf">PDF</MenuItem>
+                  <MenuItem data-testid="reports-format-csv" value="csv">CSV Export</MenuItem>
+                  <MenuItem data-testid="reports-format-json" value="json">JSON Data</MenuItem>
                 </Select>
               </FormControl>
 
-              <Button fullWidth variant="contained" color="primary" size="large" onClick={generateReport} disabled={loading || !targetId}>
+              <Button data-testid="reports-generate" fullWidth variant="contained" color="primary" size="large" onClick={generateReport} disabled={loading || !targetId}>
                 {loading ? <CircularProgress size={24} /> : 'Generate Report'}
               </Button>
             </CardContent>
@@ -214,34 +216,34 @@ const Reports: React.FC = () => {
             </Box>
 
             {reportData ? (
-              <Box>
+              <Box data-testid="reports-summary">
                 <Grid container spacing={4}>
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Executive Summary</Typography>
                     <Grid container spacing={1} sx={{ mb: 3 }}>
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Target ID</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.account_id}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-account-id" variant="body2" sx={{ fontWeight: 600 }}>{reportData.account_id}</Typography></Grid>
                       
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Risk Score</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 700, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? '92/100' : '15/100'}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-risk-score" variant="body2" sx={{ fontWeight: 700, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? '92/100' : '15/100'}</Typography></Grid>
                       
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Risk Level</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? 'High' : 'Low'}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-risk-level" variant="body2" sx={{ fontWeight: 600, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? 'High' : 'Low'}</Typography></Grid>
                       
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Total Transactions</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.stats?.total_tx || 0}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-total-tx" variant="body2" sx={{ fontWeight: 600 }}>{reportData.stats?.total_tx || 0}</Typography></Grid>
                       
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Unique Counterparties</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{(reportData.stats?.unique_senders || 0) + (reportData.stats?.unique_receivers || 0)}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-unique-counterparties" variant="body2" sx={{ fontWeight: 600 }}>{(reportData.stats?.unique_senders || 0) + (reportData.stats?.unique_receivers || 0)}</Typography></Grid>
                       
                       <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Total Flow Volume</Typography></Grid>
-                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(reportData.stats?.total_inflow || '0') + parseFloat(reportData.stats?.total_outflow || '0')).toLocaleString()}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography data-testid="reports-total-flow" variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(reportData.stats?.total_inflow || '0') + parseFloat(reportData.stats?.total_outflow || '0')).toLocaleString()}</Typography></Grid>
                     </Grid>
                   </Grid>
 
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Key Findings</Typography>
-                    <Box component="ul" sx={{ pl: 2, m: 0, '& li': { mb: 1, fontSize: '0.875rem' } }}>
+                    <Box data-testid="reports-key-findings" component="ul" sx={{ pl: 2, m: 0, '& li': { mb: 1, fontSize: '0.875rem' } }}>
                       {reportData.is_mule ? (
                         <>
                           <li>Extremely high transaction velocity detected.</li>
@@ -262,7 +264,7 @@ const Reports: React.FC = () => {
                 </Grid>
               </Box>
             ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
+              <Box data-testid="reports-empty" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 200 }}>
                 <Typography color="textSecondary">Enter an ID and click Generate Report.</Typography>
               </Box>
             )}
@@ -270,7 +272,7 @@ const Reports: React.FC = () => {
             <Divider sx={{ my: 4 }} />
 
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 3, color: '#0B1726' }}>Network Visualization</Typography>
-            <Box sx={{ height: 340, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', position: 'relative', overflow: 'hidden' }}>
+            <Box data-testid="reports-graph" sx={{ height: 340, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', position: 'relative', overflow: 'hidden' }}>
               {reportData && graphData.length > 0 ? (
                 <CytoscapeComponent 
                   elements={getCyElements()} 
@@ -278,6 +280,7 @@ const Reports: React.FC = () => {
                   style={{ width: '100%', height: '100%' }}
                   layout={{ name: 'cose', fit: true, padding: 30, nodeRepulsion: 400000, idealEdgeLength: 60 }}
                   cy={(cy) => {
+                    exposeCy('reports', cy);
                     cy.userPanningEnabled(false);
                     cy.userZoomingEnabled(false);
                     cy.boxSelectionEnabled(false);
@@ -290,7 +293,7 @@ const Reports: React.FC = () => {
                   }}
                 />
               ) : (
-                <Box sx={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                <Box data-testid="reports-graph-empty" sx={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
                   <Typography variant="body2" color="textSecondary">[ Network Graph Export ]</Typography>
                 </Box>
               )}
