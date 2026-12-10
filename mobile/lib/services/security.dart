@@ -84,7 +84,13 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
       final away = _backgroundedAt == null ? Duration.zero : DateTime.now().difference(_backgroundedAt!);
       _backgroundedAt = null;
       if (_checkIdle()) return;
-      if (lockEnabled && _signedIn && !locked && away >= Duration(minutes: lockAfterMinutes)) {
+      if (shouldLockOnReturn(
+        lockEnabled: lockEnabled,
+        signedIn: _signedIn,
+        alreadyLocked: locked,
+        away: away,
+        lockAfterMinutes: lockAfterMinutes,
+      )) {
         locked = true;
         notifyListeners();
       }
@@ -93,7 +99,7 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Signs out after [idleLimit] without a touch. Returns true if it did.
   bool _checkIdle() {
-    if (!_signedIn || DateTime.now().difference(_lastTouch) < idleLimit) return false;
+    if (!_signedIn || !isIdleTooLong(_lastTouch, DateTime.now())) return false;
     signOutNotice = 'Signed out after 30 minutes of inactivity. Sign in again to continue.';
     unawaited(signOutAndShowLogin());
     return true;
@@ -162,6 +168,19 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
     super.dispose();
   }
 }
+
+/// Whether coming back to the app after [away] in the background should lock it.
+bool shouldLockOnReturn({
+  required bool lockEnabled,
+  required bool signedIn,
+  required bool alreadyLocked,
+  required Duration away,
+  required int lockAfterMinutes,
+}) =>
+    lockEnabled && signedIn && !alreadyLocked && away >= Duration(minutes: lockAfterMinutes);
+
+/// Whether the investigator has gone [AppSecurity.idleLimit] without touching the app.
+bool isIdleTooLong(DateTime lastTouch, DateTime now) => now.difference(lastTouch) >= AppSecurity.idleLimit;
 
 String lockAfterLabel(int minutes) => switch (minutes) {
   0 => 'Immediately',
