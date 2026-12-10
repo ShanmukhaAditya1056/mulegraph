@@ -1,0 +1,179 @@
+# Runs every test suite on each push and pull request to main, then collects all
+# results into one Excel workbook + CSV files (artifact: MuleGraph-test-results).
+# The same steps run locally with scripts/run_all_tests.py.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (unit, security, load)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_USER: postgres
+      PG_PASSWORD: password
+      PG_HOST: localhost
+      PG_PORT: '5432'
+      PG_DATABASE: mulegraph
+      TEST_PG_DATABASE: mulegraph_test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - name: TypeScript typecheck
+        run: python3 ../scripts/run_check.py API "TypeScript typecheck" -- npx tsc --noEmit -p .
+      - name: Unit and security tests
+        if: ${{ !cancelled() }}
+        run: npx vitest run
+      - name: Load tests
+        if: ${{ !cancelled() }}
+        run: npx vitest run -c vitest.load.config.mts
+        env:
+          LOAD_SECONDS: '30'
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: npm audit --json > ../test-results/audit-api.json || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-api
+          path: test-results/
+
+  web:
+    name: Web (build, lint, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Production build (tsc + vite)
+        run: python3 ../scripts/run_check.py Web "Production build (tsc + vite)" -- npm run build
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: python3 ../scripts/run_check.py Web "Lint (oxlint)" -- npm run lint
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npx vitest run
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: npm audit --json > ../test-results/audit-web.json || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-web
+          path: test-results/
+
+  mobile:
+    name: Mobile (analyze, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis
+        run: python3 ../scripts/run_check.py Mobile "Static analysis (flutter analyze)" -- flutter analyze --no-fatal-infos
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p ../test-results
+          flutter test --machine > ../test-results/mobile-tests.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-mobile
+          path: test-results/
+
+  ml:
+    name: ML (unit tests, model scores)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: ml/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Unit tests
+        run: python -m pytest tests -q --junitxml=../test-results/ml-junit.xml
+      - name: Model scores on held-out data
+        if: ${{ !cancelled() }}
+        run: python ../scripts/run_check.py ML "Model scores on held-out data (evaluate.py)" -- python evaluate.py --out ../test-results
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: python -m pip_audit -r requirements.txt -f json -o ../test-results/audit-ml.json || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: results-ml
+          path: test-results/
+
+  report:
+    name: Results workbook
+    needs: [api, web, mobile, ml]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: pip install openpyxl==3.1.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          merge-multiple: true
+          path: test-results
+      - name: Build Excel + CSV report
+        run: python scripts/build_report.py test-results
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: MuleGraph-test-results
+          path: |
+            test-results/MuleGraph_test_results.xlsx
+            test-results/csv/
