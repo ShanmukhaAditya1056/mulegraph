@@ -1,0 +1,87 @@
+import { Router, Request, Response } from 'express';
+import { query } from '../db/postgres';
+import { CLIENT_ACTIONS, recordActivity } from '../middleware/activity';
+
+// Everything about the signed-in investigator. Mounted after requireInvestigator,
+// and every query is limited to req.investigator, so nobody can read another person's data.
+const router = Router();
+
+// GET /api/me
+router.get('/', (req: Request, res: Response) => {
+  res.json(req.investigator);
+});
+
+// GET /api/me/summary - cases by status, recently viewed accounts, shared reports, recent sign-ins
+router.get('/summary', async (req: Request, res: Response) => {
+  const userId = req.investigator!.id;
+  try {
+    const [cases, accounts, shared, signIns] = await Promise.all([
+      query(`SELECT status, COUNT(*)::int AS n FROM incidents WHERE created_by = $1 GROUP BY status ORDER BY n DESC`, [userId]),
+      query(
+        `SELECT v.target AS account_id, v.last_viewed, r.score, r.tier
+         FROM (SELECT target, MAX(created_at) AS last_viewed FROM audit_logs
+               WHERE user_id = $1 AND action = 'view_account' GROUP BY target
+               ORDER BY last_viewed DESC LIMIT 8) v
+         LEFT JOIN account_risk r ON r.account_id = v.target
+         ORDER BY v.last_viewed DESC`,
+        [userId]
+      ),
+      query(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE user_id = $1 AND action = 'share_report'`, [userId]),
+      query(
+        `SELECT created_at, client, ip, metadata->>'device' AS device FROM audit_logs
+         WHERE user_id = $1 AND action = 'sign_in' ORDER BY created_at DESC LIMIT 5`,
+        [userId]
+      ),
+    ]);
+    res.json({
+      casesByStatus: cases.rows,
+      recentAccounts: accounts.rows.map((r: any) => ({
+        accountId: r.account_id, lastViewed: r.last_viewed, score: r.score, tier: r.tier,
+      })),
+      reportsShared: shared.rows[0].n,
+      signIns: signIns.rows.map((r: any) => ({ at: r.created_at, client: r.client, ip: r.ip, device: r.device })),
+    });
+  } catch (error) {
+    console.error('Me summary error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/me/activity?limit=30&offset=0 - newest first
+router.get('/activity', async (req: Request, res: Response) => {
+  const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 30, 1), 100);
+  const offset = Math.max(parseInt(String(req.query.offset)) || 0, 0);
+  try {
+    const [rows, total] = await Promise.all([
+      query(
+        `SELECT action, target, client, created_at FROM audit_logs WHERE user_id = $1
+         ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+        [req.investigator!.id, limit, offset]
+      ),
+      query(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE user_id = $1`, [req.investigator!.id]),
+    ]);
+    res.json({
+      entries: rows.rows.map((r: any) => ({ action: r.action, target: r.target, client: r.client, at: r.created_at })),
+      total: total.rows[0].n,
+    });
+  } catch (error) {
+    console.error('Me activity error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// POST /api/me/activity {action: 'sign_in' | 'share_report', target?, device?}
+// Events only the client can see. Other actions are recorded by the server itself.
+router.post('/activity', async (req: Request, res: Response) => {
+  const { action, target, device } = req.body ?? {};
+  if (!CLIENT_ACTIONS.includes(action)) return res.status(400).json({ error: 'Unknown action.' });
+  await recordActivity(
+    req,
+    action,
+    typeof target === 'string' ? target : null,
+    typeof device === 'string' ? { device: device.slice(0, 100) } : null
+  );
+  res.status(201).json({ ok: true });
+});
+
+export default router;

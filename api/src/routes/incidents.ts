@@ -1,18 +1,26 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
+import { requireInvestigator } from '../middleware/user';
+import { logActivity, recordActivity } from '../middleware/activity';
+import { io } from '../index';
 
 const router = Router();
 
 // POST /api/incidents
-router.post('/', async (req: Request, res: Response) => {
+// user_id is the suspect/entity the case is about; created_by is the signed-in investigator.
+router.post('/', requireInvestigator, async (req: Request, res: Response) => {
   const { user_id, incident_type, description, reported_amount } = req.body;
   try {
     const result = await query(
-      `INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount) 
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [`CAS-${Math.floor(1000 + Math.random() * 9000)}`, user_id, incident_type, description, reported_amount]
+      `INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [`CAS-${Math.floor(1000 + Math.random() * 9000)}`, user_id, incident_type, description, reported_amount, req.investigator!.id]
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ ...result.rows[0], created_by_name: req.investigator!.name });
+    recordActivity(req, 'open_case', result.rows[0].case_id, { suspect: user_id });
+    // Tell every open web and mobile client to refresh its case lists. Only the case
+    // number is sent; clients reload through the API, which applies the usual sign-in checks.
+    io.emit('case_created', { case_id: result.rows[0].case_id });
   } catch (error) {
     res.status(500).json({ error: 'Failed to create incident' });
   }
@@ -26,22 +34,34 @@ router.get('/', async (req: Request, res: Response) => {
     const search = req.query.search as string || '';
     const status = req.query.status as string || '';
     const risk = req.query.risk as string || '';
+    const mine = req.query.mine === 'true';
     const offset = (page - 1) * limit;
+
+    if (mine && !req.investigator) {
+      return res.status(401).json({ error: 'Sign in to see your cases.' });
+    }
 
     const baseCTE = `
       WITH RankedIncidents AS (
-        SELECT *, 
-          CASE WHEN reported_amount > 100000 THEN 'Critical'
-               WHEN reported_amount > 50000 THEN 'High'
-               WHEN reported_amount > 10000 THEN 'Medium'
+        SELECT i.*, u.name AS created_by_name,
+          CASE WHEN i.reported_amount > 100000 THEN 'Critical'
+               WHEN i.reported_amount > 50000 THEN 'High'
+               WHEN i.reported_amount > 10000 THEN 'Medium'
                ELSE 'Low' END as risk_level
-        FROM incidents
+        FROM incidents i
+        LEFT JOIN users u ON u.id = i.created_by
       )
     `;
 
     let queryStr = `${baseCTE} SELECT * FROM RankedIncidents WHERE 1=1`;
     let countQueryStr = `${baseCTE} SELECT COUNT(*) FROM RankedIncidents WHERE 1=1`;
     const params: any[] = [];
+
+    if (mine) {
+      params.push(req.investigator!.id);
+      queryStr += ` AND created_by = $${params.length}`;
+      countQueryStr += ` AND created_by = $${params.length}`;
+    }
 
     if (search) {
       params.push(`%${search}%`);
@@ -82,9 +102,13 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // GET /api/incidents/:id
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', logActivity('view_case', (req) => String(req.params.id)), async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM incidents WHERE case_id = $1', [req.params.id]);
+    const result = await query(
+      `SELECT i.*, u.name AS created_by_name FROM incidents i
+       LEFT JOIN users u ON u.id = i.created_by WHERE i.case_id = $1`,
+      [req.params.id]
+    );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json(result.rows[0]);
   } catch (error) {
