@@ -2,14 +2,32 @@ import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
 import { requireInvestigator } from '../middleware/user';
 import { logActivity, recordActivity } from '../middleware/activity';
-import { io } from '../index';
+import { z } from 'zod';
+import { emit } from '../realtime';
+import { paging } from '../lib/paging';
 
 const router = Router();
+
+// What a new case must contain. The web form sends the amount as text (possibly empty).
+const optionalAmount = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+  z.number().finite().nonnegative().max(1e12).optional()
+);
+const NewCase = z.object({
+  user_id: z.string().trim().min(1).max(100),
+  incident_type: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(5000).optional(),
+  reported_amount: optionalAmount,
+});
 
 // POST /api/incidents
 // user_id is the suspect/entity the case is about; created_by is the signed-in investigator.
 router.post('/', requireInvestigator, async (req: Request, res: Response) => {
-  const { user_id, incident_type, description, reported_amount } = req.body;
+  const parsed = NewCase.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Enter the suspect account and the case type.', fields: parsed.error.issues.map((i) => i.path.join('.')) });
+  }
+  const { user_id, incident_type, description, reported_amount } = parsed.data;
   try {
     const result = await query(
       `INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, created_by)
@@ -20,7 +38,7 @@ router.post('/', requireInvestigator, async (req: Request, res: Response) => {
     recordActivity(req, 'open_case', result.rows[0].case_id, { suspect: user_id });
     // Tell every open web and mobile client to refresh its case lists. Only the case
     // number is sent; clients reload through the API, which applies the usual sign-in checks.
-    io.emit('case_created', { case_id: result.rows[0].case_id });
+    emit('case_created', { case_id: result.rows[0].case_id });
   } catch (error) {
     res.status(500).json({ error: 'Failed to create incident' });
   }
@@ -29,13 +47,11 @@ router.post('/', requireInvestigator, async (req: Request, res: Response) => {
 // GET /api/incidents
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const { page, limit, offset } = paging(req);
     const search = req.query.search as string || '';
     const status = req.query.status as string || '';
     const risk = req.query.risk as string || '';
     const mine = req.query.mine === 'true';
-    const offset = (page - 1) * limit;
 
     if (mine && !req.investigator) {
       return res.status(401).json({ error: 'Sign in to see your cases.' });

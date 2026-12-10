@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE TABLE IF NOT EXISTS incidents (
     id SERIAL PRIMARY KEY,
     case_id VARCHAR(50) UNIQUE NOT NULL,
-    user_id INTEGER REFERENCES users(id),
+    user_id VARCHAR(255), -- the suspect account the case is about (not an investigator)
     incident_type VARCHAR(100) NOT NULL,
     description TEXT,
     reported_amount DECIMAL(15, 2),

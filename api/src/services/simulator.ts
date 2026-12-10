@@ -1,6 +1,6 @@
 import { query } from '../db/postgres';
 import driver from '../db/neo4j';
-import { io } from '../index';
+import { emit } from '../realtime';
 
 let simulationInterval: NodeJS.Timeout | null = null;
 
@@ -67,7 +67,7 @@ const generateRandomTransaction = async () => {
     }
     
     // 4. Emit via WebSockets
-    io.emit('new_transaction', {
+    emit('new_transaction', {
       ...transaction,
       risk_level
     });

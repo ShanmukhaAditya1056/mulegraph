@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
 import driver from '../db/neo4j';
 import { logActivity } from '../middleware/activity';
+import { paging } from '../lib/paging';
 
 const router = Router();
 
@@ -9,10 +10,8 @@ const router = Router();
 // Fetches paginated, searchable transactions
 router.get('/', logActivity('search_payments', (req) => String(req.query.search ?? '').trim()), async (req: Request, res: Response) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const { page, limit, offset } = paging(req);
     const search = req.query.search as string || '';
-    const offset = (page - 1) * limit;
 
     let queryStr = `
       SELECT t.*, 

@@ -7,6 +7,19 @@
 -- Tiers: High >= 70, Medium 40-69, Low < 40.
 -- Reasons start with "ML model: N% likely a mule" when the model gives 50% or more.
 
+-- The ML service (ml/main.py) writes here. Created here too so a fresh database
+-- can build the view before the ML service has ever run.
+CREATE TABLE IF NOT EXISTS model_results (
+    id SERIAL PRIMARY KEY,
+    account_id VARCHAR(100) NOT NULL,
+    behavior_score NUMERIC,
+    network_score NUMERIC,
+    fusion_score NUMERIC,
+    is_anomaly BOOLEAN,
+    evaluated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_model_results_account ON model_results(account_id);
+
 DROP MATERIALIZED VIEW IF EXISTS account_risk;
 
 CREATE MATERIALIZED VIEW account_risk AS
