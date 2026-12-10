@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { Clock, ArrowRight, Activity, Zap, TrendingUp, AlertTriangle, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { API_ORIGIN } from '../lib/api';
 
 const mockEvents = [
   { time: '09:01:12', sender: 'USER_102', receiver: 'MULE_04', amount: '2,500', isAnomaly: false },
@@ -37,7 +38,7 @@ const TemporalTimeline: React.FC = () => {
     if (!accountId) return;
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:5000/api/accounts/${accountId}/timeline`, { withCredentials: true });
+      const res = await axios.get(`${API_ORIGIN}/api/accounts/${accountId}/timeline`, { withCredentials: true });
       const data = res.data.timeline;
       setTimeline(data);
 

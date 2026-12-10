@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Card, CardContent, Typography, Button, Divider, useTheme, Snackbar, Alert } from '@mui/material';
 import { Database, UploadCloud, Play, StopCircle } from 'lucide-react';
 import axios from 'axios';
+import { API_ORIGIN } from '../lib/api';
 
 const DatasetManagement: React.FC = () => {
   const theme = useTheme();
@@ -11,11 +12,11 @@ const DatasetManagement: React.FC = () => {
   const toggleSimulation = async (start: boolean) => {
     try {
       if (start) {
-        await axios.post('http://localhost:5000/api/simulate/start', {}, { withCredentials: true });
+        await axios.post(`${API_ORIGIN}/api/simulate/start`, {}, { withCredentials: true });
         setSimulating(true);
         setToast('Live fraud simulation started. Check the Dashboard!');
       } else {
-        await axios.post('http://localhost:5000/api/simulate/stop', {}, { withCredentials: true });
+        await axios.post(`${API_ORIGIN}/api/simulate/stop`, {}, { withCredentials: true });
         setSimulating(false);
         setToast('Live fraud simulation stopped.');
       }

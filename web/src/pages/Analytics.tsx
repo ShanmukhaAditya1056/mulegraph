@@ -5,6 +5,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
   AreaChart, Area
 } from 'recharts';
+import { connectSocket } from '../lib/api';
 
 const modelPerformance = [
   { name: 'Logistic Regression', Precision: 0.65, Recall: 0.58, F1: 0.61 },
@@ -34,19 +35,17 @@ const Analytics: React.FC = () => {
   ];
 
   useEffect(() => {
-    import('socket.io-client').then(({ io }) => {
-      const socket = io('http://localhost:5000');
-      socket.on('new_transaction', () => {
-        setLatencyData(prev => {
-          const now = new Date();
-          const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          const newLatency = Math.floor(Math.random() * 20) + 35; // 35-55ms
-          const next = [...prev.slice(1), { time: timeStr, latency: newLatency }];
-          return next;
-        });
+    const socket = connectSocket();
+    socket.on('new_transaction', () => {
+      setLatencyData(prev => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const newLatency = Math.floor(Math.random() * 20) + 35; // 35-55ms
+        const next = [...prev.slice(1), { time: timeStr, latency: newLatency }];
+        return next;
       });
-      return () => socket.disconnect();
     });
+    return () => { socket.disconnect(); };
   }, []);
 
   return (

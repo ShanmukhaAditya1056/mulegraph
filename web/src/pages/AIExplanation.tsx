@@ -12,14 +12,8 @@ import {
 import { BrainCircuit, Lightbulb, Network, TrendingUp, AlertCircle, ShieldAlert, Cpu } from 'lucide-react';
 import CytoscapeComponent from 'react-cytoscapejs';
 import { useSearchParams } from 'react-router-dom';
-
-const shapFeatures = [
-  { name: 'High Fan-in Ratio', score: 0.85, type: 'danger', desc: 'Number of unique depositors compared to withdrawal destinations.' },
-  { name: 'Rapid Transaction Burst', score: 0.72, type: 'danger', desc: 'High volume of transactions occurring in a very short time window.' },
-  { name: 'Short Holding Time', score: 0.68, type: 'danger', desc: 'Average time funds sit in the account before being forwarded.' },
-  { name: 'Multi-hop Onward Transfer', score: 0.61, type: 'danger', desc: 'Funds trace directly to known cash-out accounts within 2 hops.' },
-  { name: 'Account Age', score: 0.15, type: 'warning', desc: 'The account was created very recently.' },
-];
+import axios from 'axios';
+import { API_ORIGIN } from '../lib/api';
 
 const cyStylesheet = [
   { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#94A3B8', 'color': '#0F172A', 'font-size': '10px', 'text-valign': 'bottom', 'text-margin-y': 4 } },
@@ -34,6 +28,32 @@ const AIExplanation: React.FC = () => {
   const theme = useTheme();
   const [searchParams] = useSearchParams();
   const accountId = searchParams.get('account') || 'mule01@upi';
+
+  const [loading, setLoading] = useState(true);
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [shapFeatures, setShapFeatures] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchExplanation = async () => {
+      try {
+        const res = await axios.get(`${API_ORIGIN}/api/analysis/${accountId}`, { withCredentials: true });
+        setAnalysis(res.data);
+        if (res.data.explanations) {
+           setShapFeatures(res.data.explanations.map((exp: any) => ({
+              name: exp.feature,
+              score: exp.importance,
+              type: exp.importance > 0.3 ? 'danger' : 'warning',
+              desc: exp.feature
+           })));
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchExplanation();
+  }, [accountId]);
 
   // Dummy subgraph for explanation
   const subGraphElements = [
@@ -61,11 +81,17 @@ const AIExplanation: React.FC = () => {
             Transparent model reasoning for Account: <Typography component="span" sx={{ fontWeight: 700, color: '#0B1726' }}>{accountId}</Typography>
           </Typography>
         </Box>
-        <Chip 
-          icon={<ShieldAlert size={16} />} 
-          label="High Risk (94%)" 
-          sx={{ bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 700, px: 1 }} 
-        />
+        {analysis && (
+          <Chip 
+            icon={<ShieldAlert size={16} />} 
+            label={`${analysis.risk_level || 'Unknown'} Risk (${Math.round((analysis.overall_score || 0)*100)}%)`} 
+            sx={{ 
+              bgcolor: analysis.risk_level === 'Critical' || analysis.risk_level === 'High' ? 'rgba(224, 82, 82, 0.1)' : 'rgba(217, 150, 33, 0.1)', 
+              color: analysis.risk_level === 'Critical' || analysis.risk_level === 'High' ? '#E05252' : '#D99621', 
+              fontWeight: 700, px: 1 
+            }} 
+          />
+        )}
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 3 }}>

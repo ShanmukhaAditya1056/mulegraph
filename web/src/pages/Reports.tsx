@@ -19,6 +19,7 @@ import {
 import { FileDown, FileText } from 'lucide-react';
 import axios from 'axios';
 import CytoscapeComponent from 'react-cytoscapejs';
+import { API_ORIGIN } from '../lib/api';
 
 const COLORS = {
   target: '#F04438',
@@ -100,10 +101,10 @@ const Reports: React.FC = () => {
   const generateReport = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:5000/api/accounts/${targetId}`, { withCredentials: true });
+      const res = await axios.get(`${API_ORIGIN}/api/accounts/${targetId}`, { withCredentials: true });
       setReportData(res.data);
       
-      const graphRes = await axios.get(`http://localhost:5000/api/accounts/${targetId}/network`, { withCredentials: true });
+      const graphRes = await axios.get(`${API_ORIGIN}/api/accounts/${targetId}/network`, { withCredentials: true });
       setGraphData(graphRes.data.edges);
     } catch (err) {
       console.error('Failed to generate report', err);

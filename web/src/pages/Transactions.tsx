@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import { Search, Filter, Download, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 import axios from 'axios';
+import { API_ORIGIN } from '../lib/api';
 
 const Transactions: React.FC = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -28,7 +29,7 @@ const Transactions: React.FC = () => {
     setLoading(true);
     try {
       // API expects 1-indexed page
-      const res = await axios.get(`http://localhost:5000/api/transactions`, {
+      const res = await axios.get(`${API_ORIGIN}/api/transactions`, {
         params: {
           page: page + 1,
           limit: rowsPerPage,

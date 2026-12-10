@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Box, Card, Typography, Chip, Button, useTheme, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, InputAdornment, TextField, TablePagination, Menu, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions
+  Box, Card, Typography, Chip, Button, useTheme, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, InputAdornment, TextField, TablePagination, Menu, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions, ToggleButton, ToggleButtonGroup, Alert
 } from '@mui/material';
 import { Briefcase, Search, Filter, Eye, AlertCircle, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_ORIGIN, connectSocket } from '../lib/api';
 
 const getStatusColor = (status: string) => {
   if (!status) return { bg: '#F1F5F9', color: '#64748B' };
@@ -40,6 +41,7 @@ const Cases: React.FC = () => {
   const [searchInput, setSearchInput] = useState('');
 
   // Filters State
+  const [scope, setScope] = useState<'all' | 'mine'>('all');
   const [statusFilter, setStatusFilter] = useState('All');
   const [riskFilter, setRiskFilter] = useState('All');
   
@@ -50,6 +52,15 @@ const Cases: React.FC = () => {
   // Dialog state
   const [createOpen, setCreateOpen] = useState(false);
   const [newCase, setNewCase] = useState({ user_id: '', incident_type: '', description: '', reported_amount: '' });
+  const [createError, setCreateError] = useState<string | null>(null);
+  // Bumped when any device creates a case, so the list reloads live.
+  const [liveTick, setLiveTick] = useState(0);
+
+  useEffect(() => {
+    const socket = connectSocket();
+    socket.on('case_created', () => setLiveTick((t) => t + 1));
+    return () => { socket.disconnect(); };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -62,13 +73,14 @@ const Cases: React.FC = () => {
   const fetchCases = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:5000/api/incidents`, {
+      const res = await axios.get(`${API_ORIGIN}/api/incidents`, {
         params: {
           page: page + 1,
           limit: rowsPerPage,
           search: searchQuery,
           status: statusFilter,
-          risk: riskFilter
+          risk: riskFilter,
+          mine: scope === 'mine' ? 'true' : undefined
         },
         withCredentials: true
       });
@@ -83,16 +95,22 @@ const Cases: React.FC = () => {
 
   useEffect(() => {
     fetchCases();
-  }, [page, rowsPerPage, searchQuery, statusFilter, riskFilter]);
+  }, [page, rowsPerPage, searchQuery, statusFilter, riskFilter, scope, liveTick]);
 
   const handleCreateCase = async () => {
+    setCreateError(null);
     try {
-      await axios.post('http://localhost:5000/api/incidents', newCase, { withCredentials: true });
+      await axios.post(`${API_ORIGIN}/api/incidents`, newCase, { withCredentials: true });
       setCreateOpen(false);
       setNewCase({ user_id: '', incident_type: '', description: '', reported_amount: '' });
       fetchCases();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to create case', err);
+      setCreateError(
+        err?.response?.status === 401
+          ? 'Your sign-in has expired. Sign in again, then create the case.'
+          : "Couldn't create the case. Check the details and try again."
+      );
     }
   };
 
@@ -113,7 +131,17 @@ const Cases: React.FC = () => {
       </Box>
 
       <Card sx={{ mb: 4 }}>
-        <Box sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center', borderBottom: '1px solid #E2E8F0', bgcolor: '#F8FAFC' }}>
+        <Box sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', bgcolor: '#F8FAFC' }}>
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={scope}
+            onChange={(_, v) => { if (v) { setScope(v); setPage(0); } }}
+            sx={{ bgcolor: '#FFFFFF' }}
+          >
+            <ToggleButton value="all" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>All cases</ToggleButton>
+            <ToggleButton value="mine" sx={{ px: 2, textTransform: 'none', fontWeight: 600 }}>My cases</ToggleButton>
+          </ToggleButtonGroup>
           <TextField
             size="small"
             placeholder="Search Case ID or Reporter..."
@@ -172,6 +200,7 @@ const Cases: React.FC = () => {
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Incident Type</TableCell>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Reported Amount</TableCell>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Date Filed</TableCell>
+                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Opened By</TableCell>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 600, color: '#475569' }}>AI Risk</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 600, color: '#475569' }}>Actions</TableCell>
@@ -180,11 +209,13 @@ const Cases: React.FC = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading cases...</TableCell>
+                  <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading cases...</TableCell>
                 </TableRow>
               ) : cases.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>No cases found.</TableCell>
+                  <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    {scope === 'mine' ? "You haven't opened any cases yet." : 'No cases found.'}
+                  </TableCell>
                 </TableRow>
               ) : (
                 cases.map((row) => (
@@ -194,6 +225,7 @@ const Cases: React.FC = () => {
                     <TableCell>{row.incident_type}</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>₹{parseFloat(row.reported_amount).toLocaleString()}</TableCell>
                     <TableCell sx={{ color: '#64748B' }}>{new Date(row.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell sx={{ color: row.created_by_name ? 'inherit' : '#94A3B8' }}>{row.created_by_name ?? 'Unassigned'}</TableCell>
                     <TableCell>
                       <Chip 
                         label={row.status} 
@@ -251,6 +283,7 @@ const Cases: React.FC = () => {
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Create Manual Case</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+          {createError && <Alert severity="error">{createError}</Alert>}
           <TextField label="User / Entity ID" fullWidth value={newCase.user_id} onChange={(e) => setNewCase({...newCase, user_id: e.target.value})} />
           <TextField label="Incident Type" fullWidth value={newCase.incident_type} onChange={(e) => setNewCase({...newCase, incident_type: e.target.value})} />
           <TextField label="Description" fullWidth multiline rows={3} value={newCase.description} onChange={(e) => setNewCase({...newCase, description: e.target.value})} />

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, ResponsiveContainer, XAxis, Tooltip } from 'recharts';
 import { useNavigate } from 'react-router-dom';
+import { API_ORIGIN } from '../lib/api';
 
 const COLORS = {
   target: '#F04438',
@@ -36,7 +37,7 @@ const NetworkGraph: React.FC = () => {
     if (!queryId) return;
     setLoading(true);
     try {
-      const netRes = await axios.get(`http://localhost:5000/api/accounts/${queryId}/network`, { withCredentials: true });
+      const netRes = await axios.get(`${API_ORIGIN}/api/accounts/${queryId}/network`, { withCredentials: true });
       const elements: any[] = [];
       const nodes = new Set();
       if (netRes.data.edges) {
@@ -260,7 +261,7 @@ const NetworkGraph: React.FC = () => {
                     cy.on('tap', 'node', async (evt) => {
                       const nodeData = evt.target.data();
                       try {
-                        const accRes = await axios.get(`http://localhost:5000/api/accounts/${nodeData.id}`, { withCredentials: true });
+                        const accRes = await axios.get(`${API_ORIGIN}/api/accounts/${nodeData.id}`, { withCredentials: true });
                         setSelectedNode(accRes.data);
                       } catch (err) {
                         console.error(err);

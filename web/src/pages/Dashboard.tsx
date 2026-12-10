@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { io } from 'socket.io-client';
 import { useNavigate } from 'react-router-dom';
 import { 
   Box, 
@@ -45,6 +44,7 @@ import {
   Pie,
   Cell
 } from 'recharts';
+import { API_ORIGIN, connectSocket } from '../lib/api';
 
 const kpis = [
   { title: 'Total Transactions', value: '48,291', trend: '+12.3%', up: true, icon: <Activity /> },
@@ -96,7 +96,41 @@ const Dashboard: React.FC = () => {
   const [simulating, setSimulating] = useState(false);
 
   useEffect(() => {
-    const socket = io('http://localhost:5000');
+    const fetchDashboardData = async () => {
+      try {
+        const [statsRes, txRes] = await Promise.all([
+          axios.get(`${API_ORIGIN}/api/dashboard/stats`, { withCredentials: true }),
+          axios.get(`${API_ORIGIN}/api/dashboard/recent-transactions`, { withCredentials: true })
+        ]);
+        
+        const data = statsRes.data.kpis;
+        setLiveKpis([
+          { title: 'Total Transactions', value: data.totalTransactions.toLocaleString(), trend: '+12.3%', up: true, icon: <Activity /> },
+          { title: 'Accounts Analyzed', value: data.totalAccounts.toLocaleString(), trend: '+8.1%', up: true, icon: <Users /> },
+          { title: 'Potential Risk Accounts', value: data.riskAccounts.toLocaleString(), trend: '-15%', up: false, icon: <AlertTriangle color="#E05252" /> },
+          { title: 'Suspicious Networks', value: data.suspiciousNetworks.toLocaleString(), trend: '-6%', up: false, icon: <Network color="#D99621" /> },
+        ]);
+        
+        const mappedTxs = txRes.data.map((tx: any) => ({
+          id: tx.transaction_id,
+          time: new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          sender: tx.upi_id || tx.sender_id,
+          receiver: tx.receiver_id,
+          amount: `₹${parseFloat(tx.amount).toLocaleString()}`,
+          risk: 'Pending'
+        }));
+        
+        setLiveTransactions(mappedTxs);
+      } catch (err) {
+        console.error('Failed to fetch dashboard data', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchDashboardData();
+
+    const socket = connectSocket();
     socket.on('new_transaction', (tx: any) => {
       const formattedTxn = {
         id: tx.transaction_id,
@@ -104,7 +138,7 @@ const Dashboard: React.FC = () => {
         sender: tx.upi_id || tx.sender_id,
         receiver: tx.receiver_id,
         amount: `₹${parseFloat(tx.amount).toLocaleString()}`,
-        risk: tx.risk_level
+        risk: tx.risk_level || 'Pending'
       };
       
       setLiveTransactions(prev => [formattedTxn, ...prev].slice(0, 10)); // Keep last 10
@@ -166,9 +200,9 @@ const Dashboard: React.FC = () => {
   const toggleSimulation = async () => {
     try {
       if (simulating) {
-        await axios.post('http://localhost:5000/api/simulate/stop', {}, { withCredentials: true });
+        await axios.post(`${API_ORIGIN}/api/simulate/stop`, {}, { withCredentials: true });
       } else {
-        await axios.post('http://localhost:5000/api/simulate/start', {}, { withCredentials: true });
+        await axios.post(`${API_ORIGIN}/api/simulate/start`, {}, { withCredentials: true });
       }
       setSimulating(!simulating);
     } catch (err) {
@@ -180,8 +214,8 @@ const Dashboard: React.FC = () => {
     const fetchDashboardData = async () => {
       try {
         const [statsRes, txnsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/dashboard/stats', { withCredentials: true }),
-          axios.get('http://localhost:5000/api/dashboard/recent-transactions', { withCredentials: true })
+          axios.get(`${API_ORIGIN}/api/dashboard/stats`, { withCredentials: true }),
+          axios.get(`${API_ORIGIN}/api/dashboard/recent-transactions`, { withCredentials: true })
         ]);
 
         const data = statsRes.data.kpis;

@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 import { Search, User, ShieldAlert, Network } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { API_ORIGIN } from '../lib/api';
 
 const COLORS = {
   target: '#F04438',
@@ -83,9 +84,9 @@ const AccountInvestigation: React.FC = () => {
       if (!searchQuery) return;
       try {
         const [accRes, txRes, netRes] = await Promise.all([
-          axios.get(`http://localhost:5000/api/accounts/${searchQuery}`, { withCredentials: true }),
-          axios.get(`http://localhost:5000/api/accounts/${searchQuery}/timeline`, { withCredentials: true }),
-          axios.get(`http://localhost:5000/api/accounts/${searchQuery}/network`, { withCredentials: true })
+          axios.get(`${API_ORIGIN}/api/accounts/${searchQuery}`, { withCredentials: true }),
+          axios.get(`${API_ORIGIN}/api/accounts/${searchQuery}/timeline`, { withCredentials: true }),
+          axios.get(`${API_ORIGIN}/api/accounts/${searchQuery}/network`, { withCredentials: true })
         ]);
 
         setAccount(accRes.data);
