@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Box, 
@@ -11,8 +11,6 @@ import {
   Typography,
   AppBar,
   Toolbar,
-  TextField,
-  InputAdornment,
   Avatar,
   IconButton,
   Divider,
@@ -113,10 +111,10 @@ const Layout: React.FC = () => {
                 </ListItemIcon>
                 <ListItemText 
                   primary={item.text} 
-                  primaryTypographyProps={{ 
+                  slotProps={{ primary: { sx: { 
                     fontWeight: location.pathname === item.path ? 600 : 500,
                     fontSize: '0.9rem'
-                  }} 
+                  } } }} 
                 />
               </ListItemButton>
             </ListItem>
@@ -134,7 +132,7 @@ const Layout: React.FC = () => {
                 <ListItemIcon sx={{ minWidth: 40, color: theme.palette.text.secondary }}>
                   {item.icon}
                 </ListItemIcon>
-                <ListItemText primary={item.text} primaryTypographyProps={{ fontWeight: 500, fontSize: '0.9rem' }} />
+                <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontWeight: 500, fontSize: '0.9rem' } } }} />
               </ListItemButton>
             </ListItem>
           ))}
@@ -147,7 +145,7 @@ const Layout: React.FC = () => {
               <ListItemIcon sx={{ minWidth: 40, color: theme.palette.error.main }}>
                 <LogOut size={20} />
               </ListItemIcon>
-              <ListItemText primary="Log Out" primaryTypographyProps={{ fontWeight: 500, fontSize: '0.9rem', color: theme.palette.error.main }} />
+              <ListItemText primary="Log Out" slotProps={{ primary: { sx: { fontWeight: 500, fontSize: '0.9rem', color: theme.palette.error.main } } }} />
             </ListItemButton>
           </ListItem>
         </Box>

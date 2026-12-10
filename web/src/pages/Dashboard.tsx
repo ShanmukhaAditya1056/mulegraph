@@ -29,8 +29,7 @@ import {
   Network, 
   Activity,
   ShieldAlert,
-  Smartphone,
-  Eye
+  Smartphone
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -76,12 +75,6 @@ const recentTransactions = [
   { id: '4', time: '08:30 AM', sender: 'onlinejob@upi', receiver: 'mule02@upi', amount: '₹7,000', risk: 'High' },
 ];
 
-const alerts = [
-  { title: 'High risk transaction detected', desc: '₹12,000 • mule03@upi', time: '2m ago', type: 'high' },
-  { title: 'New mule network pattern', desc: '5 accounts in same cluster', time: '15m ago', type: 'network' },
-  { title: 'Unusual transaction velocity', desc: '32 trx in 1 hour', time: '25m ago', type: 'velocity' },
-  { title: 'Device fingerprinting detected', desc: 'New device login', time: '1h ago', type: 'device' },
-];
 
 const Dashboard: React.FC = () => {
   const theme = useTheme();
@@ -92,7 +85,7 @@ const Dashboard: React.FC = () => {
   const [liveTrendData, setLiveTrendData] = useState(trendData);
   const [liveRiskData, setLiveRiskData] = useState(riskData);
   const [liveAlerts, setLiveAlerts] = useState<{title: string, desc: string, time: string, type: string}[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(false);
 
   useEffect(() => {
@@ -226,7 +219,7 @@ const Dashboard: React.FC = () => {
           { title: 'Suspicious Networks', value: data.suspiciousNetworks.toLocaleString(), trend: '+6%', up: false, icon: <Network color="#D99621" /> },
         ]);
 
-        const formattedTxns = txnsRes.data.map((tx: any, idx: number) => ({
+        const formattedTxns = txnsRes.data.map((tx: any) => ({
           id: tx.transaction_id,
           time: new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           sender: tx.upi_id || tx.sender_id,
@@ -262,7 +255,7 @@ const Dashboard: React.FC = () => {
       {/* KPIs */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {liveKpis.map((kpi, idx) => (
-          <Grid item xs={12} sm={6} md={3} key={idx}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
             <Card>
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
@@ -288,7 +281,7 @@ const Dashboard: React.FC = () => {
 
       <Grid container spacing={3}>
         {/* Transaction Trend */}
-        <Grid item xs={12} md={8}>
+        <Grid size={{ xs: 12, md: 8 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Transaction Trend</Typography>
@@ -309,7 +302,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Risk Distribution */}
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Risk Distribution</Typography>
@@ -354,7 +347,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Recent Transactions */}
-        <Grid item xs={12} md={7}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -401,7 +394,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Recent Alerts */}
-        <Grid item xs={12} md={5}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>

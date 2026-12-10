@@ -1,3 +1,4 @@
+import type { StylesheetJson } from 'cytoscape';
 import React, { useState, useEffect } from 'react';
 import { 
   Box, 
@@ -5,7 +6,6 @@ import {
   CardContent, 
   Typography, 
   Chip,
-  Divider,
   LinearProgress,
   useTheme
 } from '@mui/material';
@@ -15,7 +15,7 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_ORIGIN } from '../lib/api';
 
-const cyStylesheet = [
+const cyStylesheet: StylesheetJson = [
   { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#94A3B8', 'color': '#0F172A', 'font-size': '10px', 'text-valign': 'bottom', 'text-margin-y': 4 } },
   { selector: 'node[group="target"]', style: { 'background-color': '#F04438', 'width': 30, 'height': 30, 'border-width': 2, 'border-color': '#FCA5A5' } },
   { selector: 'node[group="suspicious"]', style: { 'background-color': '#F59E0B' } },
@@ -29,7 +29,7 @@ const AIExplanation: React.FC = () => {
   const [searchParams] = useSearchParams();
   const accountId = searchParams.get('account') || 'mule01@upi';
 
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [analysis, setAnalysis] = useState<any>(null);
   const [shapFeatures, setShapFeatures] = useState<any[]>([]);
 
@@ -148,7 +148,7 @@ const AIExplanation: React.FC = () => {
               ))}
 
               <Box sx={{ mt: 5, p: 2.5, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #E2E8F0', display: 'flex', gap: 2 }}>
-                <Lightbulb size={24} color={theme.palette.warning.main} sx={{ flexShrink: 0 }} />
+                <Lightbulb size={24} color={theme.palette.warning.main} style={{ flexShrink: 0 }} />
                 <Typography variant="body2" sx={{ color: '#475569' }}>
                   <strong>Analyst Note:</strong> The model places 85% of its anomaly weighting on the ratio of incoming counterparties vs the speed of outbound transfers (Fan-in vs Holding Time).
                 </Typography>
@@ -202,7 +202,7 @@ const AIExplanation: React.FC = () => {
                     style={{ width: '100%', height: '100%' }}
                     layout={{ name: 'breadthfirst', directed: true, padding: 30 }}
                     cy={(cy) => {
-                      cy.on('tap', 'node', (evt) => { /* disable interact for static view */ });
+                      cy.on('tap', 'node', () => { /* disable interact for static view */ });
                       cy.userPanningEnabled(false);
                       cy.userZoomingEnabled(false);
                       cy.boxSelectionEnabled(false);

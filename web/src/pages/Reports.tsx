@@ -1,3 +1,4 @@
+import type { StylesheetJson } from 'cytoscape';
 import React from 'react';
 import { 
   Box, 
@@ -31,7 +32,7 @@ const COLORS = {
 
 const userSvg = `data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E`;
 
-const cyStylesheet = [
+const cyStylesheet: StylesheetJson = [
   {
     selector: 'node',
     style: {
@@ -45,7 +46,7 @@ const cyStylesheet = [
       'text-halign': 'center',
       'text-margin-y': 6,
       'font-size': '11px',
-      'font-weight': '600',
+      'font-weight': 600,
       'font-family': 'Inter, sans-serif',
       'width': 40,
       'height': 40,
@@ -78,7 +79,7 @@ const cyStylesheet = [
       'curve-style': 'bezier',
       'label': 'data(amount)',
       'font-size': '10px',
-      'font-weight': '500',
+      'font-weight': 500,
       'color': '#475569',
       'text-background-opacity': 1,
       'text-background-color': '#F8FAFC',
@@ -152,7 +153,7 @@ const Reports: React.FC = () => {
       </Box>
 
       <Grid container spacing={4}>
-        <Grid item xs={12} md={4} className="no-print">
+        <Grid size={{ xs: 12, md: 4 }} className="no-print">
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
@@ -197,7 +198,7 @@ const Reports: React.FC = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={8}>
+        <Grid size={{ xs: 12, md: 8 }}>
           <Box sx={{ 
             bgcolor: '#FFFFFF', 
             boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
@@ -215,30 +216,30 @@ const Reports: React.FC = () => {
             {reportData ? (
               <Box>
                 <Grid container spacing={4}>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Executive Summary</Typography>
                     <Grid container spacing={1} sx={{ mb: 3 }}>
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Target ID</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.account_id}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Target ID</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.account_id}</Typography></Grid>
                       
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Risk Score</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 700, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? '92/100' : '15/100'}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Risk Score</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 700, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? '92/100' : '15/100'}</Typography></Grid>
                       
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Risk Level</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 600, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? 'High' : 'Low'}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Risk Level</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600, color: reportData.is_mule ? theme.palette.error.main : theme.palette.success.main }}>{reportData.is_mule ? 'High' : 'Low'}</Typography></Grid>
                       
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Total Transactions</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.stats?.total_tx || 0}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Total Transactions</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{reportData.stats?.total_tx || 0}</Typography></Grid>
                       
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Unique Counterparties</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 600 }}>{(reportData.stats?.unique_senders || 0) + (reportData.stats?.unique_receivers || 0)}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Unique Counterparties</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{(reportData.stats?.unique_senders || 0) + (reportData.stats?.unique_receivers || 0)}</Typography></Grid>
                       
-                      <Grid item xs={6}><Typography variant="body2" color="textSecondary">Total Flow Volume</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(reportData.stats?.total_inflow || '0') + parseFloat(reportData.stats?.total_outflow || '0')).toLocaleString()}</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" color="textSecondary">Total Flow Volume</Typography></Grid>
+                      <Grid size={{ xs: 6 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>₹ {(parseFloat(reportData.stats?.total_inflow || '0') + parseFloat(reportData.stats?.total_outflow || '0')).toLocaleString()}</Typography></Grid>
                     </Grid>
                   </Grid>
 
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Key Findings</Typography>
                     <Box component="ul" sx={{ pl: 2, m: 0, '& li': { mb: 1, fontSize: '0.875rem' } }}>
                       {reportData.is_mule ? (

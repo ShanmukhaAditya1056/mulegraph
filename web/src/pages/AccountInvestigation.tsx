@@ -20,10 +20,9 @@ import {
   TableHead,
   TableRow,
   Avatar,
-  Divider,
   useTheme
 } from '@mui/material';
-import { Search, User, ShieldAlert, Network } from 'lucide-react';
+import { User, ShieldAlert, Network } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { API_ORIGIN } from '../lib/api';
 
@@ -37,12 +36,6 @@ const COLORS = {
 
 const userSvg = `data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E`;
 
-const recentTransactions = [
-  { id: '1', txId: 'TXN001', date: '27 Sep 2026 10:30', sender: 'user123@okbsi', receiver: 'mule01@upi', amount: '₹5,000', risk: 'High' },
-  { id: '2', txId: 'TXN002', date: '27 Sep 2026 09:12', sender: 'paytmuser@ibl', receiver: 'mule01@upi', amount: '₹2,000', risk: 'Medium' },
-  { id: '3', txId: 'TXN003', date: '27 Sep 2026 08:45', sender: 'onlinejob@upi', receiver: 'mule01@upi', amount: '₹1,500', risk: 'High' },
-  { id: '4', txId: 'TXN004', date: '26 Sep 2026 17:30', sender: 'student@okbsi', receiver: 'mule01@upi', amount: '₹800', risk: 'Low' },
-];
 
 const ScoreRing = ({ score, label, color }: { score: number, label: string, color: string }) => {
   const data = [
@@ -160,7 +153,7 @@ const AccountInvestigation: React.FC = () => {
       </Card>
 
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} md={7}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Account Overview</Typography>
@@ -181,7 +174,7 @@ const AccountInvestigation: React.FC = () => {
               </Box>
 
               <Grid container spacing={2}>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Total Transactions</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.total_tx || 0}</Typography>
@@ -195,7 +188,7 @@ const AccountInvestigation: React.FC = () => {
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{account?.stats?.unique_receivers || 0}</Typography>
                   </Box>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="textSecondary">Account Age</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>5 months</Typography>
@@ -214,7 +207,7 @@ const AccountInvestigation: React.FC = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={5}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Risk Scores</Typography>
@@ -310,15 +303,12 @@ const AccountInvestigation: React.FC = () => {
                         'text-halign': 'center',
                         'text-margin-y': 6,
                         'font-size': '11px',
-                        'font-weight': '600',
+                        'font-weight': 600,
                         'font-family': 'Inter, sans-serif',
                         'width': 40,
                         'height': 40,
                         'border-width': 2,
-                        'border-color': '#fff',
-                        'shadow-blur': 10,
-                        'shadow-color': '#CBD5E1',
-                        'shadow-opacity': 0.5
+                        'border-color': '#fff'
                       }
                     },
                     {
@@ -327,9 +317,7 @@ const AccountInvestigation: React.FC = () => {
                         'width': 50,
                         'height': 50,
                         'border-width': 3,
-                        'border-color': '#FEE2E2',
-                        'shadow-color': COLORS.target,
-                        'shadow-opacity': 0.3
+                        'border-color': '#FEE2E2'
                       }
                     },
                     {
@@ -348,7 +336,7 @@ const AccountInvestigation: React.FC = () => {
                         'curve-style': 'bezier',
                         'label': 'data(amount)',
                         'font-size': '10px',
-                        'font-weight': '500',
+                        'font-weight': 500,
                         'color': '#475569',
                         'text-background-opacity': 1,
                         'text-background-color': '#F8FAFC',

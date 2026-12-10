@@ -8,8 +8,8 @@ import {
 } from '@mui/material';
 import { 
   Users, Repeat, AlertTriangle, Search, Maximize, RotateCcw, Download,
-  Plus, Minus, ChevronRight, X, User, Calendar, CreditCard, ShieldAlert,
-  Wallet, FileText, Activity
+  Plus, Minus, ChevronRight, X, User, Calendar, ShieldAlert,
+  Wallet, Activity
 } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, ResponsiveContainer, XAxis, Tooltip } from 'recharts';
 import { useNavigate } from 'react-router-dom';
@@ -105,7 +105,7 @@ const NetworkGraph: React.FC = () => {
       {/* KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {kpiData.map((kpi, idx) => (
-          <Grid item xs={12} md={3} key={idx}>
+          <Grid size={{ xs: 12, md: 3 }} key={idx}>
             <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0' }}>
               <CardContent sx={{ display: 'flex', alignItems: 'center', p: '16px !important' }}>
                 <Avatar sx={{ bgcolor: kpi.bgColor, width: 48, height: 48, mr: 2 }}>
@@ -126,7 +126,7 @@ const NetworkGraph: React.FC = () => {
 
       {/* Main Graph Area */}
       <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid item xs={12} md={8}>
+        <Grid size={{ xs: 12, md: 8 }}>
           <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 650, display: 'flex', flexDirection: 'column' }}>
             
             {/* Graph Toolbar */}
@@ -137,10 +137,10 @@ const NetworkGraph: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchGraph(searchQuery)}
-                InputProps={{
+                slotProps={{ input: {
                   startAdornment: <InputAdornment position="start"><Search size={16}/></InputAdornment>,
                   sx: { borderRadius: 2, bgcolor: '#F8FAFC', width: 200 }
-                }}
+                } }}
               />
               <Select size="small" value="all" sx={{ borderRadius: 2, bgcolor: '#F8FAFC', minWidth: 140 }}>
                 <MenuItem value="all">All Node Types</MenuItem>
@@ -157,11 +157,11 @@ const NetworkGraph: React.FC = () => {
             {/* Legend */}
             <Box sx={{ px: 3, py: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                <Box sx={{ display: 'flex', gap: 3 }}>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.target }}/> <Typography variant="caption" fontWeight={500}>Target Account</Typography></Box>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.connected }}/> <Typography variant="caption" fontWeight={500}>Connected Account</Typography></Box>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.suspicious }}/> <Typography variant="caption" fontWeight={500}>Suspicious Account</Typography></Box>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.normal }}/> <Typography variant="caption" fontWeight={500}>Normal Account</Typography></Box>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.merchant }}/> <Typography variant="caption" fontWeight={500}>Merchant</Typography></Box>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.target }}/> <Typography variant="caption" sx={{ fontWeight: 500 }}>Target Account</Typography></Box>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.connected }}/> <Typography variant="caption" sx={{ fontWeight: 500 }}>Connected Account</Typography></Box>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.suspicious }}/> <Typography variant="caption" sx={{ fontWeight: 500 }}>Suspicious Account</Typography></Box>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.normal }}/> <Typography variant="caption" sx={{ fontWeight: 500 }}>Normal Account</Typography></Box>
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: COLORS.merchant }}/> <Typography variant="caption" sx={{ fontWeight: 500 }}>Merchant</Typography></Box>
                </Box>
             </Box>
 
@@ -201,15 +201,12 @@ const NetworkGraph: React.FC = () => {
                         'text-halign': 'center',
                         'text-margin-y': 6,
                         'font-size': '11px',
-                        'font-weight': '600',
+                        'font-weight': 600,
                         'font-family': 'Inter, sans-serif',
                         'width': 40,
                         'height': 40,
                         'border-width': 2,
-                        'border-color': '#fff',
-                        'shadow-blur': 10,
-                        'shadow-color': '#CBD5E1',
-                        'shadow-opacity': 0.5
+                        'border-color': '#fff'
                       }
                     },
                     {
@@ -218,9 +215,7 @@ const NetworkGraph: React.FC = () => {
                         'width': 50,
                         'height': 50,
                         'border-width': 3,
-                        'border-color': '#FEE2E2',
-                        'shadow-color': COLORS.target,
-                        'shadow-opacity': 0.3
+                        'border-color': '#FEE2E2'
                       }
                     },
                     {
@@ -239,7 +234,7 @@ const NetworkGraph: React.FC = () => {
                         'curve-style': 'bezier',
                         'label': 'data(amount)',
                         'font-size': '10px',
-                        'font-weight': '500',
+                        'font-weight': 500,
                         'color': '#475569',
                         'text-background-opacity': 1,
                         'text-background-color': '#F8FAFC',
@@ -279,7 +274,7 @@ const NetworkGraph: React.FC = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 650, display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F172A' }}>Node Details</Typography>
@@ -307,7 +302,7 @@ const NetworkGraph: React.FC = () => {
                   </Box>
                 </Box>
                 
-                <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)} sx={{ px: 2, borderBottom: '1px solid #E2E8F0', minHeight: 40 }}>
+                <Tabs value={activeTab} onChange={(_e, v) => setActiveTab(v)} sx={{ px: 2, borderBottom: '1px solid #E2E8F0', minHeight: 40 }}>
                   <Tab label="Overview" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
                   <Tab label="Transactions" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
                   <Tab label="Connections" sx={{ textTransform: 'none', minHeight: 40, fontWeight: 600 }}/>
@@ -383,7 +378,7 @@ const NetworkGraph: React.FC = () => {
 
       {/* Bottom Charts Row */}
       <Grid container spacing={2}>
-        <Grid item xs={12} md={3}>
+        <Grid size={{ xs: 12, md: 3 }}>
            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 250 }}>
               <CardContent>
                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Risk Distribution</Typography>
@@ -418,7 +413,7 @@ const NetworkGraph: React.FC = () => {
               </CardContent>
            </Card>
         </Grid>
-        <Grid item xs={12} md={5}>
+        <Grid size={{ xs: 12, md: 5 }}>
            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 250 }}>
               <CardContent sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Transaction Flow (Last 30 Days)</Typography>
@@ -434,7 +429,7 @@ const NetworkGraph: React.FC = () => {
               </CardContent>
            </Card>
         </Grid>
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
            <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: 250, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0' }}>
                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Recent Suspicious Connections</Typography>

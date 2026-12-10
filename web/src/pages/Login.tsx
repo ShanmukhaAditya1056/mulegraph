@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   Box, 
   Grid, 
@@ -27,12 +27,10 @@ import {
   OAuthProvider
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { useAuth } from '../contexts/AuthContext';
 
 const Login: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const { user, isVerified } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -452,7 +450,7 @@ const Login: React.FC = () => {
             </Box>
 
             <Grid container spacing={2} sx={{ mb: 4 }}>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Button 
                   fullWidth 
                   variant="outlined"

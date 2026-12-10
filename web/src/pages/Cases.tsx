@@ -272,7 +272,7 @@ const Cases: React.FC = () => {
           component="div"
           count={totalRows}
           page={page}
-          onPageChange={(e, p) => setPage(p)}
+          onPageChange={(_e, p) => setPage(p)}
           rowsPerPage={rowsPerPage}
           onRowsPerPageChange={(e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0); }}
           rowsPerPageOptions={[10, 20, 50]}

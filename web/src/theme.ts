@@ -65,10 +65,8 @@ export const theme = createTheme({
             boxShadow: '0px 4px 12px rgba(7, 154, 154, 0.2)',
           }
         },
-        containedPrimary: {
-          color: '#FFFFFF',
-        }
       },
+      variants: [{ props: { variant: 'contained', color: 'primary' }, style: { color: '#FFFFFF' } }],
     },
   },
 });

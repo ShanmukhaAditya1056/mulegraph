@@ -61,7 +61,7 @@ const Analytics: React.FC = () => {
 
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {kpis.map((kpi, idx) => (
-          <Grid item xs={12} sm={6} md={3} key={idx}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
             <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0' }}>
               <CardContent sx={{ display: 'flex', alignItems: 'center', p: '20px !important' }}>
                 <Avatar sx={{ bgcolor: kpi.bg, width: 56, height: 56, mr: 2 }}>
@@ -78,7 +78,7 @@ const Analytics: React.FC = () => {
       </Grid>
 
       <Grid container spacing={4}>
-        <Grid item xs={12} lg={7}>
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: '100%' }}>
             <CardContent sx={{ p: 4, height: '100%', display: 'flex', flexDirection: 'column' }}>
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#0F172A' }}>Model Performance Comparison</Typography>
@@ -104,7 +104,7 @@ const Analytics: React.FC = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} lg={5}>
+        <Grid size={{ xs: 12, lg: 5 }}>
           <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', height: '100%' }}>
             <CardContent sx={{ p: 4, height: '100%', display: 'flex', flexDirection: 'column' }}>
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#0F172A' }}>Live Inference Latency (ms)</Typography>

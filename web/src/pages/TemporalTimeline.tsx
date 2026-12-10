@@ -15,13 +15,6 @@ import { Clock, ArrowRight, Activity, Zap, TrendingUp, AlertTriangle, Search } f
 import { useSearchParams } from 'react-router-dom';
 import { API_ORIGIN } from '../lib/api';
 
-const mockEvents = [
-  { time: '09:01:12', sender: 'USER_102', receiver: 'MULE_04', amount: '2,500', isAnomaly: false },
-  { time: '09:03:45', sender: 'USER_381', receiver: 'MULE_04', amount: '1,800', isAnomaly: false },
-  { time: '09:05:22', sender: 'USER_442', receiver: 'MULE_04', amount: '3,200', isAnomaly: true, highlight: 'Rapid fan-in burst' },
-  { time: '09:07:05', sender: 'MULE_04', receiver: 'MULE_17', amount: '7,500', isAnomaly: true, highlight: 'Short holding time' },
-  { time: '09:09:18', sender: 'MULE_17', receiver: 'MULE_28', amount: '6,900', isAnomaly: true, highlight: 'Multi-hop onward transfer' },
-];
 
 const TemporalTimeline: React.FC = () => {
   const theme = useTheme();
@@ -49,7 +42,7 @@ const TemporalTimeline: React.FC = () => {
       let lastIn: Date | null = null;
       let burstCount = 0;
 
-      data.forEach((tx: any, i: number) => {
+      data.forEach((tx: any) => {
         const d = new Date(tx.timestamp);
         if (tx.receiver_id === accountId) {
           fanIn++;
@@ -99,10 +92,10 @@ const TemporalTimeline: React.FC = () => {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && setTargetAccount(searchInput)}
-          InputProps={{
+          slotProps={{ input: {
             startAdornment: <InputAdornment position="start"><Search size={16}/></InputAdornment>,
             sx: { borderRadius: 2, bgcolor: '#FFFFFF', width: 250 }
-          }}
+          } }}
         />
       </Box>
 

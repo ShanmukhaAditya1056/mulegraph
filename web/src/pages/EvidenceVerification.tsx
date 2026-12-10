@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { 
   Box, Card, CardContent, Typography, Grid, Button, 
-  Chip, Divider, useTheme, TextField, IconButton
+  Chip, Divider, useTheme, TextField
 } from '@mui/material';
-import { ShieldCheck, FileCheck, Hash, Download, Upload, AlertCircle, CheckCircle } from 'lucide-react';
+import { ShieldCheck, FileCheck, Download, Upload, AlertCircle, CheckCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
 const EvidenceVerification: React.FC = () => {
@@ -63,7 +63,7 @@ const EvidenceVerification: React.FC = () => {
       </Box>
 
       <Grid container spacing={4}>
-        <Grid item xs={12} md={7}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Card sx={{ height: '600px', display: 'flex', flexDirection: 'column' }}>
             <CardContent sx={{ flexGrow: 1, p: 4, display: 'flex', flexDirection: 'column' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -100,7 +100,7 @@ const EvidenceVerification: React.FC = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={5}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Card sx={{ height: '600px' }}>
             <CardContent sx={{ p: 4 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Integrity Check</Typography>
@@ -134,7 +134,7 @@ const EvidenceVerification: React.FC = () => {
                 fullWidth 
                 size="small" 
                 value={hash || 'N/A'} 
-                InputProps={{ readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.8rem', color: hash ? '#475569' : '#94A3B8', bgcolor: '#F8FAFC' } }}
+                slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.8rem', color: hash ? '#475569' : '#94A3B8', bgcolor: '#F8FAFC' } } }}
                 sx={{ mb: 4 }}
               />
 
@@ -158,7 +158,7 @@ const EvidenceVerification: React.FC = () => {
                 <Button fullWidth variant="outlined" color="error" sx={{ py: 1.5 }} disabled={!file} onClick={() => setVerified(false)}>
                   Reject Evidence
                 </Button>
-                <Button fullWidth variant="contained" color="success" sx={{ py: 1.5, color: '#FFF' }} disabled={!file || verified} onClick={handleVerify}>
+                <Button fullWidth variant="contained" color="success" sx={{ py: 1.5, color: '#FFF' }} disabled={!file || verified === true} onClick={handleVerify}>
                   {verified ? 'Verified Successfully' : 'Verify & Approve'}
                 </Button>
               </Box>
