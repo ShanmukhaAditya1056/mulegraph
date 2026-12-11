@@ -110,6 +110,17 @@ jobs:
           suite: appium
           results: qa-results/appium
           suffix: -shard-${{ matrix.shard }}
+      - name: Save failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-evidence-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            qa-results/appium/ui-dumps
+            qa-results/appium/screenshots/*attempt2.png
+            qa-results/appium/device-logs
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save shard contracts for the merge
         if: always()
         uses: actions/upload-artifact@v4

@@ -119,6 +119,8 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
             accountId: widget.accountId,
             payers: shownIn,
             payees: shownOut,
+            payerCount: payers.length,
+            payeeCount: payees.length,
             onTapAccount: _openAccount,
           )),
         ),
@@ -151,12 +153,16 @@ class _FlowGraph extends StatelessWidget {
     required this.accountId,
     required this.payers,
     required this.payees,
+    required this.payerCount,
+    required this.payeeCount,
     required this.onTapAccount,
   });
 
   final String accountId;
   final List<_Link> payers;
   final List<_Link> payees;
+  final int payerCount; // all payers and payees, not only the ones drawn
+  final int payeeCount;
   final ValueChanged<String> onTapAccount;
 
   static const _rowHeight = 40.0;
@@ -167,7 +173,8 @@ class _FlowGraph extends StatelessWidget {
     // Fixed height, full width. No LayoutBuilder: the page sheet measures its
     // content's intrinsic height, which LayoutBuilder can't report.
     return Semantics(
-      label: '$accountId received from ${payers.length} accounts and paid ${payees.length} accounts',
+      label: '$accountId received from $payerCount ${payerCount == 1 ? 'account' : 'accounts'} '
+          'and paid $payeeCount ${payeeCount == 1 ? 'account' : 'accounts'}',
       child: SizedBox(
         width: double.infinity,
         height: rows * _rowHeight,

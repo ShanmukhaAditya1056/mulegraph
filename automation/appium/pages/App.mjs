@@ -197,6 +197,8 @@ export class App {
   async scrollTo(id, timeout = 3000) {
     let n = null;
     try { n = await this.wait(id, timeout); } catch { /* search by scrolling */ }
+    // An open keyboard covers the lower part of the page, where swipes start; close it first.
+    if (!n) await this.hideKeyboard();
     for (const dir of n ? [] : ['down', 'up']) {
       let prev = null;
       for (let i = 0; i < 20 && !n; i++) {
@@ -211,11 +213,19 @@ export class App {
     if (!n) throw new Error(`"${id}" is not on this screen, even after scrolling`);
     const { height } = await this.windowSize();
     const cy = n.bounds ? (n.bounds[1] + n.bounds[3]) / 2 : height / 2;
-    if (!id.startsWith('nav_') && (cy > height * 0.8 || cy < height * 0.12)) {
+    if (!id.startsWith('nav_') && (cy > height * 0.8 || cy < height * 0.12 || await this.underFab(n))) {
       await this.swipe(cy > height / 2 ? 'down' : 'up', 0.25);
       n = (await this.snap()).get(id) ?? n;
     }
     return n;
+  }
+
+  /** Whether the floating "Open a case" button covers part of node `n`, so a tap on it would hit the button. */
+  async underFab(n) {
+    const f = (await this.snap()).get('fab_open_case');
+    if (!f?.bounds || !n.bounds || n.id === 'fab_open_case') return false;
+    const [a, b] = [n.bounds, f.bounds];
+    return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   }
 
   async tap(id, timeout) {
@@ -244,6 +254,7 @@ export class App {
    * `prefix`, in first-seen order, with how many nodes had that id on one screen (dupes).
    */
   async scan(prefix, { fromTop = true, maxScrolls = 25 } = {}) {
+    await this.hideKeyboard();
     if (fromTop) await this.toTop();
     const seen = new Map();
     let prev = null;
@@ -317,8 +328,21 @@ export class App {
     await this.wait(expect, cfg.timeouts.launch);
   }
 
-  /** Bottom tab: home, check_upi, mule_rings, alerts. */
-  async tab(name) { await this.tap(`nav_${name}`); }
+  /**
+   * Bottom tab: home, check_upi, mule_rings, alerts. The bar does not scroll, so this waits for it
+   * instead of swiping; if a pushed screen or the keyboard hides it, it goes back to Home first.
+   */
+  async tab(name) {
+    await this.hideKeyboard();
+    let n = await this.wait(`nav_${name}`, cfg.timeouts.short).catch(() => null);
+    if (!n) {
+      await this.home();
+      if (name === 'home') return;
+      n = await this.wait(`nav_${name}`, cfg.timeouts.wait);
+    }
+    if (!n.bounds) throw new Error(`"nav_${name}" has no bounds`);
+    await this.tapAt((n.bounds[0] + n.bounds[2]) / 2, (n.bounds[1] + n.bounds[3]) / 2);
+  }
 
   /** Opens an account through the Check UPI tab, as an investigator would. */
   async openAccount(query, accountId = query) {
@@ -327,7 +351,11 @@ export class App {
     await this.type('check_upi_query', query);
     await this.hideKeyboard();
     await this.tap('check_upi_check');
-    const title = await this.waitDesc('account_investigation_title', accountId);
+    let title = await this.waitDesc('account_investigation_title', accountId, cfg.timeouts.short);
+    // A tap made while the keyboard was still closing can land beside the button, which then still
+    // shows; tap it again where it is now.
+    if (title !== accountId && await this.exists('check_upi_check')) await this.tap('check_upi_check');
+    if (title !== accountId) title = await this.waitDesc('account_investigation_title', accountId);
     if (title !== accountId) throw new Error(`Check UPI "${query}" opened "${title || 'nothing'}", expected account ${accountId}`);
     await this.loaded(['account_investigation_open_case', 'account_investigation_no_payments_title', 'account_investigation_error_title']);
   }
@@ -335,20 +363,26 @@ export class App {
   /** Pops pushed screens until the bottom navigation is visible again, then opens Home at the top. */
   async home() {
     await this.hideKeyboard();
+    // Taps the Home tab where it was just seen; looking it up a second time can miss it while a
+    // screen is still closing.
+    const tapHome = async (n) => {
+      if (!n.bounds) return this.tab('home');
+      await this.tapAt((n.bounds[0] + n.bounds[2]) / 2, (n.bounds[1] + n.bounds[3]) / 2);
+    };
     for (let i = 0; i < 6; i++) {
-      if (await this.exists('nav_home', 2000)) {
-        await this.tab('home');
-        return;
-      }
+      await this.hideKeyboard(); // the keyboard covers the bottom navigation
+      const n = await this.wait('nav_home', 2000).catch(() => null);
+      if (n) return tapHome(n);
       // Back from the first screen would leave the app; stop before that.
       if (await this.d.execute('mobile: getCurrentPackage').catch(() => APP_ID) !== APP_ID) break;
       await this.back();
     }
     // Bring the app back to the front if it was left; this keeps the signed-in user.
-    if (!(await this.exists('nav_home', 2000))) {
+    let n = await this.wait('nav_home', 2000).catch(() => null);
+    if (!n) {
       await this.d.execute('mobile: activateApp', { appId: APP_ID });
-      await this.wait('nav_home', cfg.timeouts.launch);
+      n = await this.wait('nav_home', cfg.timeouts.launch);
     }
-    await this.tab('home');
+    await tapHome(n);
   }
 }

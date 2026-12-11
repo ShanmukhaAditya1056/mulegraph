@@ -79,7 +79,7 @@ describe('Android navigation', function () {
     const title = await s.app.desc('report_title');
     await s.app.hideKeyboard();
     await s.app.tap('report_back');
-    await s.app.wait('dashboard_hero_amount');
+    await s.app.scrollTo('dashboard_hero_amount'); // Home keeps its scroll position
     ctx.actual = `form "${title}", back to home`;
     assert.equal(title, 'Open a case');
   });
