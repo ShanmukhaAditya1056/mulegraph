@@ -162,7 +162,7 @@ export class App {
     const e = await this.el(id);
     if (!(await e.isExisting())) return null;
     const desc = (await e.getAttribute('content-desc')) || '', text = (await e.getAttribute('text')) || '';
-    const r = await e.getRect();
+    const r = await this.d.getElementRect(e.elementId);
     return { id, desc, text, label: desc || text, selected: (await e.getAttribute('selected')) === 'true', bounds: [r.x, r.y, r.x + r.width, r.y + r.height], kids: [] };
   }
 
