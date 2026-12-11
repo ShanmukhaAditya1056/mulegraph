@@ -1,0 +1,17 @@
+# Gitleaks configuration (read automatically from the repository root).
+# Uses the default rules, with one scoped exception.
+
+[extend]
+useDefault = true
+
+# Firebase client configuration for the mobile app. These "API keys" identify the Firebase
+# project to Google and are compiled into every APK, so they are public by design and not
+# secrets: access is controlled by Firebase Auth, security rules and the key's API/app
+# restrictions in Google Cloud. Only the API-key rules are skipped, and only in these files.
+[[allowlists]]
+description = "Firebase client config (public identifiers, restricted in Google Cloud)"
+targetRules = ["gcp-api-key", "generic-api-key"]
+paths = [
+  '''^mobile/android/app/google-services\.json$''',
+  '''^mobile/lib/firebase_options\.dart$''',
+]
