@@ -238,8 +238,22 @@ class _AccountData {
     List<Map<String, dynamic>> timeline,
   ) {
     final stats = (account['stats'] as Map<String, dynamic>?) ?? {};
-    final payers = <_Counterparty>[];
-    final payees = <_Counterparty>[];
+    // Edges can be one per payment; add them up per counterparty.
+    final paidIn = <String, _Counterparty>{};
+    final paidOut = <String, _Counterparty>{};
+    void add(Map<String, _Counterparty> into, Map<String, dynamic> other, double total, int? payments) {
+      final key = other['id'].toString();
+      final prev = into[key];
+      into[key] = prev == null
+          ? _Counterparty(key, other['label']?.toString(), total, payments)
+          : _Counterparty(
+              key,
+              prev.label ?? other['label']?.toString(),
+              prev.total + total,
+              prev.payments == null && payments == null ? null : (prev.payments ?? 0) + (payments ?? 0),
+            );
+    }
+
     for (final e in edges) {
       final source = e['source'] as Map<String, dynamic>;
       final target = e['target'] as Map<String, dynamic>;
@@ -249,11 +263,13 @@ class _AccountData {
           : toDouble(e['amount']?.toString().replaceAll(RegExp(r'[^0-9.]'), ''));
       final payments = (e['payments'] as num?)?.toInt();
       if (target['id'] == id && source['id'] != id) {
-        payers.add(_Counterparty(source['id'].toString(), source['label']?.toString(), total, payments));
+        add(paidIn, source, total, payments);
       } else if (source['id'] == id && target['id'] != id) {
-        payees.add(_Counterparty(target['id'].toString(), target['label']?.toString(), total, payments));
+        add(paidOut, target, total, payments);
       }
     }
+    final payers = paidIn.values.toList();
+    final payees = paidOut.values.toList();
     payers.sort((a, b) => b.total.compareTo(a.total));
     payees.sort((a, b) => b.total.compareTo(a.total));
     final risk = account['risk'] as Map<String, dynamic>?;

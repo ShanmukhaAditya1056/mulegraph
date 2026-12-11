@@ -79,8 +79,7 @@ export class App {
   async wait(id, timeout = cfg.timeouts.wait) {
     const end = Date.now() + timeout;
     for (;;) {
-      const s = await this.snap();
-      const n = s.get(id) ?? (s.failed ? await this.query(id) : null);
+      const n = await this.find(await this.snap(), id);
       if (n) return n;
       if (Date.now() > end) throw new Error(`"${id}" did not appear within ${timeout} ms`);
       await sleep(250);
@@ -108,7 +107,7 @@ export class App {
     const end = Date.now() + timeout;
     let last = '';
     do {
-      const n = (await this.snap()).get(id);
+      const n = await this.find(await this.snap(), id);
       if (n) { last = n.label; if (ok(last)) return last; }
       await sleep(250);
     } while (Date.now() < end);
@@ -147,6 +146,18 @@ export class App {
   }
 
   /** One element, read through UiAutomator directly (when the whole window cannot be read). */
+  /**
+   * The node from a screen read, else a direct UiAutomator lookup. The page source can come back
+   * empty while the app is busy, and a node is missing from it when its label does not parse (for
+   * example text with double quotes); asking for the element by id reads the same node.
+   */
+  async find(s, id) {
+    return s.get(id) ?? await this.query(id).catch((e) => {
+      if (/AccessibilityNodeInfo|stale|no such element|not.*found/i.test(e.message)) return null;
+      throw e;
+    });
+  }
+
   async query(id) {
     const e = await this.el(id);
     if (!(await e.isExisting())) return null;
@@ -329,7 +340,14 @@ export class App {
         await this.tab('home');
         return;
       }
+      // Back from the first screen would leave the app; stop before that.
+      if (await this.d.execute('mobile: getCurrentPackage').catch(() => APP_ID) !== APP_ID) break;
       await this.back();
+    }
+    // Bring the app back to the front if it was left; this keeps the signed-in user.
+    if (!(await this.exists('nav_home', 2000))) {
+      await this.d.execute('mobile: activateApp', { appId: APP_ID });
+      await this.wait('nav_home', cfg.timeouts.launch);
     }
     await this.tab('home');
   }

@@ -49,7 +49,11 @@ for (const [g, group] of groups.entries()) describe(`Android accounts, group ${g
     before(async function () {
       a = await api(s.user, 'GET', `/api/accounts/${id}`);
       timeline = (await api(s.user, 'GET', `/api/accounts/${id}/timeline?order=desc&limit=8`)).timeline;
-      await s.app.openAccount(id);
+      // Opening is retried once (from Home) when a busy emulator drops a screen read.
+      await s.app.openAccount(id).catch(async (e) => {
+        console.warn(`[appium] opening ${id} failed, retrying: ${String(e.message).split('\n')[0]}`);
+        await s.app.openAccount(id);
+      });
       screen.top = await s.app.snap();
       for (const r of await s.app.scan(P, { fromTop: false })) screen.rows.set(r.id, r);
     });

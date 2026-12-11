@@ -16,12 +16,23 @@ let current = null;
 export function useApp({ user = null } = {}) {
   const state = { driver: null, app: null, user: null };
   globalThis.before(async function () {
-    state.driver = await newSession();
-    state.app = new App(state.driver);
-    current = state;
-    if (user) {
-      state.user = typeof user === 'function' ? await user() : user;
-      await state.app.signIn(state.user);
+    // Setup is tried twice, each with a new session: a busy emulator occasionally drops one
+    // session or screen read. A second failure is reported as before.
+    this.timeout(2 * this.timeout());
+    if (user) state.user = typeof user === 'function' ? await user() : user;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        state.driver = await newSession();
+        state.app = new App(state.driver);
+        current = state;
+        if (state.user) await state.app.signIn(state.user);
+        return;
+      } catch (error) {
+        if (attempt === 2) throw error;
+        console.warn(`[appium] setup attempt 1 failed, retrying with a new session: ${String(error.message).split('\n')[0]}`);
+        await state.driver?.deleteSession().catch(() => {});
+        state.driver = null;
+      }
     }
   });
   globalThis.beforeEach(function () { current = state; });

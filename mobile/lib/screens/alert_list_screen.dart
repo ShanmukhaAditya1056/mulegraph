@@ -53,7 +53,7 @@ class _AlertListScreenState extends State<AlertListScreen> {
       title: 'Alerts',
       subtitle: alerts == null
           ? 'Accounts whose payments look like mule activity.'
-          : '${alerts.length} accounts whose payments look like mule activity, newest first.',
+          : '${_accountCount(alerts)} ${_accountCount(alerts) == 1 ? 'account' : 'accounts'} whose payments look like mule activity, newest first.',
       onRefresh: _load,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -168,3 +168,6 @@ class _AlertRow extends StatelessWidget {
     );
   }
 }
+
+/// One account can have several kinds of alert; the subtitle counts accounts.
+int _accountCount(List<Map<String, dynamic>> alerts) => alerts.map((a) => a['accountId']).toSet().length;
