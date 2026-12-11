@@ -69,27 +69,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   // ── Actions ──
 
   Future<void> _editName() async {
-    final controller = TextEditingController(text: _user?.displayName ?? '');
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Your name', style: mgDisplay(20)),
-        content: testId('profile_name_field', TextField(
-          controller: controller,
-          autofocus: true,
-          style: authFieldText,
-          textCapitalization: TextCapitalization.words,
-          decoration: authFieldDecoration(hint: 'Full name'),
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        )),
-        actions: [
-          testId('profile_name_cancel', TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel'))),
-          testId('profile_name_save',
-              TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save'))),
-        ],
-      ),
+      builder: (_) => _NameDialog(initial: _user?.displayName ?? ''),
     );
-    controller.dispose();
     final trimmed = name?.trim();
     if (trimmed == null || trimmed.isEmpty || trimmed == _user?.displayName) return;
     try {
@@ -588,4 +571,43 @@ class _SwitchRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Asks for a new name. The dialog owns its text controller and disposes it when the dialog is
+/// removed: disposing it as soon as showDialog returned, while the closing animation still showed
+/// the field, failed Flutter's '_dependents.isEmpty' assertion and replaced the page with an error.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('Your name', style: mgDisplay(20)),
+        content: testId('profile_name_field', TextField(
+          controller: _controller,
+          autofocus: true,
+          style: authFieldText,
+          textCapitalization: TextCapitalization.words,
+          decoration: authFieldDecoration(hint: 'Full name'),
+          onSubmitted: (v) => Navigator.pop(context, v),
+        )),
+        actions: [
+          testId('profile_name_cancel', TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))),
+          testId('profile_name_save',
+              TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save'))),
+        ],
+      );
 }

@@ -168,6 +168,13 @@ describe('Android account links', function () {
     assert.equal(title, 'MED01');
   });
 
+});
+
+// The timeline cases get their own investigator: run after the cases above as the same user, they
+// went past the API's limit of 300 requests per investigator per 15 minutes ("Too many requests").
+describe('Android account timeline', function () {
+  const s = useApp({ user: () => freshUser('timeline') });
+
   // ---------- timeline ----------
   for (const id of ['MULE01', 'MED01', 'BIG01']) {
     const data = {};
