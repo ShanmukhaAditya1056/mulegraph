@@ -50,6 +50,9 @@ function App() {
               <Route path="settings" element={<Settings />} />
             </Route>
           </Route>
+
+          {/* Unknown addresses go to the dashboard (or to login for guests) */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
     </AuthProvider>

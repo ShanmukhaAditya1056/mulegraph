@@ -73,6 +73,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # The runner has 4 vCPUs and 16 GB; the defaults (2 cores, small RAM) left the emulator too
+          # busy to launch the app, which showed as "isn't responding" dialogs and am start timeouts.
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: cd automation/appium && node ../env/qa-env.mjs run --suite appium --slot 4 --results ../../qa-results/appium --require neo4j,ml -- node scripts/run.mjs --shard "$SHARD/3"

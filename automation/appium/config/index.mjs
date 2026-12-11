@@ -19,7 +19,7 @@ export const cfg = {
   resultsDir: path.resolve(env.QA_RESULTS_DIR || path.join(ROOT, 'qa-results', 'appium')),
   services: env.QA_SERVICES ? JSON.parse(env.QA_SERVICES) : {},
   users: qaUsers(),
-  timeouts: { test: 180_000, wait: 20_000, short: 5_000, launch: 60_000 },
+  timeouts: { test: 180_000, wait: 20_000, short: 5_000, launch: 90_000 },
   retries: 1,
   shard: parseShard(env.QA_SHARD), // "i/n", set by scripts/run.mjs --shard
 };

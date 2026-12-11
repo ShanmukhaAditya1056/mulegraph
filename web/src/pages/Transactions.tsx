@@ -65,6 +65,20 @@ const Transactions: React.FC = () => {
     return <Chip label="Low Risk" size="small" sx={{ bgcolor: '#D1FAE5', color: '#047857', fontWeight: 600, height: 24 }} icon={<CheckCircle size={14} />} />;
   };
 
+  /** Downloads the payments currently listed as a CSV file. */
+  const downloadCsv = () => {
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['transaction_id', 'timestamp', 'sender_id', 'receiver_id', 'amount', 'risk_level'];
+    const rows = transactions.map((tx) => header.map((k) => cell(tx[k])).join(','));
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mulegraph-payments-page-${page + 1}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   return (
     <Box>
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -91,7 +105,7 @@ const Transactions: React.FC = () => {
             }}
           />
           <IconButton data-testid="transactions-filter-button" sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Filter size={18}/></IconButton>
-          <IconButton data-testid="transactions-download-button" sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Download size={18}/></IconButton>
+          <IconButton data-testid="transactions-download-button" title="Download the listed payments (CSV)" onClick={downloadCsv} sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Download size={18}/></IconButton>
         </Box>
       </Box>
 

@@ -7,15 +7,14 @@ import { sendEmailVerification, signOut } from 'firebase/auth';
 import { useAuth } from '../contexts/AuthContext';
 
 const VerifyEmail: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [resendDisabled, setResendDisabled] = useState(false);
   const [message, setMessage] = useState('');
 
   const checkVerificationStatus = async () => {
     if (auth.currentUser) {
-      await auth.currentUser.reload();
-      if (auth.currentUser.emailVerified) {
+      if (await refreshUser()) {
         navigate('/dashboard');
       } else {
         setMessage('Email is not verified yet. Please check your inbox or spam folder.');

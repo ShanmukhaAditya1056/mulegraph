@@ -17,6 +17,21 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/evidence/verify?sha256=<hex>: is a file with this SHA-256 registered as evidence?
+router.get('/verify', async (req: Request, res: Response) => {
+  const sha256 = String(req.query.sha256 ?? '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(sha256)) return res.status(400).json({ error: 'sha256 must be 64 hex characters' });
+  try {
+    const result = await query(
+      'SELECT id, incident_id, file_type, uploaded_at FROM evidence WHERE LOWER(sha256_hash) = $1 ORDER BY uploaded_at LIMIT 1',
+      [sha256]
+    );
+    res.json({ sha256, match: result.rows.length > 0, evidence: result.rows[0] ?? null });
+  } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/evidence/:id
 router.get('/:id', async (req: Request, res: Response) => {
   try {

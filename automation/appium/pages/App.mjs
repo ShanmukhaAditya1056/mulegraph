@@ -256,11 +256,21 @@ export class App {
   async fresh() {
     resetApp();
     // Poll the launcher controls directly while Flutter starts and exposes its first semantics tree.
+    // A busy emulator can raise an "isn't responding" dialog over the app; tap Wait and keep polling,
+    // and name the dialog in the log and in the error so the report shows which app was stuck.
+    const anrs = [];
     const end = Date.now() + cfg.timeouts.launch;
     do {
       try {
         const element = await this.el('onboarding_sign_in');
         if (await element.isExisting()) return;
+        const wait = await this.el('android:id/aerr_wait');
+        if (await wait.isExisting()) {
+          const title = await (await this.el('android:id/alertTitle')).getText().catch(() => 'unknown');
+          anrs.push(title);
+          console.warn(`[appium] dismissed system dialog during launch: ${title}`);
+          await wait.click();
+        }
       } catch (error) {
         if (!/AccessibilityNodeInfo|stale|no such element/i.test(error.message)) throw error;
       }
@@ -270,7 +280,8 @@ export class App {
     const nodes = (await this.snap()).nodes;
     const packages = [...new Set(nodes.map((node) => node.package).filter(Boolean))];
     const visibleIds = nodes.map((node) => node.id).filter(Boolean).slice(0, 12);
-    throw new Error(`Onboarding did not appear (windows: ${packages.join(', ') || 'none'}; IDs: ${visibleIds.join(', ') || 'none'})`);
+    const dialogs = anrs.length ? `; dialogs dismissed: ${anrs.join(' | ')}` : '';
+    throw new Error(`Onboarding did not appear (windows: ${packages.join(', ') || 'none'}; IDs: ${visibleIds.join(', ') || 'none'}${dialogs})`);
   }
 
   /** Restarts the app process, keeping its data (the signed-in user, recent checks). */

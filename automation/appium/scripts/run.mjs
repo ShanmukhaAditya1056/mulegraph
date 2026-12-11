@@ -21,7 +21,7 @@ if (opt('--shard')) process.env.QA_SHARD = opt('--shard');
 const { cfg, ROOT, SUITE_DIR, APP_ID, resultsPath } = await import('../config/index.mjs');
 const { meta, actuals, blocked, evidence, outcomes, hookFailures } = await import('../utils/registry.mjs');
 const { captureEvidence, clearDeviceLog } = await import('../utils/session.mjs');
-const { deviceSerial, adb, startAppium, appVersion } = await import('../utils/driver.mjs');
+const { deviceSerial, adb, startAppium, appVersion, launchActivity } = await import('../utils/driver.mjs');
 const { tz } = await import('../utils/format.mjs');
 const { validateResult } = await import('./validate-results.mjs');
 
@@ -36,6 +36,10 @@ function prepareDevice() {
   const serial = deviceSerial();
   if (!fs.existsSync(cfg.apk)) throw new Error(`QA APK not found at ${path.relative(ROOT, cfg.apk)}: run npm run build:apk`);
   adb(['install', '-r', '-t', cfg.apk], { timeout: 300_000 });
+  // Warm-up: the first launch after install compiles and initialises the app; doing it here, with a
+  // generous limit, keeps that cost out of the first test's setup. A slow warm-up is not an error.
+  try { adb(['shell', 'am', 'start', '-W', '-n', `${APP_ID}/${launchActivity()}`], { timeout: 180_000 }); } catch (e) { console.warn(`[appium] warm-up launch: ${firstLine(e.message)}`); }
+  adb(['shell', 'am', 'force-stop', APP_ID]);
   const model = adb(['shell', 'getprop', 'ro.product.model']);
   const release = adb(['shell', 'getprop', 'ro.build.version.release']);
   const sdk = adb(['shell', 'getprop', 'ro.build.version.sdk']);

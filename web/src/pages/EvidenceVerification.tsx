@@ -5,6 +5,8 @@ import {
 } from '@mui/material';
 import { ShieldCheck, FileCheck, Download, Upload, AlertCircle, CheckCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import axios from 'axios';
+import { API_ORIGIN } from '../lib/api';
 
 const EvidenceVerification: React.FC = () => {
   const theme = useTheme();
@@ -15,6 +17,7 @@ const EvidenceVerification: React.FC = () => {
   const [preview, setPreview] = useState<string | null>(null);
   const [hash, setHash] = useState<string>('');
   const [verified, setVerified] = useState<boolean | null>(null);
+  const [mismatchDetail, setMismatchDetail] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -23,6 +26,7 @@ const EvidenceVerification: React.FC = () => {
     
     setFile(uploadedFile);
     setVerified(null);
+    setMismatchDetail(null);
     
     // Create preview
     const objectUrl = URL.createObjectURL(uploadedFile);
@@ -41,11 +45,16 @@ const EvidenceVerification: React.FC = () => {
     }
   };
 
-  const handleVerify = () => {
-    // Mock API call to verify signature against database
-    setTimeout(() => {
-      setVerified(true);
-    }, 600);
+  // Valid only when the API holds evidence with exactly this SHA-256.
+  const handleVerify = async () => {
+    try {
+      const res = await axios.get(`${API_ORIGIN}/api/evidence/verify`, { params: { sha256: hash }, withCredentials: true });
+      setMismatchDetail(res.data.match ? null : 'No registered evidence has this SHA-256 hash. The file may have been altered, or it was never registered.');
+      setVerified(Boolean(res.data.match));
+    } catch {
+      setMismatchDetail('The evidence store could not be checked. Try again.');
+      setVerified(false);
+    }
   };
 
   return (
@@ -121,7 +130,7 @@ const EvidenceVerification: React.FC = () => {
                   </Typography>
                 </Box>
                 <Typography data-testid="evidence-status-detail" variant="body2" sx={{ color: '#475569' }}>
-                  {verified === null 
+                  {verified === false && mismatchDetail ? mismatchDetail : verified === null 
                     ? "Upload a file and click verify to check its cryptographic signature against our immutable ledger." 
                     : verified 
                       ? "The uploaded file has not been tampered with since creation. Cryptographic hash matches the original device signature." 
@@ -155,7 +164,7 @@ const EvidenceVerification: React.FC = () => {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, mt: 'auto' }}>
-                <Button data-testid="evidence-reject-button" fullWidth variant="outlined" color="error" sx={{ py: 1.5 }} disabled={!file} onClick={() => setVerified(false)}>
+                <Button data-testid="evidence-reject-button" fullWidth variant="outlined" color="error" sx={{ py: 1.5 }} disabled={!file} onClick={() => { setMismatchDetail(null); setVerified(false); }}>
                   Reject Evidence
                 </Button>
                 <Button data-testid="evidence-verify-button" fullWidth variant="contained" color="success" sx={{ py: 1.5, color: '#FFF' }} disabled={!file || verified === true} onClick={handleVerify}>

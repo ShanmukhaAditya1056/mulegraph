@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import CytoscapeComponent from 'react-cytoscapejs';
 import { 
@@ -66,6 +66,7 @@ const ScoreRing = ({ score, label, color }: { score: number, label: string, colo
 
 const AccountInvestigation: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const theme = useTheme();
   const [tabIndex, setTabIndex] = React.useState(0);
   const [account, setAccount] = useState<any>(null);
@@ -73,7 +74,13 @@ const AccountInvestigation: React.FC = () => {
   const [networkData, setNetworkData] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState(id || '');
 
+  // Opening another /investigations/:id keeps this component mounted, so follow the address.
+  useEffect(() => { if (id) setSearchQuery(id); }, [id]);
+
   useEffect(() => {
+    // Typing fetches on every keystroke; a slower reply for an earlier, partial ID must not
+    // overwrite the account the investigator ends up on.
+    let stale = false;
     const fetchData = async () => {
       if (!searchQuery) return;
       try {
@@ -82,6 +89,7 @@ const AccountInvestigation: React.FC = () => {
           axios.get(`${API_ORIGIN}/api/accounts/${searchQuery}/timeline`, { withCredentials: true }),
           axios.get(`${API_ORIGIN}/api/accounts/${searchQuery}/network`, { withCredentials: true })
         ]);
+        if (stale) return;
 
         setAccount(accRes.data);
         setTransactions(txRes.data.timeline.map((tx: any) => ({
@@ -118,17 +126,22 @@ const AccountInvestigation: React.FC = () => {
       }
     };
     fetchData();
+    return () => { stale = true; };
   }, [searchQuery]);
 
   const handleSearch = () => {
-     // Ideally trigger navigation to /investigation/:id, but for now just update query
-     if(searchQuery) {
-        window.history.pushState({}, '', `/investigation/${searchQuery}`);
-        // React router won't pick this up automatically without navigate, 
-        // but useEffect will fire if we depended on a separate state.
-        // For simplicity, we just rely on the existing state.
-     }
+     if (searchQuery) navigate(`/investigations/${encodeURIComponent(searchQuery)}`);
   };
+
+  // Scores from account_risk (see api/db/migrations/004_account_risk_ml.sql), all 0-100.
+  const risk = account?.risk;
+  const scores = {
+    behavior: Math.round(Number(risk?.rule_score ?? 0)),
+    network: Math.round(100 * Math.min(Number(risk?.senders ?? 0), 20) / 20),
+    anomaly: Math.round(100 * Number(risk?.ml_probability ?? 0)),
+    overall: Math.round(Number(risk?.score ?? 0)),
+  };
+  const scoreColor = (n: number) => n >= 70 ? theme.palette.error.main : n >= 40 ? theme.palette.warning.main : theme.palette.success.main;
 
   return (
     <Box>
@@ -215,13 +228,13 @@ const AccountInvestigation: React.FC = () => {
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Risk Scores</Typography>
               
               <Box sx={{ display: 'flex', justifyContent: 'space-around', mb: 4 }}>
-                <ScoreRing score={76} label="Behavior Risk" color={theme.palette.warning.main} />
-                <ScoreRing score={91} label="Network Risk" color={theme.palette.error.main} />
-                <ScoreRing score={84} label="Anomaly Score" color={theme.palette.error.main} />
+                <ScoreRing score={scores.behavior} label="Behavior Risk" color={scoreColor(scores.behavior)} />
+                <ScoreRing score={scores.network} label="Network Risk" color={scoreColor(scores.network)} />
+                <ScoreRing score={scores.anomaly} label="Anomaly Score" color={scoreColor(scores.anomaly)} />
               </Box>
               
               <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'rgba(224, 82, 82, 0.05)', borderRadius: 2, border: '1px solid rgba(224, 82, 82, 0.2)' }}>
-                <Typography data-testid="investigation-overall-risk" variant="h4" sx={{ fontWeight: 700, color: theme.palette.error.main }}>86/100</Typography>
+                <Typography data-testid="investigation-overall-risk" variant="h4" sx={{ fontWeight: 700, color: scoreColor(scores.overall) }}>{scores.overall}/100</Typography>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: theme.palette.error.main, mb: 0.5 }}>Potential Network Risk</Typography>
                 <Typography variant="caption" color="textSecondary">This account shares characteristics similar to known money mule networks.</Typography>
               </Box>

@@ -173,7 +173,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
           )),
         ]),
         const SizedBox(height: 28),
-        MgSectionTitle('Who paid it', '${formatCount(d.uniqueSenders)} accounts, largest first'),
+        MgSectionTitle('Who paid it', '${formatCount(d.uniqueSenders)} ${d.uniqueSenders == 1 ? 'account' : 'accounts'}, largest first'),
         if (d.payers.isEmpty)
           const MgEmptyNote('Nobody has paid this account.', semanticsId: 'account_investigation_payers_empty')
         else
@@ -182,7 +182,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
               testId('account_investigation_payer_${c.id}', _CounterpartyRow(c, onTap: () => _open(c.id))),
           ]),
         const SizedBox(height: 28),
-        MgSectionTitle('Who it paid', '${formatCount(d.uniqueReceivers)} accounts, largest first'),
+        MgSectionTitle('Who it paid', '${formatCount(d.uniqueReceivers)} ${d.uniqueReceivers == 1 ? 'account' : 'accounts'}, largest first'),
         if (d.payees.isEmpty)
           const MgEmptyNote('This account has not paid anyone.', semanticsId: 'account_investigation_payees_empty')
         else

@@ -68,11 +68,15 @@ const NetworkGraph: React.FC = () => {
     fetchGraph(searchQuery);
   }, []);
 
+  // KPIs describe the graph currently drawn.
+  const graphNodes = networkData.filter((e) => e.data.id !== undefined);
+  const graphEdges = networkData.filter((e) => e.data.source !== undefined);
+  const graphAmount = graphEdges.reduce((sum, e) => sum + (parseFloat(e.data.amount) || 0), 0);
   const kpiData = [
-    { title: 'Total Nodes', value: '128', icon: <Users size={24} color="#10B981"/>, trend: '+12', trendColor: '#10B981', bgColor: '#ECFDF5' },
-    { title: 'Total Transactions', value: '542', icon: <Repeat size={24} color="#0BA5E9"/>, trend: '+18%', trendColor: '#10B981', bgColor: '#F0F9FF' },
-    { title: 'Suspicious Accounts', value: '12', icon: <AlertTriangle size={24} color="#F04438"/>, trend: '+3', trendColor: '#10B981', bgColor: '#FEF2F2' },
-    { title: 'Total Amount (INR)', value: '₹ 48,76,230', icon: <Activity size={24} color="#10B981"/>, trend: '+27%', trendColor: '#10B981', bgColor: '#ECFDF5' },
+    { title: 'Total Nodes', value: String(graphNodes.length), icon: <Users size={24} color="#10B981"/>, trend: '', trendColor: '#10B981', bgColor: '#ECFDF5' },
+    { title: 'Total Transactions', value: String(graphEdges.length), icon: <Repeat size={24} color="#0BA5E9"/>, trend: '', trendColor: '#10B981', bgColor: '#F0F9FF' },
+    { title: 'Suspicious Accounts', value: String(graphNodes.filter((e) => e.data.group === 'suspicious').length), icon: <AlertTriangle size={24} color="#F04438"/>, trend: '', trendColor: '#10B981', bgColor: '#FEF2F2' },
+    { title: 'Total Amount (INR)', value: `₹ ${graphAmount.toLocaleString('en-IN')}`, icon: <Activity size={24} color="#10B981"/>, trend: '', trendColor: '#10B981', bgColor: '#ECFDF5' },
   ];
 
   const riskData = [

@@ -88,7 +88,7 @@ router.get('/:id', logActivity('view_account', (req) => String(req.params.id)), 
        FROM transactions WHERE sender_id = $1 OR receiver_id = $1`, [id]
     );
 
-    const riskResult = await query('SELECT score, tier, reasons FROM account_risk WHERE account_id = $1', [id]);
+    const riskResult = await query('SELECT score, tier, reasons, rule_score, ml_probability, senders FROM account_risk WHERE account_id = $1', [id]);
 
     // 2. Fetch Account Details from Neo4j (optional: the stats above still work without it)
     let neo4jData = null;

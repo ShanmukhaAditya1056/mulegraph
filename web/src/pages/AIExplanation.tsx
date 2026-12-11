@@ -32,6 +32,14 @@ const AIExplanation: React.FC = () => {
   const [, setLoading] = useState(true);
   const [analysis, setAnalysis] = useState<any>(null);
   const [shapFeatures, setShapFeatures] = useState<any[]>([]);
+  const [directNeighbors, setDirectNeighbors] = useState<number | null>(null);
+
+  useEffect(() => {
+    // Distinct payers plus distinct payees, as on the account and report pages.
+    axios.get(`${API_ORIGIN}/api/accounts/${accountId}`, { withCredentials: true })
+      .then((res) => setDirectNeighbors((res.data.stats?.unique_senders ?? 0) + (res.data.stats?.unique_receivers ?? 0)))
+      .catch(() => setDirectNeighbors(null));
+  }, [accountId]);
 
   useEffect(() => {
     const fetchExplanation = async () => {
@@ -222,7 +230,7 @@ const AIExplanation: React.FC = () => {
               <Box sx={{ display: 'flex', gap: 2 }}>
                 <Box sx={{ flex: 1, p: 2, border: '1px solid #E2E8F0', borderRadius: 2 }}>
                   <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>Direct Neighbors</Typography>
-                  <Typography data-testid="explanation-direct-neighbors" variant="h5" sx={{ fontWeight: 700, color: '#0B1726' }}>24</Typography>
+                  <Typography data-testid="explanation-direct-neighbors" variant="h5" sx={{ fontWeight: 700, color: '#0B1726' }}>{directNeighbors ?? '—'}</Typography>
                 </Box>
                 <Box sx={{ flex: 1, p: 2, border: '1px solid rgba(224, 82, 82, 0.3)', bgcolor: 'rgba(224, 82, 82, 0.05)', borderRadius: 2 }}>
                   <Typography variant="body2" sx={{ color: '#E05252', mb: 0.5 }}>Suspicious 2-Hop Connections</Typography>

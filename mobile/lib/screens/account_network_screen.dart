@@ -33,8 +33,9 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
     setState(() => _error = null);
     try {
       final edges = (await _api.fetchAccountNetwork(widget.accountId)).cast<Map<String, dynamic>>();
-      final payers = <_Link>[];
-      final payees = <_Link>[];
+      // The API returns one edge per payment; add them up per counterparty.
+      final paidIn = <String, double>{};
+      final paidOut = <String, double>{};
       for (final e in edges) {
         final source = e['source'] as Map<String, dynamic>;
         final target = e['target'] as Map<String, dynamic>;
@@ -42,11 +43,15 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
             ? toDouble(e['total'])
             : toDouble(e['amount']?.toString().replaceAll(RegExp(r'[^0-9.]'), ''));
         if (target['id'] == widget.accountId && source['id'] != widget.accountId) {
-          payers.add(_Link(source['id'].toString(), total));
+          final id = source['id'].toString();
+          paidIn[id] = (paidIn[id] ?? 0) + total;
         } else if (source['id'] == widget.accountId && target['id'] != widget.accountId) {
-          payees.add(_Link(target['id'].toString(), total));
+          final id = target['id'].toString();
+          paidOut[id] = (paidOut[id] ?? 0) + total;
         }
       }
+      final payers = [for (final e in paidIn.entries) _Link(e.key, e.value)];
+      final payees = [for (final e in paidOut.entries) _Link(e.key, e.value)];
       payers.sort((a, b) => b.total.compareTo(a.total));
       payees.sort((a, b) => b.total.compareTo(a.total));
       if (!mounted) return;
