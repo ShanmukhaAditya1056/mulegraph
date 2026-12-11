@@ -158,6 +158,11 @@ def summarise(suite, tests):
     }
 
 
+def check_counts(result):
+    """A pass/fail check counts as one case; one that did not run counts as failed, not passed."""
+    return {'Tests': 1, 'Passed': int(result == 'PASS'), 'Failed': int(result != 'PASS'), 'Skipped': 0}
+
+
 def main():
     sheets = {}
     summary = []
@@ -170,8 +175,9 @@ def main():
     recorded = {(c['Suite'], c['Check']): c for c in checks}
     for key in EXPECTED_CHECKS + [k for k in recorded if k not in EXPECTED_CHECKS]:
         c = recorded.get(key)
-        summary.append({'Suite': f'{key[0]}: {key[1]}', 'Tests': '', 'Passed': '', 'Failed': '', 'Skipped': '',
-                        'Seconds': float(c['Seconds']) if c else '', 'Result': c['Result'] if c else 'NOT RUN'})
+        result = c['Result'] if c else 'NOT RUN'
+        summary.append({'Suite': f'{key[0]}: {key[1]}', **check_counts(result),
+                        'Seconds': float(c['Seconds']) if c else 0, 'Result': result})
 
     ml = read_csv('ml_scores.csv')
     if ml:
@@ -179,18 +185,17 @@ def main():
         ok = float(top['F1']) >= 0.85 and float(top['ROC-AUC']) >= 0.95
         summary.append({'Suite': f"ML model quality ({top['Model']}: F1 {float(top['F1']):.3f}, ROC-AUC {float(top['ROC-AUC']):.3f}; "
                                  'needs F1 >= 0.85 and ROC-AUC >= 0.95)',
-                        'Tests': '', 'Passed': '', 'Failed': '', 'Skipped': '', 'Seconds': '', 'Result': 'PASS' if ok else 'FAIL'})
+                        **check_counts('PASS' if ok else 'FAIL'), 'Seconds': 0, 'Result': 'PASS' if ok else 'FAIL'})
     else:
-        summary.append({'Suite': 'ML model quality', 'Tests': '', 'Passed': '', 'Failed': '', 'Skipped': '',
-                        'Seconds': '', 'Result': 'NOT RUN'})
+        summary.append({'Suite': 'ML model quality', **check_counts('NOT RUN'), 'Seconds': 0, 'Result': 'NOT RUN'})
 
     audits = audit_rows()
     serious = [a for a in audits if a['Severity'] in ('high', 'critical')]
     moderate = [a for a in audits if a['Severity'] in ('moderate', 'low')]
     not_run = [a for a in audits if a['Issue'] == 'Not run']
+    audit_result = 'FAIL' if serious else 'NOT RUN' if not_run else 'PASS'
     summary.append({'Suite': f'Security audit ({len(serious)} high/critical, {len(moderate)} moderate/low)',
-                    'Tests': '', 'Passed': '', 'Failed': '', 'Skipped': '', 'Seconds': '',
-                    'Result': 'FAIL' if serious else 'NOT RUN' if not_run else 'PASS'})
+                    **check_counts(audit_result), 'Seconds': 0, 'Result': audit_result})
 
     overall = 'PASS' if all(s['Result'] == 'PASS' for s in summary) else 'FAIL'
     totals = {k: sum(s[k] for s in summary if isinstance(s[k], int)) for k in ('Tests', 'Passed', 'Failed', 'Skipped')}

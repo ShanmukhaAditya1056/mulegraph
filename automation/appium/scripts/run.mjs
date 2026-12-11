@@ -19,7 +19,7 @@ const grep = opt('--grep');
 if (opt('--shard')) process.env.QA_SHARD = opt('--shard');
 
 const { cfg, ROOT, SUITE_DIR, APP_ID, resultsPath } = await import('../config/index.mjs');
-const { meta, actuals, blocked, quarantined, evidence, outcomes, hookFailures } = await import('../utils/registry.mjs');
+const { meta, actuals, blocked, evidence, outcomes, hookFailures } = await import('../utils/registry.mjs');
 const { captureEvidence, clearDeviceLog } = await import('../utils/session.mjs');
 const { deviceSerial, adb, startAppium, appVersion, launchActivity } = await import('../utils/driver.mjs');
 const { tz } = await import('../utils/format.mjs');
@@ -102,8 +102,7 @@ function buildDoc(env, infraError) {
     } else {
       attempts = o.attempts; durationMs = Math.round(o.durationMs);
       firstAttemptStatus = o.firstAttemptStatus ?? o.status;
-      if (o.status === 'skipped' && quarantined.has(id)) { status = 'skipped'; reason = quarantined.get(id); }
-      else if (o.status === 'skipped' && blocked.has(id)) { status = 'blocked'; reason = blocked.get(id); }
+      if (o.status === 'skipped' && blocked.has(id)) { status = 'blocked'; reason = blocked.get(id); }
       else if (o.status === 'skipped') { status = 'skipped'; reason = 'Skipped by the test'; }
       else if (o.status === 'failed') {
         status = 'failed';

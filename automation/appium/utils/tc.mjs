@@ -1,11 +1,7 @@
 // tc(): declares one Android test case with the metadata the result contract needs and
 // registers it as a Mocha test titled "<id> <title> @tag ...", so --grep @smoke selects smoke cases.
-import fs from 'node:fs';
 import { cfg } from '../config/index.mjs';
-import { meta, actuals, blocked, quarantined } from './registry.mjs';
-
-// Known issues skipped in CI, each with its reason; listed as skipped in the report.
-const QUARANTINE = JSON.parse(fs.readFileSync(new URL('../config/quarantine.json', import.meta.url), 'utf8'));
+import { meta, actuals, blocked } from './registry.mjs';
 
 const ID = /^AND-[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3}$/;
 const TAGS = new Set(['smoke', 'regression', 'critical', 'security', 'a11y', 'perf', 'offline', 'static-ui', 'known-defect']);
@@ -25,8 +21,7 @@ export function tc(m, fn) {
   if (meta.has(m.id) || declared.has(m.id)) throw new Error(`duplicate test id ${m.id}`);
   declared.add(m.id);
   const title = `${m.id} ${m.title} ${m.tags.map((t) => `@${t}`).join(' ')}`;
-  if (QUARANTINE[m.id]) quarantined.set(m.id, QUARANTINE[m.id]);
-  const test = QUARANTINE[m.id] ? globalThis.it.skip(title, () => {}) : globalThis.it(title, async function () {
+  const test = globalThis.it(title, async function () {
     const missing = (m.requires ?? []).filter((s) => !cfg.services[s]);
     if (m.blocked || missing.length) {
       blocked.set(m.id, m.blocked ?? `Needs ${missing.join(', ')}, which is not running in this QA environment (QA_SERVICES)`);
