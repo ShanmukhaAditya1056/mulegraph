@@ -45,7 +45,13 @@ class MuleGraphApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       navigatorKey: navigatorKey,
       // App lock and inactivity tracking cover every screen.
-      builder: (context, child) => SecurityGate(child: child!),
+      builder: (context, child) {
+        final securedApp = SecurityGate(child: child!);
+        if (qaEmulator.isEmpty) return securedApp;
+        // Let UiAutomator read a stable accessibility tree on the QA emulator.
+        final media = MediaQuery.of(context).copyWith(disableAnimations: true);
+        return MediaQuery(data: media, child: securedApp);
+      },
       home: const SplashScreen(),
     );
   }

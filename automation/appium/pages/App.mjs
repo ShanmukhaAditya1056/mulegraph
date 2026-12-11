@@ -24,7 +24,7 @@ export function parseNodes(xml) {
     for (const x of m[3].matchAll(/([a-zA-Z0-9_:-]+)="([^"]*)"/g)) a[x[1]] = decode(x[2]);
     const b = (a.bounds ?? '').match(/\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/);
     const n = {
-      cls: m[2], id: a['resource-id'] ?? '', desc: a['content-desc'] ?? '', text: a.text ?? '',
+      cls: m[2], package: a.package ?? '', id: a['resource-id'] ?? '', desc: a['content-desc'] ?? '', text: a.text ?? '',
       checked: a.checked === 'true', selected: a.selected === 'true', enabled: a.enabled !== 'false',
       password: a.password === 'true', clickable: a.clickable === 'true', bounds: b ? b.slice(1).map(Number) : null,
       kids: [],
@@ -255,7 +255,22 @@ export class App {
   /** Clears app data and starts the app at the onboarding screen. */
   async fresh() {
     resetApp();
-    await this.wait('onboarding_sign_in', cfg.timeouts.launch);
+    // Poll the launcher controls directly while Flutter starts and exposes its first semantics tree.
+    const end = Date.now() + cfg.timeouts.launch;
+    do {
+      try {
+        const element = await this.el('onboarding_sign_in');
+        if (await element.isExisting()) return;
+      } catch (error) {
+        if (!/AccessibilityNodeInfo|stale|no such element/i.test(error.message)) throw error;
+      }
+      await sleep(350);
+    } while (Date.now() < end);
+
+    const nodes = (await this.snap()).nodes;
+    const packages = [...new Set(nodes.map((node) => node.package).filter(Boolean))];
+    const visibleIds = nodes.map((node) => node.id).filter(Boolean).slice(0, 12);
+    throw new Error(`Onboarding did not appear (windows: ${packages.join(', ') || 'none'}; IDs: ${visibleIds.join(', ') || 'none'})`);
   }
 
   /** Restarts the app process, keeping its data (the signed-in user, recent checks). */
