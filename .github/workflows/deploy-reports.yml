@@ -1,7 +1,7 @@
 name: Deploy QA Reports
 on:
   workflow_run:
-    workflows: [Web E2E, Android E2E, API Baseline, Security Review]
+    workflows: [Web E2E, android-e2e.yml, API Baseline, Security Review]
     types: [completed]
   workflow_dispatch:
 permissions: {}

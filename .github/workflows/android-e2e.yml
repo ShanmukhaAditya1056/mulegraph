@@ -1,4 +1,5 @@
-name: Android E2E
+name: android-e2e.yml
+run-name: android-e2e.yml
 on:
   push:
     branches: [main]
@@ -10,7 +11,33 @@ on:
 permissions:
   contents: read
 jobs:
+  # The QA APK is built once and shared with the shards.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          cache: true
+      - name: Build QA APK
+        working-directory: automation/appium
+        run: node scripts/build-apk.mjs --slot 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 1
+          if-no-files-found: error
   android:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -45,20 +72,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/qa-env
-      - uses: actions/setup-java@v5
+      - name: Download QA APK
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '21'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.47.5
-          cache: true
-      - name: Install Appium and build APK
+          name: qa-apk
+          path: mobile/build/app/outputs/flutter-apk
+      - name: Install Appium
         working-directory: automation/appium
         run: |
           npm ci --no-audit --no-fund
           npm run appium:setup
-          npm run build:apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

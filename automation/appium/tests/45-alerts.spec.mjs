@@ -55,7 +55,7 @@ describe('Android Alerts', function () {
     await open();
     await s.app.toTop();
     const n = new Set(alerts.map((a) => a.accountId)).size;
-    ctx.actual = await s.app.textShown(`${alerts.length} account`);
+    ctx.actual = await s.app.textShown(`${n} account`);
     assert.equal(ctx.actual, `${n} account${n === 1 ? '' : 's'} whose payments look like mule activity, newest first.`);
   });
 

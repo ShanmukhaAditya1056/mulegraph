@@ -6,6 +6,8 @@ export const meta = new Map();
 export const actuals = new Map();
 /** id -> reason the case is blocked */
 export const blocked = new Map();
+/** id -> reason the case is skipped as a known issue (config/quarantine.json) */
+export const quarantined = new Map();
 /** id -> [{ attempt, status, files }] evidence captured after each attempt */
 export const evidence = new Map();
 /** id -> { status, error, attempts, durationMs, firstAttemptStatus, firstError } */

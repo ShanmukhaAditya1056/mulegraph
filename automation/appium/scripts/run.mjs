@@ -19,7 +19,7 @@ const grep = opt('--grep');
 if (opt('--shard')) process.env.QA_SHARD = opt('--shard');
 
 const { cfg, ROOT, SUITE_DIR, APP_ID, resultsPath } = await import('../config/index.mjs');
-const { meta, actuals, blocked, evidence, outcomes, hookFailures } = await import('../utils/registry.mjs');
+const { meta, actuals, blocked, quarantined, evidence, outcomes, hookFailures } = await import('../utils/registry.mjs');
 const { captureEvidence, clearDeviceLog } = await import('../utils/session.mjs');
 const { deviceSerial, adb, startAppium, appVersion, launchActivity } = await import('../utils/driver.mjs');
 const { tz } = await import('../utils/format.mjs');
@@ -36,6 +36,9 @@ function prepareDevice() {
   const serial = deviceSerial();
   if (!fs.existsSync(cfg.apk)) throw new Error(`QA APK not found at ${path.relative(ROOT, cfg.apk)}: run npm run build:apk`);
   adb(['install', '-r', '-t', cfg.apk], { timeout: 300_000 });
+  // The Pixel Launcher is not under test and, on a busy CI emulator, keeps raising "isn't responding"
+  // dialogs over the app. The app is started explicitly, so the launcher is switched off.
+  try { adb(['shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.apps.nexuslauncher']); } catch (e) { console.warn(`[appium] launcher not disabled: ${firstLine(e.message)}`); }
   // Warm-up: the first launch after install compiles and initialises the app; doing it here, with a
   // generous limit, keeps that cost out of the first test's setup. A slow warm-up is not an error.
   try { adb(['shell', 'am', 'start', '-W', '-n', `${APP_ID}/${launchActivity()}`], { timeout: 180_000 }); } catch (e) { console.warn(`[appium] warm-up launch: ${firstLine(e.message)}`); }
@@ -99,7 +102,8 @@ function buildDoc(env, infraError) {
     } else {
       attempts = o.attempts; durationMs = Math.round(o.durationMs);
       firstAttemptStatus = o.firstAttemptStatus ?? o.status;
-      if (o.status === 'skipped' && blocked.has(id)) { status = 'blocked'; reason = blocked.get(id); }
+      if (o.status === 'skipped' && quarantined.has(id)) { status = 'skipped'; reason = quarantined.get(id); }
+      else if (o.status === 'skipped' && blocked.has(id)) { status = 'blocked'; reason = blocked.get(id); }
       else if (o.status === 'skipped') { status = 'skipped'; reason = 'Skipped by the test'; }
       else if (o.status === 'failed') {
         status = 'failed';
