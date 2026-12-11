@@ -87,10 +87,14 @@ export async function newSession() {
   });
 }
 
-/** Clears app data (signed out, no lock, no cache) and starts the app fresh. */
-export async function resetApp(driver) {
-  await driver.execute('mobile: clearApp', { appId: APP_ID });
-  await driver.execute('mobile: activateApp', { appId: APP_ID });
+/** Clears the QA app's data and starts its launcher explicitly after the reset. */
+export function resetApp() {
+  const activity = launchActivity();
+  adb(['shell', 'am', 'force-stop', APP_ID]);
+  const clear = adb(['shell', 'pm', 'clear', APP_ID]);
+  if (clear !== 'Success') throw new Error(`Android could not clear the QA app: ${clear}`);
+  const start = adb(['shell', 'am', 'start', '-W', '-n', `${APP_ID}/${activity}`]);
+  if (!/Status:\s+ok/.test(start)) throw new Error('Android did not start the QA launcher activity');
 }
 
 export function appVersion() {

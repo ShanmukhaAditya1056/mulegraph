@@ -12,7 +12,8 @@ describe('Android all payments', function () {
   let list = [];
   before(async function () { list = (await api(s.user, 'GET', '/api/transactions?page=1&limit=30')).transactions; });
   const open = async () => {
-    if (!(await s.app.exists('payments_title'))) {
+    const screen = await s.app.snap();
+    if (!screen.get('payments_title') && !screen.nodes.some((node) => node.id.startsWith('payment_row_'))) {
       await s.app.home();
       await s.app.tap('dashboard_payments_see_all');
     }

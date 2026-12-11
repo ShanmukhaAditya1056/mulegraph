@@ -254,7 +254,7 @@ export class App {
 
   /** Clears app data and starts the app at the onboarding screen. */
   async fresh() {
-    await resetApp(this.d);
+    resetApp();
     await this.wait('onboarding_sign_in', cfg.timeouts.launch);
   }
 
@@ -297,7 +297,14 @@ export class App {
 
   /** Pops pushed screens until the bottom navigation is visible again, then opens Home at the top. */
   async home() {
-    for (let i = 0; i < 6 && !(await this.exists('nav_home')); i++) await this.back();
+    await this.hideKeyboard();
+    for (let i = 0; i < 6; i++) {
+      if (await this.exists('nav_home', 2000)) {
+        await this.tab('home');
+        return;
+      }
+      await this.back();
+    }
     await this.tab('home');
   }
 }

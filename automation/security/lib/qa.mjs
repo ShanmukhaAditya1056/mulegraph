@@ -153,7 +153,11 @@ const required = ['id', 'feature', 'module', 'title', 'priority', 'tags', 'roles
  */
 export function kase(meta, fn) {
   for (const k of required) if (meta[k] === undefined) throw new Error(`${meta.id ?? '?'}: missing ${k}`);
-  test(`${meta.id} ${meta.title}`, async (ctx) => {
+  const options = {
+    ...(meta.timeout ? { timeout: meta.timeout } : {}),
+    ...(meta.tags?.includes('known-defect') ? { retry: 0 } : {}),
+  };
+  test(`${meta.id} ${meta.title}`, options, async (ctx) => {
     const m = ctx.task.meta;
     m.qa = meta;
     m.attempt = (m.attempt ?? 0) + 1;
@@ -175,9 +179,5 @@ export function kase(meta, fn) {
       }
       trace = null;
     }
-  }, {
-    ...(meta.timeout ? { timeout: meta.timeout } : {}),
-    // A known defect fails for a fixed reason; a retry could only hide it (e.g. a race passing on attempt 2).
-    ...(meta.tags?.includes('known-defect') ? { retry: 0 } : {}),
   });
 }

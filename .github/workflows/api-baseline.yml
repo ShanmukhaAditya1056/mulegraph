@@ -41,8 +41,12 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/qa-env
       - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.4.0'
       - name: Install performance test dependencies
-        run: npm ci --prefix automation/performance --no-audit --no-fund
+        run: |
+          npm ci --prefix automation/performance --no-audit --no-fund
+          npm ci --prefix automation/reporting --no-audit --no-fund
       - name: Run k6 baseline
         working-directory: automation/performance
         env:

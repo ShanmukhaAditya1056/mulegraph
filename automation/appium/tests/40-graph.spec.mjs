@@ -14,12 +14,13 @@ describe('Android Mule rings', function () {
   before(async function () {
     Object.assign(all, await api(s.user, 'GET', '/api/accounts/search?limit=30'));
   });
-  const open = async () => { await s.app.home(); await s.app.tab('mule_rings'); await s.app.loaded(['graph_showing', 'graph_empty_title', 'graph_error_title']); };
+  const listStates = () => ['graph_empty_title', 'graph_error_title', ...all.accounts.map((account) => `graph_row_${account.accountId}`)];
+  const open = async () => { await s.app.home(); await s.app.tab('mule_rings'); await s.app.loaded(listStates()); };
   const search = async (q) => {
     await s.app.type('graph_search', q);
     await s.app.hideKeyboard();
     await s.app.waitDesc('graph_summary', /matching$/);
-    await s.app.loaded(['graph_showing', 'graph_empty_title']);
+    await s.app.loaded(listStates());
   };
   const rows = async () => (await s.app.scan('graph_row_')).map((n) => n.id.replace('graph_row_', ''));
 
@@ -78,7 +79,7 @@ describe('Android Mule rings', function () {
       const want = (await api(s.user, 'GET', `/api/accounts/search?tier=${tier}&limit=30`)).accounts.map((a) => a.accountId);
       await open();
       await s.app.tap(`graph_tier_${tier}`);
-      const state = await s.app.loaded(['graph_showing', 'graph_empty_title']);
+      const state = await s.app.loaded(want.length ? want.map((id) => `graph_row_${id}`) : ['graph_empty_title']);
       if (!want.length) {
         assert.equal(state, 'graph_empty_title');
         const title = await s.app.desc('graph_empty_title'), body = await s.app.desc('graph_empty_body');
@@ -135,7 +136,7 @@ describe('Android Mule rings', function () {
   }, async (ctx) => {
     await open();
     await s.app.tap('graph_tier_high');
-    await s.app.loaded(['graph_showing', 'graph_empty_title']);
+    await s.app.loaded(listStates());
     await search('V01');
     await s.app.wait('graph_empty_title');
     ctx.actual = await s.app.desc('graph_empty_body');
