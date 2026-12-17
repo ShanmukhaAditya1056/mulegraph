@@ -7,6 +7,11 @@ import { API_ORIGIN } from '../lib/api';
 import { ROLE_NAMES, type Profile } from '../lib/roles';
 
 type SignIn = { at: string; client: string | null; device: string | null };
+type Summary = {
+  casesByStatus: { status: string; n: number }[];
+  recentAccounts: { accountId: string; tier: string | null; score: number | null }[];
+  reportsShared: number;
+};
 
 const Row: React.FC<{ label: string; testId?: string; children: React.ReactNode }> = ({ label, testId, children }) => (
   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 3, py: 1.5, borderBottom: `1px solid ${tokens.rule}`, '&:last-of-type': { borderBottom: 'none' } }}>
@@ -18,12 +23,13 @@ const Row: React.FC<{ label: string; testId?: string; children: React.ReactNode 
 const Settings: React.FC = () => {
   const [me, setMe] = useState<Profile | null>(null);
   const [signIns, setSignIns] = useState<SignIn[] | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const get = (path: string) => axios.get(`${API_ORIGIN}/api/me${path}`, { withCredentials: true });
     get('').then((res) => setMe(res.data)).catch(() => setFailed(true));
-    get('/summary').then((res) => setSignIns(res.data.signIns)).catch(() => setFailed(true));
+    get('/summary').then((res) => { setSignIns(res.data.signIns); setSummary(res.data); }).catch(() => setFailed(true));
   }, []);
 
   return (
@@ -42,6 +48,13 @@ const Settings: React.FC = () => {
         <Row label="Role" testId="settings-role">{me?.role ? ROLE_NAMES[me.role] : '—'}</Row>
         <Row label="Organisation" testId="settings-org">{me?.orgName ?? '—'}</Row>
         <Row label="Member since">{me ? new Date(me.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</Row>
+      </Panel>
+
+      <Panel title="Your work" description="Counted by the server, so web and phone agree." sx={{ mb: 2.5 }}>
+        {summary?.casesByStatus.length === 0 && <Row label="Cases you opened">None yet</Row>}
+        {summary?.casesByStatus.map((c) => <Row key={c.status} label={`Cases: ${c.status}`}>{c.n}</Row>)}
+        <Row label="Reports shared" testId="settings-reports-shared">{summary?.reportsShared ?? '—'}</Row>
+        {summary?.recentAccounts.map((a) => <Row key={a.accountId} label={`Recently viewed`}>{a.accountId}{a.tier ? ` (${a.tier})` : ''}</Row>)}
       </Panel>
 
       <Panel title="Recent sign-ins" description="If you don't recognise one, change your password.">

@@ -10,6 +10,9 @@ import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
 import 'activity_screen.dart';
 import 'cases_screen.dart';
+import 'admin_screen.dart';
+import 'model_analytics_screen.dart';
+import 'simulator_screen.dart';
 import '../widgets/test_ids.dart';
 
 /// The signed-in investigator: who they are, their work, their activity,
@@ -182,6 +185,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           ],
           ..._workSection(),
           ..._activitySection(),
+          ..._toolsSection(),
           ..._securitySection(),
           ..._accountSection(user),
           MgButton(
@@ -265,6 +269,37 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 semanticsId: 'profile_see_all_activity'),
           ],
         ),
+      const SizedBox(height: 28),
+    ];
+  }
+
+  /// The web app's Analytics, Dataset and Admin pages, shown to the roles that may open them.
+  List<Widget> _toolsSection() {
+    final access = MyAccess.instance;
+    return [
+      const MgSectionTitle('Tools'),
+      MgPanel(children: [
+        _SettingRow(
+            icon: Icons.query_stats,
+            title: 'Model analytics',
+            detail: 'How the live model did on test accounts',
+            onTap: () => _push(const ModelAnalyticsScreen()),
+            semanticsId: 'profile_model_analytics'),
+        if (access.canSimulate)
+          _SettingRow(
+              icon: Icons.science_outlined,
+              title: 'Simulator',
+              detail: 'Demo payments and a mule ring',
+              onTap: () => _push(const SimulatorScreen()),
+              semanticsId: 'profile_simulator'),
+        if (access.isAdmin)
+          _SettingRow(
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'Users and roles',
+              detail: 'Who may use MuleGraph',
+              onTap: () => _push(const AdminScreen()),
+              semanticsId: 'profile_admin'),
+      ]),
       const SizedBox(height: 28),
     ];
   }

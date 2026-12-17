@@ -75,6 +75,23 @@ router.get('/activity', requireRole(ROLES), async (req: Request, res: Response) 
   }
 });
 
+// GET /api/me/recent-checks - the UPI IDs this person looked up most recently, newest first, kept in the audit log
+// so the web app and the phone show the same list.
+router.get('/recent-checks', requireRole(ROLES), async (req: Request, res: Response) => {
+  try {
+    const result = await query(
+      `SELECT target FROM (SELECT target, MAX(created_at) AS last FROM audit_logs
+         WHERE user_id = $1 AND action = 'check_upi' AND target IS NOT NULL GROUP BY target) t
+       ORDER BY last DESC LIMIT 8`,
+      [req.investigator!.id]
+    );
+    res.json({ checks: result.rows.map((r: any) => r.target) });
+  } catch (error) {
+    console.error('Recent checks error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // POST /api/me/activity {action: 'sign_in' | 'share_report', target?, device?}
 // Events only the client can see. Other actions are recorded by the server itself.
 router.post('/activity', async (req: Request, res: Response) => {

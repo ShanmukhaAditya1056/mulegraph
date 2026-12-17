@@ -15,7 +15,7 @@ This plan takes the MuleGraph AI application as it is today and says, item by it
 
 ## Contents
 
-1. Executive summary: the 12 decisions that matter
+1. Executive summary: the 13 decisions that matter
 2. Who uses MuleGraph, and what each of them needs
 3. The target end-to-end flow (2.0)
 4. Real-time challenges and how 2.0 handles each one
@@ -31,6 +31,7 @@ This plan takes the MuleGraph AI application as it is today and says, item by it
 14. Demo script, what not to claim, and open questions
 15. Practical challenges in the field: misuse, mistakes and false flags
 16. Datasets and training pipeline
+17. Customer module and Customer Portal
 - Appendix A. File-by-file change checklist
 - Appendix B. Working with Claude Code
 
@@ -43,7 +44,7 @@ The current application is a solid base. The sign-in, the audit trail, the evide
 - **Cases have no lifecycle.** There is no assignment, no SLA clock, no victim or complaint record, no bank action (hold or lien) and no way to close a case as "confirmed mule" or "false positive". Because of that, the model never learns from investigators.
 - **Several screens show hard-coded content** (Analytics, AI explanation, the Reports score, Account age, Settings), and the README claims models that were never built. In a review or a viva, this is the biggest credibility risk.
 
-### The 12 decisions
+### The 13 decisions
 
 | # | Decision | Why | Priority |
 |---|---|---|---|
@@ -59,6 +60,7 @@ The current application is a solid base. The sign-in, the audit trail, the evide
 | 10 | Build XGBoost and Isolation Forest now; leave GraphSAGE as a measured stretch goal | These match the research paper honestly; GraphSAGE only if time allows and it beats the baseline | `P2` |
 | 11 | Generate real PDF reports (server-side, hashed) and deliver notifications in the background through FCM | "Download PDF" only prints today; Android alerts stop when the app is in the background | `P2` |
 | 12 | Add a bank-side "payee risk warning" for UPI users, and never expose raw scores publicly | Protects payers before they send money, without labelling innocent people in public | `P2` |
+| 13 | Add a **Customer** role and a separate `customer-portal/` (linked simulated bank accounts, fraud complaints with evidence, recipient check, notifications, appeals, privacy controls), built on a new `bank-sim/` service. Proactive detection stays primary; complaints are a secondary trigger (§17) | Gives victims a direct, safe route and gives the complaint flow in §15 a real front end | `P1` |
 
 ## 2. Who uses MuleGraph, and what each of them needs
 
@@ -71,7 +73,7 @@ Today the application has one kind of user: the "investigator". In real life, mu
 | **Bank analyst / nodal officer** (new) | The bank's fraud or compliance desk | Only its own bank's accounts; incoming action requests; complaint references | Accept or reject action requests, record the action taken (hold placed, amount) |
 | **Admin** (new) | System owner | User and role management, thresholds, model version switch | Invite users, set roles, change alert thresholds (audited) |
 | **Auditor** (new) | Internal audit or compliance reviewer | Read-only access to cases, actions and the tamper-evident audit log | Read and export only |
-| **Payer / victim** (new, indirect) | A UPI user, reached through the bank's app (simulated) | A warning before paying a risky payee; an easy route to report fraud | See a coarse warning; submit a complaint that links to 1930 / NCRP |
+| **Customer** (new, §17) | A bank customer (simulated) who signs in to the separate Customer Portal | Their own linked accounts and payments, a safe way to report fraud and track it, a coarse recipient check, notices and appeals | Link their own accounts, report fraud on their own payments, upload evidence, appeal a restriction. Never sees staff screens, scores or other people's data |
 | **Law enforcement** (external) | State cyber cell, via CFCFRMS | Hold requests reach banks through CFCFRMS, not through MuleGraph | Not a MuleGraph user. MuleGraph records the reference number (NCRP acknowledgement) on a complaint or action |
 | **ML engineer** (new) | Project team | Model metrics, drift, label counts, model versions | Train and register a model; Admin promotes it |
 
@@ -89,6 +91,8 @@ Today the application has one kind of user: the "investigator". In real life, mu
 | Approve a bank action (checker) | No | Yes, but not their own request | Accept / reject for own bank | No | No |
 | Change thresholds, roles, model version | No | No | No | Yes (audited) | No |
 | Read the audit log | Own actions | Team | Own bank | All | All |
+
+**Customer** is not a column above because a customer has none of these capabilities. The customer role can use only `/api/customer/*` and its own Socket.IO room; the full rules are in §17.4 and §17.12. `NO_ROLE` is unchanged: it is an institutional sign-up waiting for an Admin.
 
 ## 3. The target end-to-end flow (2.0)
 
@@ -249,7 +253,10 @@ Each row below names the part of today's application (with the file from the ove
 flowchart LR
   W["Web (React)"] --> API
   AN["Android (Flutter)"] --> API
-  BA["Bank app (simulated)"] --> API
+  CP["Customer Portal (React)"] --> API
+  BS["bank-sim (3 fictional banks)"] --> API
+  CP --> BS
+  API --> OBJ[("MinIO + scanner<br/>encrypted evidence")]
   SIM["Simulator / ingest client"] --> API
   API["API (Express)<br/>auth + RBAC + org scope<br/>alerts, cases, complaints, actions,<br/>evidence, reports, Socket.IO rooms,<br/>/ingest, /partner/payee-check, /metrics"]
   API --> PG[("PostgreSQL<br/>source of truth")]
@@ -316,6 +323,8 @@ Redis Streams give consumer groups, acknowledgements and replay of unacknowledge
 | `account_risk` (view) | + unique index on account_id for `REFRESH … CONCURRENTLY` | `CHANGE` |
 | `ml_results`, `investigations`, `reports` | Unused | `REMOVE` |
 
+The customer module adds its own tables (customers, bank links, drafts, evidence, notifications, restrictions, support, consent, privacy) in §17.5. They extend `complaints`, `appeals` and `report_limits` rather than duplicating them.
+
 ### 7.2 Neo4j
 
 - Nodes: `(:Account {id, upi_id, org_id})`. Move `is_mule` and `role` out of the live graph: they are generator ground truth and must never be shown as if the system knew them. Keep them only in the training export.
@@ -347,6 +356,8 @@ Redis Streams give consumer groups, acknowledgements and replay of unacknowledge
 | `POST /api/admin/users/:uid/role` | Set role and org (custom claims) | Admin |
 | `GET /metrics` | Prometheus metrics (internal network only) | Ops |
 
+The customer API (`/api/customer/*`) is listed in §17.6. It is separate from the staff routes above and uses its own guard.
+
 ### Socket.IO events (2.0)
 
 | Event | Room | Payload |
@@ -356,6 +367,7 @@ Redis Streams give consumer groups, acknowledgements and replay of unacknowledge
 | `action_pending` | `org:{bank}:bank_desk`, supervisors | action_id |
 | `new_transaction` (kept, scoped) | `org:{id}:dashboard` | amount, time, tier, masked IDs |
 | `system_health` | `admins` | ML down, stream lag over the limit |
+| `customer_notification`, `complaint_updated` | `customer:{id}` | generic title and reference, no case detail. A customer can join only their own room (§17.6) |
 
 ### Case state machine
 
@@ -418,7 +430,7 @@ Datasets and the full training pipeline are in **Section 16**.
 | Dataset | `CHANGE` | Start/stop plus scenario buttons ("inject task-scam ring") |
 | Settings | `CHANGE` | No-op toggles removed; server-side notification preferences |
 | **Admin** | `ADD` | Users and roles, scoring config, model promotion, health |
-| **Bank app demo** (separate small page) | `ADD` | A mock "Pay to UPI ID" screen that shows the payee warning, plus "Report fraud" (pick from own payments) and "Appeal a restriction" (§15.1, §15.7); labelled as a simulation |
+| **Bank app demo** (separate small page) | `ADD` | A mock "Pay to UPI ID" screen that shows the payee warning, plus "Report fraud" (pick from own payments) and "Appeal a restriction" (§15.1, §15.7); labelled as a simulation *Superseded by the Customer Portal (§17): its Pay, Report fraud and Appeal screens replace this demo page.* |
 
 ### 10.2 Android
 
@@ -464,10 +476,15 @@ Datasets and the full training pipeline are in **Section 16**.
 | An audit row is edited directly in the database | The chain check reports it |
 | The payee-check endpoint is called without the bank key, or over its rate limit | 401 / 429, and no score is ever in the response |
 | The same `txn_id` is ingested twice | One payment, one score |
+| A customer token calls any staff route, or a staff token calls `/api/customer/*` | 403 |
+| A customer reads another customer's link, complaint, evidence or appeal | 404 (same body as a missing resource) |
+| A customer socket joins an institutional room or another customer's room | Refused |
+
+The full customer security, reliability and end-to-end tests are in §17.14.
 
 ## 12. Phased roadmap with acceptance criteria
 
-Ten weeks for a small team. If your deadline is shorter, do Phases 0–2 fully and present Phases 3–5 as the roadmap. That gives an honest, working, real-time core.
+Ten weeks for a small team for Phases 0 to 5; the customer module (§17.13) is a further 8 to 10 weeks. If your deadline is shorter, do Phases 0–2 fully and present Phases 3–5 as the roadmap. That gives an honest, working, real-time core.
 
 | Phase | Work | Done when (acceptance criteria) |
 |---|---|---|
@@ -477,6 +494,7 @@ Ten weeks for a small team. If your deadline is shorter, do Phases 0–2 fully a
 | **3. Alerts, cases, complaints, actions** Weeks 5–6 `P1` | Alerts table and queue; case state machine and events; complaints with payer verification and trust levels (§15.1–15.2), duplicates and rate limits; the trace; action requests with maker-checker; evidence custody; web and Android screens | A demo scenario runs end to end: ring injected → alert → case → trace → action approved by a second user → bank desk records the hold → case closed as a confirmed mule → label stored. A complaint about a payment that isn't the reporter's own stays L0 and raises nothing |
 | **4. ML upgrade** Weeks 7–8 `P2` | Datasets from §16 (generator upgrade, RBIH / IBM / SAML-D conversion scripts); time-based split; SHAP; XGBoost and Isolation Forest comparison; graph features; model registry; drift job; generator upgrades | A comparison table on the time split is committed; the live model's SHAP shows in the app; promotion and rollback work; the stream/batch feature parity test passes |
 | **5. Delivery and polish** Weeks 9–10 `P2` | Server PDF reports; FCM; payer-warning demo page; appeal flow, account tags and the unusual-access report (§15.5–15.7); Prometheus metrics and Grafana; re-run every suite; update the overview and README; demo rehearsal | All CI workflows green; new reports in `test-results/` and `qa-results/`; FCM alert arrives with the app in the background; the PDF hash verifies on the evidence page |
+| **C1 to C7. Customer module** `P1` / `P2` | Customer role and portal, `bank-sim/`, account linking, complaints, evidence, recipient check, notifications, appeals, privacy. C1 and C2 can run in parallel with Phase 3; C3 onward need Phase 3 | See the table in §17.13 |
 | **Stretch** `P3` | GraphSAGE; shared hashed indicator list across organisations | Reported with honest results, positive or negative |
 
 ### Dependencies
@@ -495,6 +513,7 @@ Phase 1 comes before 3 (cases and actions need roles). Phase 2 comes before 3 (a
 | E2E (Selenium / Appium) | The full demo scenario from Phase 3 with two users (maker and checker); add the new `data-testid` values to the registry |
 | Performance (k6) | Ingest at 20 and 50 payments/s; record the p95 payment-to-alert latency from `transaction_scores.latency_ms` plus the client receipt time |
 | Security | The §11.3 cases; semgrep, trivy and gitleaks as today |
+| Customer module | The §17.14 suites: customer functional, security (IDOR, escalation, OTP, uploads, sockets), reliability and the full end-to-end scenario |
 | Misuse and complaints | The §15.9 cases: L0/L1/L2 levels, duplicates, report clusters, hold refusal, rate limits, appeals, merchant tags |
 
 After each phase, run `python scripts/run_all_tests.py` and the report builder, and commit the outputs, so the saved reports always match the code. Also fix the Android E2E environment (the emulator start-up failures in `appium-*` runs) and download the GitHub Actions artifacts into `qa-results/` so they can be verified.
@@ -520,6 +539,9 @@ After each phase, run `python scripts/run_all_tests.py` and the report builder, 
 - Don't claim integration with NPCI, CFCFRMS, FIU-IND or any real bank. These are *simulated* adapters.
 - Don't present metrics on synthetic data as real-world performance.
 - Don't call the payer warning a mule label on a person.
+- Don't claim any partnership with SBI, ICICI, PhonePe, NPCI or any government body. `bank-sim/` and its banks are fictional.
+- Don't call a MuleGraph complaint an official cybercrime complaint, and never promise that money will be recovered.
+- Don't present `NO_KNOWN_RISK` as proof that a recipient is safe, and don't treat a complaint count as proof of fraud.
 
 ### 14.3 Open questions for you
 
@@ -527,6 +549,7 @@ After each phase, run `python scripts/run_all_tests.py` and the report builder, 
 - How many people are on the build team, and who owns which part (API, worker, ML, web, Android)?
 - Will the 2.0 PDF from ChatGPT add requirements not covered here? Re-upload it and I'll cross-check it.
 - Redis Streams or a PostgreSQL outbox (§6.1)?
+- The customer module questions are in §17.15.
 
 ## 15. Practical challenges in the field: misuse, mistakes and false flags
 
@@ -708,6 +731,209 @@ The model in this plan gives one score per **account**: how likely it is that th
 
 **Sources for this section:** RBIH dataset as described in arXiv:2610.21314 ("Money-Mule Detection as a Relational Learning Problem: A Study on the RBIH NFPC Dataset"); IBM AML data at github.com/IBM/AML-Data and Altman et al., arXiv:2306.16424; SAML-D, Oztas et al., IEEE ICEBE 2023 (eprints.bournemouth.ac.uk/40982).
 
+## 17. Customer module and Customer Portal
+
+*Added 17 December 2026 from the "Complete Customer Module" requirements. This section extends §2, §7, §8, §10, §11, §12, §13, §14 and §15 and is written to fit with them. Where it differs from an earlier section, §17.2 says which one wins.*
+
+### 17.1 What the module is, and what it is not
+
+Today the people who *use* MuleGraph are institutional staff. A person who was robbed is reached only "indirectly, through the bank's app (simulated)" (§2). The customer module gives that person their own signed-in space: a separate web application, `customer-portal/`, with its own registration, linked (simulated) bank accounts, transaction history, a fraud-complaint wizard, evidence upload, complaint tracking, a recipient check, notifications, restriction notices, appeals, support messages, and privacy controls.
+
+Three rules hold for the whole module:
+
+1. **Proactive detection stays the primary function.** The real-time pipeline (Phase 2) scores every payment whether or not any customer complains. Nothing in this module may become a dependency of detection. A complaint is a *secondary trigger* that lands in the same alert, case and action system as a detected account (§15.2).
+2. **The portal never exposes investigation.** No score, threshold, feature, internal note, staff identity, other victim or other account's data reaches a customer, over the API or Socket.IO.
+3. **Everything banking-related is simulated and says so.** No real money, no real bank credentials, no claim of partnership with SBI, ICICI, PhonePe, NPCI or any authority, and a MuleGraph complaint is never described as an official cybercrime complaint (1930 / cybercrime.gov.in remain the official route, as in §15.1).
+
+### 17.2 Where this section changes an earlier one
+
+| Topic | Earlier plan | Decision for the customer module |
+|---|---|---|
+| Who the victim is (§2) | "Payer / victim (new, indirect)", reached through a simulated bank app | Becomes the **Customer** role with a real sign-in and the separate `customer-portal/`. The old "bank app demo" page (§10.1) is replaced by the portal's *Pay* and *Report fraud* screens |
+| Roles (§2, Phase 1) | Five institutional roles, plus `NO_ROLE` as the waiting state | Add a sixth, `customer`. `NO_ROLE` stays exactly as it is: an institutional sign-up waiting for an Admin. A customer is **not** `NO_ROLE` and never sees the staff waiting page |
+| Complaint reporting (§15.1) | Report from the bank app, from the user's own outgoing payments, trust levels L0 to L2 | Kept in full. The portal is the front end for it. Trust levels stay; this section adds the *lifecycle* the customer sees (§17.8) on top |
+| Payee warning (§8, `/api/partner/payee-check`) | A coarse band for the bank app, bank key only | Kept. The customer's recipient check calls the same logic **through the bank**, and returns four coarse values (§17.10) |
+| Case state machine (§8) | `new → triage → investigating → … → closed` for staff | Unchanged. A complaint has its **own** 10-status lifecycle for the customer. A mapping (§17.8) ties the two together; customers can never change the staff states |
+| Bank app | Simulated, unspecified | A small standalone service, `bank-sim/` (§17.7). It does not exist in the repository today, so it is built as part of this module |
+| Evidence (§7.1 `evidence`) | Staff register evidence against a case | Customer evidence is a separate, encrypted store (`customer_evidence`, §17.9). Staff view it only after scanning, through short-lived links. It becomes case evidence only when a staff member accepts it |
+
+### 17.3 Where the repository stands (checked on 17 December 2026)
+
+| Need | State today | Work |
+|---|---|---|
+| Firebase email/password, Google sign-in, email verification, forgot password | Working for staff in web and Android | Reuse. Add a separate customer registration path and screens |
+| Roles, org scoping, role re-check on every request | Working (Phase 1): `requireRole`, `ROLES`, claims mirrored from the database | Add `customer` without letting it pass any staff `requireRole` |
+| Real-time payments, scoring, alerts, Socket.IO relay | Working (Phase 2). Payments arrive at `POST /api/ingest/transactions` | Bank-sim posts payments to this same ingest endpoint |
+| Cases, alert queue, complaints, actions with maker-checker | **Not built yet** (Phase 3) | The customer complaint, restriction and appeal flows depend on Phase 3 |
+| `bank-sim/` | **Does not exist** | Build (§17.7) |
+| Customer tables, drafts, support messages, consent, privacy requests | **None** | Migrations 009 onward (§17.5) |
+| Private evidence storage, encryption, malware scan | **None** (no MinIO, no scanner). Evidence hashing exists on the investigator side only | Build (§17.9) |
+| CAPTCHA, mobile OTP, outbound email | **None** | Build or pick a provider (§17.15) |
+| OpenAPI | **None** | Add for the customer API (§17.6) |
+| Customer web app | **None** | `customer-portal/` (§17.4) |
+
+### 17.4 Identity, roles and the separate portal
+
+- **Customer registration is separate.** The portal calls Firebase to create the account, then calls `POST /api/auth/customer/register-complete`. The server creates the `customers` row and sets the `customer` role and claim. A client can never send a role; the server decides.
+- **Staff routes refuse customers.** `ROLES` (the staff list) does not include `customer`, so every existing `requireRole` rejects them. `loadInvestigator` must also stop creating a `users` row (and so a `NO_ROLE` waiting page) for a token that belongs to a customer. A customer who opens the staff web app sees a plain "this is the staff application" message, not the waiting page.
+- **Customer routes refuse staff.** `/api/customer/*` uses a `requireCustomer` guard that checks the database on every request: the customer exists, is active, and the email is verified (and the phone, where a route needs it).
+- **Claims refresh.** After role assignment or deactivation the server mirrors the state to the Firebase claims and revokes refresh tokens; the portal fetches a fresh token (the same mechanism Phase 1 added for staff).
+- **Mobile OTP.** Two different OTPs exist and must not be confused: (a) *phone verification of the person* (Firebase phone authentication, which needs a billing plan and test numbers for development) and (b) *the bank's ownership OTP* (bank-sim sends and checks it, §17.7). Email verification alone never proves account ownership.
+- **Sessions.** "Sign out from all devices" revokes the user's Firebase refresh tokens and bumps a `session_epoch` on `customers`; the guard rejects tokens issued before it.
+- **Deactivation** sets `customers.active = false`, revokes sessions, and keeps complaints, evidence and the audit trail (§17.11).
+- **Separate origin.** The portal is its own Vite app and origin. CORS allows that origin only on `/api/customer/*`. It uses the same design tokens as `web/` so both apps look related.
+
+### 17.5 Data model (migrations 009 onward)
+
+Reuse first: `users` is untouched (staff only). `audit_logs`, `transactions`, `accounts`, `organizations`, and the Phase 3 `complaints`, `complaint_transactions`, `appeals`, `report_limits` and `action_requests` from §7.1 and §15.8 are **extended**, not duplicated.
+
+| Table | Key columns and rules | Status |
+|---|---|---|
+| `customers` | id, firebase_uid UNIQUE, email, phone (verified), phone_verified_at, display_name, active, session_epoch, created_at | `ADD` |
+| `customer_bank_links` | id, customer_id, bank_org_id, account_ref, upi_id, status (pending, active, expired, revoked), verified_at, expires_at, revoked_at, revoked_reason, phone_at_link. A **partial unique index** on (bank_org_id, account_ref) where status is pending or active, so one account has one active owner | `ADD` |
+| `link_challenges` | id, link_id, otp_hash, attempts, expires_at, consumed_at. The code is never stored in clear and never returned by the API | `ADD` |
+| `complaint_drafts` | id, customer_id, payload jsonb, step, expires_at, updated_at | `ADD` |
+| `complaints` (extends §15.8) | + ref (unique, e.g. `MG-C-2026-7F3K9Q`), customer_id, link_id, bank_org_id, customer_status (10 values, §17.8), idempotency_key (unique per customer), declared_at, consent_id, is_manual, withdrawn_at, withdrawn_reason | `CHANGE` |
+| `complaint_transactions` | + the bank-sim ledger reference and the verification result per payment | `CHANGE` |
+| `complaint_status_history` | complaint_id, from_status, to_status, reason_code, customer_message, actor_kind (system, staff, customer), at. Append-only | `ADD` |
+| `customer_evidence` | id, complaint_id or appeal_id, sha256_client, sha256_server, detected_mime, size, storage_key, wrapped_key, iv, scan_status (pending, clean, quarantined), uploaded_at, retention_until, legal_hold | `ADD` |
+| `evidence_custody` | evidence_id, event (uploaded, scanned, viewed, downloaded, released, purged), actor, at | `ADD` |
+| `notifications` | id, customer_id, kind, ref, body (generic text only), dedupe_key UNIQUE, read_at, delivered_at, email_status, attempts | `ADD` |
+| `notification_preferences` | customer_id, kind, in_app, email | `ADD` |
+| `recipient_checks` | id, customer_id, recipient_hash, result (4 values), checked_at. No score is stored here | `ADD` |
+| `restrictions` | id, ref, bank_org_id, account_ref, link_id, amount, restricted_at, customer_text (approved wording), action_id (links to `action_requests`), released_at, release_type (full, partial) | `ADD` |
+| `appeals` (extends §15.8) | + customer_id, restriction_id, ref, deadline, status; a **partial unique index** allows one active appeal per restriction | `CHANGE` |
+| `customer_support_messages` | id, customer_id, complaint_id (nullable), direction (customer, bank), body, created_at, read_at. Separate from status updates and from private staff notes | `ADD` |
+| `report_limits` (§15.8) | Also used for OTP, upload, recipient-check, payment and support limits | `CHANGE` |
+| `consent_records` | customer_id, purpose, version, granted, at, ip_hash | `ADD` |
+| `privacy_requests` | id, customer_id, kind (export, deletion), status, requested_at, completed_at, hold_reason | `ADD` |
+| `payment_intents` | id, customer_id, link_id, recipient, amount, advisory (coarse), idempotency_key, expires_at, status | `ADD` |
+
+All new tables carry created and updated timestamps, foreign keys, and an index on every `customer_id`. Updates that must not race (linking, complaint submission, payment confirmation, appeals) run in one transaction with a unique constraint as the final guard.
+
+### 17.6 API (existing conventions: JSON, zod validation, `{error}` bodies)
+
+Every endpoint in the requirements is built as written. Additions are marked *new*.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/customer/register-complete` |
+| Profile | `GET`, `PATCH /api/customer/me`; *new* `POST /api/customer/me/email-change`, `/phone-change` (re-verify), `/sessions/revoke`, `/deactivate` |
+| Links | `GET /api/customer/links`; `POST /links/start`; `POST /links/confirm`; `DELETE /links/:id` |
+| Transactions | `GET /api/customer/accounts/:linkId/transactions` (search, date, amount, direction, page, `format=csv` for the customer's own history); *new* `GET .../transactions/:ref` |
+| Payments | `POST /api/customer/payments` with an `Idempotency-Key`; *new* `POST /api/customer/payments/quote` (reviewed recipient, amount, advisory, expiry) |
+| Complaints | `POST`, `GET /api/customer/complaints`; `GET /:ref`; `POST /:ref/withdraw`; *new* `GET`, `PUT`, `DELETE /api/customer/complaint-drafts`; `GET /:ref/acknowledgement` (PDF) |
+| Evidence | `POST`, `GET /api/customer/complaints/:ref/evidence`; *new* `GET /evidence/:id/download-link` (short-lived) |
+| Recipient check | `GET /api/customer/recipient-check` |
+| Notifications | `GET /api/customer/notifications`; `POST /:id/read`; *new* `POST /read-all`; `GET`, `PUT /api/customer/notification-preferences` |
+| Restrictions, appeals | `GET /api/customer/restrictions`; `POST /api/customer/appeals`; `GET /api/customer/appeals/:ref`; *new* `POST /appeals/:ref/evidence` |
+| Support | *new* `GET`, `POST /api/customer/support/messages` |
+| Privacy | *new* `GET`, `PUT /api/customer/consents`; `POST /api/customer/privacy/export`, `/deletion` |
+| Staff side | *new* routes for staff to verify, request evidence, post customer-facing messages and move a complaint through the state machine, all behind existing roles |
+| Realtime | *new* Socket.IO rooms `customer:{id}`; a customer can join only their own room and never an institutional room |
+
+An OpenAPI 3 file (`api/openapi/customer.yaml`) documents every customer endpoint with request and response schemas and error codes. A CI check fails if a customer route has no entry.
+
+### 17.7 `bank-sim/`: the simulated bank service
+
+A small standalone service (in `docker-compose.yml`) that plays three fictional banks, **SimBank Alpha, Beta and Gamma**. Each has its own `organizations` row, so org isolation already works.
+
+- **Ledger:** accounts, balances, UPI IDs, registered mobile numbers, statuses (active, restricted) and transactions. It is the **source of truth for transaction history**. The API never invents transactions; if bank-sim is down the customer sees an "unavailable, try again" state.
+- **Ownership OTP:** `start` checks that the account exists and that its registered mobile matches the one the customer entered, then sends a code through a *simulated SMS* (visible only in the bank-sim log and a developer inbox, never in any API response). Codes expire after 5 minutes, allow 3 attempts, then lock for a cool-down.
+- **Payments:** checks balance and account status, applies the bank's configurable policies, and returns settled, pending or failed. It is idempotent on the payment key. When a payment settles it posts to `POST /api/ingest/transactions`, so the **same real-time pipeline** scores it.
+- **Recipient check mediation:** before a payment the bank calls MuleGraph's partner check (§17.10) and shows the customer the advisory.
+- **Restrictions:** a bank analyst's recorded hold (a Phase 3 action) appears in the ledger as a restriction on the account.
+- Every screen and response is labelled **Simulated**. It uses its own service key, separate from the staff and ingest keys.
+
+### 17.8 Complaint lifecycle (customer-facing)
+
+Statuses: `SUBMITTED`, `UNDER_VERIFICATION`, `ADDITIONAL_EVIDENCE_REQUIRED`, `VERIFIED_TRANSACTION`, `ASSIGNED`, `UNDER_INVESTIGATION`, `ESCALATED`, `RESOLVED`, `UNSUBSTANTIATED`, `REJECTED`.
+
+| From | Allowed next | Who moves it |
+|---|---|---|
+| SUBMITTED | UNDER_VERIFICATION, REJECTED | System, bank analyst |
+| UNDER_VERIFICATION | VERIFIED_TRANSACTION, ADDITIONAL_EVIDENCE_REQUIRED, REJECTED | System checks, bank analyst |
+| ADDITIONAL_EVIDENCE_REQUIRED | UNDER_VERIFICATION (evidence received), or REJECTED / UNSUBSTANTIATED (deadline passed) | Customer upload, system on the deadline |
+| VERIFIED_TRANSACTION | ASSIGNED | Supervisor |
+| ASSIGNED | UNDER_INVESTIGATION | Investigator |
+| UNDER_INVESTIGATION | ESCALATED, RESOLVED, UNSUBSTANTIATED, ADDITIONAL_EVIDENCE_REQUIRED | Investigator |
+| ESCALATED | UNDER_INVESTIGATION, RESOLVED, UNSUBSTANTIATED | Supervisor |
+| RESOLVED, UNSUBSTANTIATED, REJECTED | Reopen to UNDER_VERIFICATION or UNDER_INVESTIGATION | **Supervisor only**, with a reason |
+
+- **Withdrawal** is tracked separately (`withdrawn_at`, reason). It is allowed only before ASSIGNED and does not add an eleventh status. A withdrawn complaint leaves the staff queues and stops notifications, but is kept.
+- **Relation to existing concepts.** `VERIFIED_TRANSACTION` is trust level **L1** of §15.2. Moving to `ASSIGNED` and beyond is driven by the case state machine of §8: a verified complaint raises or updates an alert, and a supervisor assigns it to a case. The customer sees a fixed plain-language message for each status, never the case's internal text, and each change records a reason code.
+- **What a complaint never does:** it never freezes an account, never becomes an ML training label until a staff disposition confirms it (§9.3), and never counts toward a blacklist. Complaint counts alone trigger nothing.
+- Customer-facing text never promises recovery of money and never names staff.
+
+### 17.9 Evidence pipeline
+
+1. In the browser: check type and size (PNG, JPG, PDF; 10 MB; 5 files per complaint, configurable), compute SHA-256, upload with progress and retry.
+2. On the server: detect the real type from the file's bytes (not the name or header), replace the filename with a safe generated one, recompute SHA-256 and compare, and refuse a mismatch.
+3. Encrypt with AES-256-GCM using a per-file data key, wrapped by a master key held in the environment or a secrets store (never in the repository). Store the ciphertext in a private MinIO bucket (or the approved private store).
+4. Scan before staff can open it: ClamAV in `docker-compose.yml`. A file is `pending`, then `clean` or `quarantined`. Staff cannot download `pending` or `quarantined` files. If the scanner is down, files stay `pending` and the customer is told they are waiting for a check.
+5. Detect duplicates by hash within a complaint and across the customer's complaints.
+6. Download through short-lived signed links (minutes), each one audited in `evidence_custody`.
+7. Retention: `retention_until` per policy, a purge job, and a `legal_hold` flag that blocks deletion, including for account-deletion requests.
+
+SHA-256 proves a file was not changed after upload, not that its content is genuine. The upload screen tells customers never to upload passwords, UPI PINs, OTPs or unneeded ID documents.
+
+### 17.10 Recipient check and pre-payment protection
+
+- **Recipient check** returns only `NO_KNOWN_RISK`, `CAUTION`, `HIGH_RISK` or `INSUFFICIENT_DATA`, mapped from the stored score tier and from verified-complaint evidence. It never returns a score, threshold, feature, complaint detail, case status or another account's payments.
+- **Abuse controls:** per-customer and per-device rate limits, short coarse caching, a minimum response time, generic errors, strict recipient-format validation, and an audit entry for every check. A customer must not be able to walk the list of accounts or learn whether an investigation exists. `NO_KNOWN_RISK` always appears with "this is not a guarantee of safety". When ML or data is unavailable it returns `INSUFFICIENT_DATA` or an explicit "unavailable"; it never guesses.
+- **Simulated payment flow:** choose a linked account, enter recipient and amount, receive a quote (the server stores recipient, amount, advisory and an expiry), review and confirm with the quote id, bank-sim authorises by its own policy, and the payment enters the ingest pipeline. The confirmation is bound to the reviewed recipient and amount; a changed value or an expired quote forces a new check. Payments are idempotent. Nothing declines or restricts a payment because of a score alone.
+
+### 17.11 Notifications, restrictions and appeals, support, privacy
+
+- **Notifications.** In-app and email for the ten events in the requirements. Payloads carry a generic title, a reference and a link, never case detail. `dedupe_key` stops duplicates; failed email retries with back-off and a retry cap; real-time events go to `customer:{id}` only.
+- **Restrictions.** The customer sees restrictions on their own linked accounts: reference, amount, date, approved wording, an appeal option and contact information. Releasing a restriction (full or partial) is a Phase 3 action that needs maker-checker approval. A customer can never remove one.
+- **Appeals.** Select a restriction, explain, add evidence, submit. The appeal is routed to the bank analyst of the restricting bank. One active appeal per restriction; requests for more evidence; a deadline per appeal, with overdue notices to staff; the approved outcome is shown to the customer; every step is audited.
+- **Support.** A case-linked message channel for questions and evidence replies. Messages are separate from status updates and from internal staff notes. Staff replies show as "MuleGraph support" or "Your bank", never with a name. Rate limits and abuse checks apply. This is not free chat with investigators.
+- **Privacy.** Profile; email-change and phone-change re-verification; password reset; session revoke; deactivation; data-export and account-deletion requests; privacy notice; consent history; notification preferences. Deletion removes or anonymises the profile, but complaints, evidence under hold and audit records stay as required, and the customer is told which are kept and why. Data is minimised (account numbers masked in the UI) and retention is configurable, in line with §11.2.
+
+### 17.12 Security and failure handling
+
+- **Authorisation:** every customer query is filtered by `customer_id` and by the link's status. A revoked or expired link blocks transaction access on the next request. Another customer's complaint, link, evidence or appeal returns 404 with the same body as a missing one. Cross-bank access is blocked through the bank on the link.
+- **Abuse:** configurable rate limits for registration, OTP start and confirm, complaints, uploads, recipient checks, payments and support messages; CAPTCHA on registration, OTP start and complaint submission after repeated failures; duplicate and coordinated-complaint detection (extends the independence checks in §15.2); a reused NCRP number is flagged; everything is audited. Complaint poisoning (many complaints against one account) can raise *priority for human review* at most.
+- **Web:** input validation (zod), output encoding, a strict Content-Security-Policy on the portal, CORS limited to the portal origin, bearer tokens rather than cookies (so the API has no CSRF surface; if a cookie is ever added, add CSRF tokens), secrets only in the environment or a secrets store.
+- **Failures:** bank-sim down gives a clear "unavailable, retry" state and never fake transactions; ML down gives `INSUFFICIENT_DATA`; a database failure gives a generic error and `/health` shows it; expired sessions return to sign-in without losing a draft (drafts are saved on the server); an evidence-storage failure keeps the complaint and lets the customer retry the upload; network drops are covered by idempotency keys on complaints and payments; failed notifications retry. `/health` reports the dependencies (database, Redis, bank-sim, ML, storage, scanner).
+
+### 17.13 Phases for the customer module
+
+These follow the build order in §12. **C1 and C2 can start while Phase 3 is built. C3 onward need Phase 3** (alerts, cases, complaints, actions). The customer work is large: roughly 8 to 10 more weeks for a small team. If time is short, build C1 to C4 and present the rest as the roadmap.
+
+| Phase | Work | Done when |
+|---|---|---|
+| **C1. Identity and portal shell** `P1` | `customer` role; `customers` table; `register-complete`; `requireCustomer`; staff guards refuse customers and the reverse; claims refresh; session revoke; deactivation; `customer-portal/` shell with sign-in, registration, email and phone verification, forgot password, themes, error and empty states; OpenAPI skeleton | A customer signs up and signs in on the portal and sees only customer screens; every staff route returns 403 for them; a staff user cannot call `/api/customer/*`; existing staff suites still pass |
+| **C2. Bank-sim, linking, transactions, payments** `P1` | `bank-sim/` (three banks, ledger, OTP, policies, ingest post); link start, confirm and revoke; history with filters and CSV; simulated payment with quote and idempotency; dashboard and accounts screens | Linking someone else's account fails; OTP expiry and attempt limits work; a revoked link stops history at once; a payment posts to ingest and is scored; with bank-sim stopped the screens say "unavailable" and invent no data |
+| **C3. Complaints** `P1` | Wizard with drafts; manual reports; idempotent creation; reference generator; ledger validation; duplicate, NCRP-reuse and rate-limit checks; the 10-status lifecycle with history and customer messages; withdrawal; staff verification and transition endpoints; tracking and acknowledgement PDF | A double click creates one complaint; fabricated and foreign transaction references are refused or saved as L0; every transition is checked on the server; withdrawal leaves the 10 statuses unchanged |
+| **C4. Evidence** `P1` | MinIO and ClamAV in compose; content-type detection; client and server SHA-256; AES-256-GCM; custody log; short-lived links; retention and legal hold; upload progress and retry | A renamed executable is rejected; a mismatched hash is rejected; staff cannot open an unscanned file; an interrupted upload resumes without duplicates; links expire |
+| **C5. Recipient check and pre-payment protection** `P2` | The four-value check; limits, cache and enumeration controls; audit; payment advisory bound to the quote | No score or feature appears in any response; enumeration tests hit the limit; with ML stopped the check says `INSUFFICIENT_DATA` |
+| **C6. Notifications, support, restrictions and appeals** `P2` | Notification centre, preferences, dedupe, email retry, customer Socket.IO rooms; support channel; restriction notices; appeal workflow with routing, deadlines and overdue alerts; release through maker-checker | A customer receives only their own events; a customer socket cannot join an institutional room; one active appeal per restriction; a release needs a different approver |
+| **C7. Privacy, hardening and end-to-end** `P2` | Profile changes, consents, export and deletion requests (with holds); security and reliability suites; the full end-to-end scenario; OpenAPI check in CI; documentation updates | All §17.14 suites pass; `python scripts/run_all_tests.py` and the existing regression suites pass; `APPLICATION_OVERVIEW.md` and the readme describe the customer module |
+
+### 17.14 Tests for the customer module
+
+- **Functional:** registration, sign-in, password recovery, email and phone verification, linking, history, the complaint wizard and drafts, evidence, tracking, recipient check, notifications, restrictions, appeals, support, privacy requests.
+- **Security:** privilege escalation (a customer setting a role or calling staff routes); cross-customer and cross-bank reads (IDOR); linking an account that is not theirs; expired and revoked sessions; OTP abuse; malicious uploads (wrong type, oversized, polyglot, path tricks); duplicate complaints; fabricated references; complaint poisoning; a customer token on staff APIs; Socket.IO joins to institutional or another customer's room.
+- **Reliability:** duplicate payment, duplicate complaint, bank-sim down, ML down, interrupted upload, failed notification retry, and concurrent link, complaint and payment requests.
+- **End to end:** a customer registers, verifies, links a bank account, views a transaction, reports fraud and uploads evidence; staff verify it; the investigator receives the case; the status changes; the customer is notified; the complaint resolves or escalates. Add the new `data-testid` values to `automation/testids/`.
+- Re-run every existing suite after each phase (§13).
+
+### 17.15 Decisions needed before building
+
+| # | Question | Why it matters |
+|---|---|---|
+| 1 | **Phone OTP.** Firebase phone authentication needs a billing plan; the alternative is a simulated SMS only. Which? | Decides whether "mobile verification" is real or simulated. This plan assumes simulated SMS plus Firebase test numbers unless you say otherwise |
+| 2 | **Email delivery.** Which provider (SMTP, SendGrid, Firebase extension), or log-only for the demo? | Needed for notification and verification email |
+| 3 | **CAPTCHA.** Google reCAPTCHA or Cloudflare Turnstile (both need a site key)? | Needed in C1 |
+| 4 | **Evidence store and scanner.** MinIO and ClamAV in Docker for the demo. Docker has not been run end to end on this machine yet (open gap in `APPLICATION_OVERVIEW.md` §10). Acceptable? | Needed in C4 |
+| 5 | **Firebase layout.** One project with claims (simplest), or a separate Identity Platform tenant for customers? | Decides how strongly customer and staff sign-ins are separated |
+| 6 | **Android.** Earlier you asked for the app and web to match. Is the customer module web-only, or should the Android app also get a customer mode? | A customer mode roughly doubles the front-end work |
+| 7 | **Order.** C3 and later depend on Phase 3. Build Phase 3 first, or C1 and C2 first in parallel? | Sets the order and the schedule |
+| 8 | **Scope and demo date.** The customer module roughly doubles the plan. What is the submission date? | Decides how many phases are built and how many are presented as the roadmap |
+| 9 | **Shared code.** The portal can share components with `web/` through a small shared package, or copy them | Shared is cleaner but needs more set-up |
+
 ## Appendix A. File-by-file change checklist
 
 | File / folder | Change | Phase |
@@ -739,6 +965,12 @@ The model in this plan gives one score per **account**: how likely it is that th
 | `docker-compose.yml` (new) | The whole stack, including Redis, Prometheus and Grafana | 2 / 5 |
 | `automation/testids/*.json` | New screen IDs | 3 |
 | `.github/workflows/` | Add the worker tests and the k6 latency check | 2 / 5 |
+| `customer-portal/` (new) | The separate React and Vite customer application | C1 to C7 |
+| `bank-sim/` (new) | Three fictional banks, ledger, OTP, policies, ingest client | C2 |
+| `api/src/routes/customer/` (new), `middleware/customer.ts` | Customer routes and the `requireCustomer` guard | C1 to C7 |
+| `api/openapi/customer.yaml` (new) | OpenAPI for the customer API | C1 to C7 |
+| `api/db/migrations/009+` | The customer tables in §17.5 | C1 to C6 |
+| `docker-compose.yml` | Add `bank-sim`, MinIO and the scanner | C2 / C4 |
 | `APPLICATION_OVERVIEW.md` | Update at the end of each phase | each |
 
 Line numbers come from `APPLICATION_OVERVIEW.md` as of 17 Dec 2026 and may move as the code changes. Background sources: PIB on CFCFRMS and the 1930 helpline; PIB on the DPDP Rules 2025; Business Standard and Inc42 on RBIH's MuleHunter.AI.

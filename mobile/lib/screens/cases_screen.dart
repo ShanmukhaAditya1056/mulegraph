@@ -23,6 +23,8 @@ class _CasesScreenState extends State<CasesScreen> {
   int _total = 0;
   Object? _error;
   bool _mine = FirebaseAuth.instance.currentUser != null;
+  String? _status; // null: all. Same filters as the web app's Cases page.
+  String? _risk;
   StreamSubscription<void>? _caseSub;
 
   @override
@@ -42,8 +44,9 @@ class _CasesScreenState extends State<CasesScreen> {
   Future<void> _load() async {
     final mine = _mine;
     try {
-      final page = await _api.fetchIncidentsPage(mine: mine);
-      if (!mounted || mine != _mine) return; // scope changed while loading
+      final status = _status, risk = _risk;
+      final page = await _api.fetchIncidentsPage(mine: mine, status: status, risk: risk);
+      if (!mounted || mine != _mine || status != _status || risk != _risk) return; // filters changed while loading
       setState(() {
         _cases = ((page['cases'] as List?) ?? []).cast<Map<String, dynamic>>();
         _total = (page['total'] as num?)?.toInt() ?? _cases!.length;
@@ -59,6 +62,16 @@ class _CasesScreenState extends State<CasesScreen> {
     if (mine == _mine) return;
     setState(() {
       _mine = mine;
+      _cases = null;
+      _error = null;
+    });
+    _load();
+  }
+
+  void _setFilter({String? status, String? risk, bool clearStatus = false, bool clearRisk = false}) {
+    setState(() {
+      if (status != null || clearStatus) _status = status;
+      if (risk != null || clearRisk) _risk = risk;
       _cases = null;
       _error = null;
     });
@@ -84,6 +97,20 @@ class _CasesScreenState extends State<CasesScreen> {
             selected: _mine,
             onChanged: _setScope,
             semanticsIdOf: (mine) => mine ? 'cases_scope_mine' : 'cases_scope_all',
+          ),
+          const SizedBox(height: 12),
+          MgSegmented<String?>(
+            options: const [(null, 'Any status'), ('Open', 'Open'), ('In Progress', 'In progress'), ('Closed', 'Closed')],
+            selected: _status,
+            onChanged: (v) => _setFilter(status: v, clearStatus: v == null),
+            semanticsIdOf: (v) => 'cases_status_${(v ?? 'all').toLowerCase().replaceAll(' ', '_')}',
+          ),
+          const SizedBox(height: 12),
+          MgSegmented<String?>(
+            options: const [(null, 'Any amount'), ('Critical', 'Critical'), ('High', 'High'), ('Medium', 'Medium'), ('Low', 'Low')],
+            selected: _risk,
+            onChanged: (v) => _setFilter(risk: v, clearRisk: v == null),
+            semanticsIdOf: (v) => 'cases_risk_${(v ?? 'all').toLowerCase()}',
           ),
           const SizedBox(height: 20),
           _buildList(cases),

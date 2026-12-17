@@ -61,9 +61,11 @@ class ApiService {
     final uri = Uri.parse('$baseUrl$path');
     final http.Response response;
     try {
-      response = await (method == 'POST'
-              ? http.post(uri, headers: headers, body: json.encode(body))
-              : http.get(uri, headers: headers))
+      response = await (switch (method) {
+        'POST' => http.post(uri, headers: headers, body: json.encode(body)),
+        'PATCH' => http.patch(uri, headers: headers, body: json.encode(body)),
+        _ => http.get(uri, headers: headers),
+      })
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw ApiException("The server didn't answer in time. Try again.");
@@ -158,8 +160,12 @@ class ApiService {
   // ── Cases ──
   /// Returns the incidents response: {cases, total, ...}. With [mine], only cases
   /// opened by the signed-in investigator (the same list the web app shows).
-  Future<Map<String, dynamic>> fetchIncidentsPage({bool mine = false, int limit = 50}) async =>
-      await _getJson('/incidents?limit=$limit${mine ? '&mine=true' : ''}') as Map<String, dynamic>;
+  /// [status] (Open, In Progress, Closed) and [risk] (the amount band: Critical, High, Medium, Low) narrow the
+  /// list the same way as the web app's filters; null means all.
+  Future<Map<String, dynamic>> fetchIncidentsPage({bool mine = false, int limit = 50, String? status, String? risk}) async {
+    final params = {'limit': '$limit', if (mine) 'mine': 'true', 'status': ?status, 'risk': ?risk};
+    return await _getJson('/incidents?${Uri(queryParameters: params).query}') as Map<String, dynamic>;
+  }
 
   Future<Map<String, dynamic>> fetchCase(String caseId) async =>
       await _getJson('/incidents/${_id(caseId)}') as Map<String, dynamic>;
@@ -177,6 +183,34 @@ class ApiService {
   /// One page of the investigator's own activity, newest first: {entries, total}.
   Future<Map<String, dynamic>> fetchActivity({int offset = 0, int limit = 30}) async =>
       await _getJson('/me/activity?limit=$limit&offset=$offset') as Map<String, dynamic>;
+
+  /// The UPI IDs this person checked most recently, newest first, from the server's audit log (the web app shows the same list).
+  Future<List<String>> fetchRecentChecks() async =>
+      ((await _getJson('/me/recent-checks') as Map<String, dynamic>)['checks'] as List).cast<String>();
+
+  // ── Model ──
+  /// The live model, its test results and the models it was compared with.
+  Future<Map<String, dynamic>> fetchModelMetrics() async => await _getJson('/model/metrics') as Map<String, dynamic>;
+
+  // ── Simulator (investigator, supervisor, admin) ──
+  Future<void> startSimulation({bool ring = false}) async =>
+      await _send('POST', '/simulate/start', body: ring ? {'scenario': 'ring'} : {});
+
+  Future<void> stopSimulation() async => await _send('POST', '/simulate/stop', body: {});
+
+  // ── Admin ──
+  Future<List<Map<String, dynamic>>> fetchAdminUsers() async =>
+      ((await _getJson('/admin/users') as Map<String, dynamic>)['users'] as List).cast<Map<String, dynamic>>();
+
+  Future<List<Map<String, dynamic>>> fetchOrganizations() async =>
+      ((await _getJson('/admin/organizations') as Map<String, dynamic>)['organizations'] as List).cast<Map<String, dynamic>>();
+
+  /// Changes a person's role, organisation or active state; returns the saved user.
+  Future<Map<String, dynamic>> changeUser(int id, Map<String, dynamic> change) async =>
+      await _send('PATCH', '/admin/users/$id', body: change) as Map<String, dynamic>;
+
+  Future<void> createOrganization(String name, String type, List<String> upiHandles) async => await _send(
+      'POST', '/admin/organizations', body: {'name': name, 'type': type, 'upiHandles': upiHandles}, okStatus: 201);
 
   /// Records an event only the app sees (sign_in, share_report). Never throws:
   /// a missing log entry must not block the investigator.

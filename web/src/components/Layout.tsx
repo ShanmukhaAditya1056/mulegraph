@@ -17,6 +17,9 @@ import {
   LogOut,
   Menu,
   Users,
+  Bell,
+  AtSign,
+  History,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -35,6 +38,7 @@ const groups: { name: string; items: NavItem[] }[] = [
     name: 'Monitor',
     items: [
       { text: 'Dashboard', icon: <LayoutDashboard size={18} />, path: '/dashboard' },
+      { text: 'Alerts', icon: <Bell size={18} />, path: '/alerts' },
       { text: 'Transactions', icon: <ArrowRightLeft size={18} />, path: '/transactions' },
       { text: 'Analytics', icon: <BarChart2 size={18} />, path: '/analytics' },
     ],
@@ -43,6 +47,7 @@ const groups: { name: string; items: NavItem[] }[] = [
     name: 'Investigate',
     items: [
       { text: 'Cases', icon: <Briefcase size={18} />, path: '/cases', roles: CASE_READERS },
+      { text: 'Check UPI', icon: <AtSign size={18} />, path: '/check-upi' },
       { text: 'Investigations', icon: <Search size={18} />, path: '/investigations' },
       { text: 'Networks', icon: <Network size={18} />, path: '/networks' },
       { text: 'Timeline', icon: <Clock size={18} />, path: '/timeline' },
@@ -61,9 +66,10 @@ const groups: { name: string; items: NavItem[] }[] = [
 ];
 
 const settingsItem: NavItem = { text: 'Settings', icon: <Settings size={18} />, path: '/settings' };
+const activityItem: NavItem = { text: 'Your activity', icon: <History size={18} />, path: '/activity' };
 
 const titles: Record<string, string> = Object.fromEntries(
-  [...groups.flatMap((g) => g.items), settingsItem].map((i) => [i.path, i.text]),
+  [...groups.flatMap((g) => g.items), settingsItem, activityItem].map((i) => [i.path, i.text]),
 );
 
 const isActive = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
@@ -153,6 +159,7 @@ const Layout: React.FC = () => {
       </Box>
 
       <Box sx={{ px: 1.5, py: 1.5, borderTop: `1px solid ${tokens.ruleOnInk}`, display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+        <NavButton item={activityItem} active={isActive(location.pathname, activityItem.path)} onClick={() => go(activityItem.path)} />
         <NavButton item={settingsItem} active={isActive(location.pathname, settingsItem.path)} onClick={() => go(settingsItem.path)} />
         <ButtonBase
           data-testid="nav-logout"
