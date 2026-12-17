@@ -3,7 +3,9 @@
   "private": true,
   "description": "API performance suite: k6 profiles (smoke, baseline, stress, spike, endurance) run against the disposable QA environment, with JSON/Excel/Markdown reports.",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "smoke": "node perf.mjs --profile smoke",
     "baseline": "node perf.mjs --profile baseline",
@@ -14,5 +16,8 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "exceljs": "4.4.0"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

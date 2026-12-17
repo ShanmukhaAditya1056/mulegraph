@@ -5,6 +5,15 @@ import { logActivity } from '../middleware/activity';
 
 const router = Router();
 
+/** Adds each account's suspect tier (high, medium, low; null if not scored yet) to both ends of every edge. */
+const withTiers = async (edges: any[]) => {
+  const ids = [...new Set(edges.flatMap((e) => [e.source.id, e.target.id]))];
+  const rows = ids.length ? (await query('SELECT account_id, tier FROM account_risk WHERE account_id = ANY($1)', [ids])).rows : [];
+  const tiers = new Map(rows.map((r: any) => [r.account_id, r.tier]));
+  const end = (n: any) => ({ ...n, tier: tiers.get(n.id) ?? null });
+  return edges.map((e) => ({ ...e, source: end(e.source), target: end(e.target) }));
+};
+
 // GET /api/accounts/search?q=&tier=all|high|medium|low&limit=30&offset=0
 // Every account ranked by its suspect score (account_risk, refreshed every 5 minutes).
 // q matches part of an account ID or UPI ID.
@@ -94,7 +103,7 @@ router.get('/:id', logActivity('view_account', (req) => String(req.params.id)), 
     let neo4jData = null;
     const session = driver.session();
     try {
-      const accResult = await session.run(`MATCH (a:Account {id: $id}) RETURN a.name AS name, a.upi_id AS upi_id, a.is_mule AS is_mule`, { id });
+      const accResult = await session.run(`MATCH (a:Account {id: $id}) RETURN a.name AS name, a.upi_id AS upi_id`, { id });
       if (accResult.records.length > 0) {
         neo4jData = accResult.records[0].toObject();
       }
@@ -150,13 +159,13 @@ router.get('/:id/network', async (req: Request, res: Response) => {
       const target = isOutgoing ? b : a;
 
       edges.push({
-        source: { id: source.id, label: source.upi_id || source.id, isMule: source.is_mule },
-        target: { id: target.id, label: target.upi_id || target.id, isMule: target.is_mule },
+        source: { id: source.id, label: source.upi_id || source.id },
+        target: { id: target.id, label: target.upi_id || target.id },
         amount: r.amount ? `₹${r.amount}` : ''
       });
     });
 
-    res.json({ account_id: id, edges });
+    res.json({ account_id: id, edges: await withTiers(edges) });
   } catch (error) {
     // Neo4j down: build the same 1-hop network from the payments table instead.
     try {
@@ -181,7 +190,7 @@ router.get('/:id/network', async (req: Request, res: Response) => {
         total: parseFloat(r.total),
         payments: parseInt(r.payments),
       }));
-      res.json({ account_id: id, edges, source: 'postgres' });
+      res.json({ account_id: id, edges: await withTiers(edges), source: 'postgres' });
     } catch (pgError) {
       console.error(pgError);
       res.status(500).json({ error: 'Graph DB error' });

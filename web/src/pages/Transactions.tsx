@@ -3,7 +3,7 @@ import {
   Box, Card, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TablePagination, TextField, InputAdornment, IconButton, Tooltip
 } from '@mui/material';
-import { Search, Filter, Download } from 'lucide-react';
+import { Search, Download } from 'lucide-react';
 import { tokens, monoText } from '../theme';
 import { PageHeader, RiskChip } from '../components/ui';
 import axios from 'axios';
@@ -87,7 +87,7 @@ const Transactions: React.FC = () => {
     <Box>
       <PageHeader
         title="Transactions"
-        description="Monitor and filter all real-time financial flows across the network."
+        description="Every recorded payment, newest first. The band reflects the amount only, not a model score."
         actions={
           <>
             <TextField
@@ -107,7 +107,6 @@ const Transactions: React.FC = () => {
                 }
               }}
             />
-            <IconButton data-testid="transactions-filter-button" aria-label="Filter" sx={iconButton}><Filter size={17} /></IconButton>
             <Tooltip title="Download the listed payments (CSV)">
               <IconButton data-testid="transactions-download-button" aria-label="Download the listed payments (CSV)" onClick={downloadCsv} sx={iconButton}><Download size={17} /></IconButton>
             </Tooltip>
@@ -125,7 +124,7 @@ const Transactions: React.FC = () => {
                 <TableCell>Sender Account</TableCell>
                 <TableCell>Receiver Account</TableCell>
                 <TableCell align="right">Amount (INR)</TableCell>
-                <TableCell sx={{ pr: 2.5 }}>Risk Level</TableCell>
+                <TableCell sx={{ pr: 2.5 }}>Amount Band</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>

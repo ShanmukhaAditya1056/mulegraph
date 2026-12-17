@@ -158,13 +158,13 @@ describe('accounts', () => {
     expect(r.body.upi_id).toBe(expected.mule.upi);
   });
 
-  kase({ ...C, id: 'API-ACCOUNTS-DETAIL-GRAPH-001', priority: 'P2', title: 'Account detail includes the graph name and mule flag', needs: ['neo4j'],
-    steps: ['GET /api/accounts/MULE01'], fixtureRef: 'seed:MULE01', expected: 'name "QA Mule One", is_mule true, risk row present' },
+  kase({ ...C, id: 'API-ACCOUNTS-DETAIL-GRAPH-001', priority: 'P2', title: 'Account detail includes the graph name and never the answer-key label', needs: ['neo4j'],
+    steps: ['GET /api/accounts/MULE01'], fixtureRef: 'seed:MULE01', expected: 'name "QA Mule One", no is_mule field, risk row present' },
   async (_c, observe) => {
     const r = await get('/api/accounts/MULE01', { as: me.token });
-    observe({ name: r.body.name, is_mule: r.body.is_mule, risk: r.body.risk });
+    observe({ name: r.body.name, fields: Object.keys(r.body), risk: r.body.risk });
     expect(r.body.name).toBe(accounts.find((a) => a.id === 'MULE01').name);
-    expect(r.body.is_mule).toBe(true);
+    expect(r.text).not.toMatch(/is_?mule/i);
     expect(r.body.risk).toBeTruthy();
   });
 
@@ -232,14 +232,15 @@ describe('dashboard', () => {
     expect(r.body.kpis.totalVolume).toBe(expected.totalVolume);
   });
 
-  kase({ ...D, id: 'API-DASHBOARD-STATS-GRAPH-001', priority: 'P2', title: 'Dashboard account and mule counts come from the graph', needs: ['neo4j'],
-    steps: ['GET /api/dashboard/stats'], fixtureRef: 'seed:all', expected: `${accounts.length} accounts, ${expected.muleAccounts} mule accounts` },
+  kase({ ...D, id: 'API-DASHBOARD-STATS-GRAPH-001', priority: 'P2', title: 'Dashboard account and risk counts come from the payments and suspect scores',
+    steps: ['GET /api/dashboard/stats'], fixtureRef: 'seed:all', expected: `${expected.totalAccounts} accounts; riskAccounts = High tier of /accounts/search; no ring of 3 suspects in the seed` },
   async (_c, observe) => {
     const r = await get('/api/dashboard/stats', { as: me.token });
     observe(r.body.kpis);
-    expect(r.body.kpis.totalAccounts).toBe(accounts.length);
-    expect(r.body.kpis.riskAccounts).toBe(expected.muleAccounts);
-    expect(r.body.kpis.suspiciousNetworks).toBe(Math.floor(expected.muleAccounts / 3));
+    const high = (await get('/api/accounts/search', { as: me.token })).body.counts.high;
+    expect(r.body.kpis.totalAccounts).toBe(expected.totalAccounts);
+    expect(r.body.kpis.riskAccounts).toBe(high);
+    expect(r.body.kpis.suspiciousNetworks).toBe(0);
   });
 
   kase({ ...D, id: 'API-DASHBOARD-RECENT-001', priority: 'P2', title: 'Recent payments are the five newest',
@@ -459,13 +460,6 @@ describe('networks', () => {
     expect(r.body.nodes).toBe(1);
   });
 
-  kase({ ...N, id: 'API-NETWORKS-MONEY-FLOW-001', priority: 'P3', tags: ['regression', 'static-ui'], title: 'Money-flow endpoint returns its placeholder contract',
-    steps: ['GET /api/networks/x/money-flow'], fixtureRef: null, expected: '200 { network_id: "x", money_flow: [] } (placeholder: no flow logic exists)' },
-  async (_c, observe) => {
-    const r = await get('/api/networks/x/money-flow', { as: me.token });
-    observe(r.body);
-    expect(r.body).toEqual({ network_id: 'x', money_flow: [] });
-  });
 });
 
 describe('analysis (ML service)', () => {
@@ -483,78 +477,38 @@ describe('analysis (ML service)', () => {
     expect(Array.isArray(r.body.explanations)).toBe(true);
   });
 
-  kase({ ...M, id: 'API-ANALYSIS-GET-UNKNOWN-001', priority: 'P3', title: 'GET analysis for an account the model does not know returns the documented default',
-    steps: ['GET /api/analysis/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '200 { risk_level: Low, overall_score: 0.1, explanations: [] }' },
+  kase({ ...M, id: 'API-ANALYSIS-GET-UNKNOWN-001', priority: 'P2', title: 'GET analysis gives no score for an account the model has not scored',
+    steps: ['GET /api/analysis/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '200 { scored: false, explanations: [] } and no score' },
   async (_c, observe) => {
     const r = await get('/api/analysis/NO-SUCH-ACCOUNT', { as: me.token });
     observe(r.body);
-    expect(r.body).toEqual({ id: 'NO-SUCH-ACCOUNT', risk_level: 'Low', overall_score: 0.1, explanations: [] });
+    expect(r.body).toEqual({ id: 'NO-SUCH-ACCOUNT', scored: false, explanations: [] });
   });
 
-  kase({ ...M, id: 'API-ANALYSIS-ACCOUNT-001', priority: 'P2', title: 'POST analysis/account scores a known account',
-    steps: ['POST /api/analysis/account { account_id: MULE01 }'], fixtureRef: 'seed:MULE01', expected: '200 with id MULE01' },
+  kase({ ...M, id: 'API-MODEL-METRICS-001', feature: 'API-MODEL', priority: 'P2', title: 'Model metrics name the model that scores accounts',
+    steps: ['GET /api/model/metrics', 'GET /api/analysis/MULE01'], fixtureRef: 'seed:MULE01', expected: '200; same model name in both; precision and recall in [0,1]; comparison rows present' },
   async (_c, observe) => {
-    const r = await post('/api/analysis/account', { account_id: 'MULE01' }, { as: me.token });
-    observe(r.body);
+    const r = await get('/api/model/metrics', { as: me.token });
+    const scored = await get('/api/analysis/MULE01', { as: me.token });
+    observe({ model: r.body.model, metrics: r.body.test_metrics });
     expect(r.status).toBe(200);
-    expect(r.body.id).toBe('MULE01');
+    expect(r.body.model).toBe(scored.body.model);
+    for (const k of ['Precision', 'Recall']) { expect(r.body.test_metrics[k]).toBeGreaterThanOrEqual(0); expect(r.body.test_metrics[k]).toBeLessThanOrEqual(1); }
+    expect(r.body.comparison.length).toBeGreaterThan(0);
   });
 
-  kase({ ...M, ...defect('api/src/routes/analysis.ts (POST /account)', 'a missing account_id becomes "acc_01", the ML service answers 404 and the API returns 500'),
-    id: 'API-ANALYSIS-ACCOUNT-MISSING-001', priority: 'P2',
-    title: 'POST analysis/account without an account is a client error', steps: ['POST /api/analysis/account {}'], fixtureRef: null, expected: '400 or 404, not 500' },
+  kase({ ...A, module: 'Analysis', feature: 'API-ANALYSIS', id: 'API-REMOVED-FAKES-001', priority: 'P1', tags: ['regression', 'security'], title: 'Endpoints that returned made-up results are gone',
+    steps: ['Call each removed endpoint'], fixtureRef: null, expected: '404 from all of them' },
   async (_c, observe) => {
-    const r = await post('/api/analysis/account', {}, { as: me.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect([400, 404]).toContain(r.status);
+    const status = {};
+    for (const p of ['analysis/account', 'analysis/transaction', 'analysis/network', 'analysis/fast-scan', 'transactions/analyze', 'incidents/CASE-QA-001/evidence']) {
+      status[p] = (await post(`/api/${p}`, {}, { as: me.token })).status;
+    }
+    status['networks/x/money-flow'] = (await get('/api/networks/x/money-flow', { as: me.token })).status;
+    observe(status);
+    expect(new Set(Object.values(status))).toEqual(new Set([404]));
   });
 
-  kase({ ...M, id: 'API-ANALYSIS-FAST-SCAN-001', priority: 'P2', title: 'Fast scan summarises the ML result for an account',
-    steps: ['POST /api/analysis/fast-scan { query: MULE01 }'], fixtureRef: 'seed:MULE01', expected: '200 success with account_id MULE01, upper-case risk level and indicators' },
-  async (_c, observe) => {
-    const r = await post('/api/analysis/fast-scan', { query: 'MULE01' }, { as: me.token });
-    observe(r.body);
-    expect(r.body.success).toBe(true);
-    expect(r.body.analysis.account_id).toBe('MULE01');
-    expect(r.body.analysis.risk_level).toBe(r.body.analysis.risk_level.toUpperCase());
-    expect(Array.isArray(r.body.analysis.indicators)).toBe(true);
-  });
-
-  kase({ ...M, ...defect('api/src/routes/analysis.ts (POST /fast-scan)', 'an account unknown to the model makes the ML service answer 404 and the API return 500'),
-    id: 'API-ANALYSIS-FAST-SCAN-UNKNOWN-001', priority: 'P2',
-    title: 'Fast scan of an unknown account is a client error', steps: ['POST /api/analysis/fast-scan { query: nobody@nowhere }'], fixtureRef: null, expected: '404 (or 400), not 500' },
-  async (_c, observe) => {
-    const r = await post('/api/analysis/fast-scan', { query: 'nobody@nowhere' }, { as: me.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect([400, 404]).toContain(r.status);
-  });
-
-  kase({ ...M, ...defect('api/src/routes/analysis.ts (POST /transaction)', 'calls ML /analyze-transaction, which the ML service does not define, so every request fails with 500'),
-    id: 'API-ANALYSIS-TRANSACTION-001', priority: 'P2',
-    title: 'POST analysis/transaction analyses a seeded payment', steps: [`POST /api/analysis/transaction { transaction_id: ${transactions[0].transactionId} }`],
-    fixtureRef: `seed:${transactions[0].transactionId}`, expected: '200 with a risk result' },
-  async (_c, observe) => {
-    const r = await post('/api/analysis/transaction', { transaction_id: transactions[0].transactionId }, { as: me.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect(r.status).toBe(200);
-  });
-
-  kase({ ...M, ...defect('api/src/routes/analysis.ts (POST /network)', 'calls ML /analyze-network, which the ML service does not define, so every request fails with 500'),
-    id: 'API-ANALYSIS-NETWORK-001', priority: 'P2',
-    title: 'POST analysis/network analyses a network', steps: ['POST /api/analysis/network { network_id: MULE01 }'], fixtureRef: 'seed:MULE01', expected: '200 with a risk result' },
-  async (_c, observe) => {
-    const r = await post('/api/analysis/network', { network_id: 'MULE01' }, { as: me.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect(r.status).toBe(200);
-  });
-
-  kase({ ...M, id: 'API-ANALYSIS-ERROR-BODY-001', priority: 'P2', tags: ['security', 'regression'], title: 'Analysis failures return a generic message without internals',
-    steps: ['POST /api/analysis/network {} (fails today)'], fixtureRef: null, expected: 'body is { error: "Server error" } with no stack, path or SQL' },
-  async (_c, observe) => {
-    const r = await post('/api/analysis/network', {}, { as: me.token });
-    observe({ status: r.status, body: r.text, leaks: leaksInternals(r.text) });
-    expect(leaksInternals(r.text)).toEqual([]);
-  });
 });
 
 describe('activity is recorded for reads', () => {

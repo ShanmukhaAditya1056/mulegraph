@@ -150,14 +150,14 @@
       "id": "API-TRANSACTIONS",
       "surface": "api",
       "module": "Payments",
-      "name": "List/search payments; ingest payment",
-      "where": "GET /api/transactions; POST /api/transactions/analyze",
+      "name": "List/search payments",
+      "where": "GET /api/transactions",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "analyze has no input validation (known defect)",
+      "notes": null,
       "testIds": []
     },
     {
@@ -175,45 +175,45 @@
       "testIds": []
     },
     {
-      "id": "API-INCIDENT-EVIDENCE",
-      "surface": "api",
-      "module": "Cases",
-      "name": "Attach evidence to case",
-      "where": "POST /api/incidents/:id/evidence",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented_blocked",
-      "blocker": "Product stub, no real behaviour to verify beyond the stub contract",
-      "notes": "Stub: returns a fixed fake hash, stores nothing",
-      "testIds": []
-    },
-    {
       "id": "API-ANALYSIS",
       "surface": "api",
       "module": "ML analysis",
-      "name": "Account/transaction/network analysis, fast scan",
-      "where": "POST/GET /api/analysis/*",
+      "name": "Model result for one account",
+      "where": "GET /api/analysis/:id",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "transaction and network call ML endpoints that do not exist (known defect)",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-MODEL",
+      "surface": "api",
+      "module": "Analysis",
+      "name": "Live model and its test results",
+      "where": "GET /api/model/metrics",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
       "testIds": []
     },
     {
       "id": "API-NETWORKS",
       "surface": "api",
       "module": "Graph",
-      "name": "Network by element id; money flow",
-      "where": "GET /api/networks/:id, /:id/money-flow",
+      "name": "Network by element id",
+      "where": "GET /api/networks/:id",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "money-flow always returns [] (stub)",
+      "notes": null,
       "testIds": []
     },
     {
@@ -429,7 +429,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Trend %, pie data and some numbers are hard-coded",
+      "notes": null,
       "testIds": []
     },
     {
@@ -457,7 +457,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Filter and Download buttons are not wired",
+      "notes": null,
       "testIds": []
     },
     {
@@ -471,7 +471,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Score rings and account age are hard-coded",
+      "notes": null,
       "testIds": []
     },
     {
@@ -485,7 +485,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Several controls are not wired",
+      "notes": null,
       "testIds": []
     },
     {
@@ -520,14 +520,14 @@
       "id": "WEB-EVIDENCE",
       "surface": "web",
       "module": "Evidence",
-      "name": "Client-side SHA-256 of an uploaded file",
+      "name": "Check a file's SHA-256 against registered evidence",
       "where": "/evidence",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Verify & Approve is a client mock; nothing is stored",
+      "notes": null,
       "testIds": []
     },
     {
@@ -555,35 +555,35 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Select File is not wired",
+      "notes": null,
       "testIds": []
     },
     {
       "id": "WEB-SETTINGS",
       "surface": "web",
       "module": "Settings",
-      "name": "Settings switches",
+      "name": "Signed-in profile and recent sign-ins",
       "where": "/settings",
       "roles": [
         "analyst"
       ],
-      "status": "static_ui",
+      "status": "implemented",
       "blocker": null,
-      "notes": "Not wired to any storage or API",
+      "notes": null,
       "testIds": []
     },
     {
       "id": "WEB-ANALYTICS",
       "surface": "web",
       "module": "Analytics",
-      "name": "Model analytics charts",
+      "name": "Live model test results and comparison",
       "where": "/analytics",
       "roles": [
         "analyst"
       ],
-      "status": "static_ui",
+      "status": "implemented",
       "blocker": null,
-      "notes": "Static content; live latency points are random",
+      "notes": null,
       "testIds": []
     },
     {

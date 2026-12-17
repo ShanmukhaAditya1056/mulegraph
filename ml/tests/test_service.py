@@ -99,3 +99,11 @@ def test_every_feature_has_a_plain_description():
     row = pd.Series({f: 1.0 for f in FEATURES})
     for name in FEATURES:
         assert isinstance(main.DESCRIBE[name](row[name], row), str)
+
+
+def test_model_serves_the_stored_test_results(client):
+    body = client.get('/model').json()
+    assert body['model'] == main.INFO['model']
+    assert body['test_metrics'] == main.INFO['test_metrics']
+    assert any(r['model'] == main.INFO['model'] for r in body['comparison'])
+    assert all(r['F1'] is None or 0 <= r['F1'] <= 1 for r in body['comparison'])

@@ -46,7 +46,7 @@ const StepArt: React.FC<{ step: number }> = ({ step }) => (
 const steps = [
   { title: 'Payments come in', body: 'UPI transfers stream in and are stored as they arrive.' },
   { title: 'They become a graph', body: 'Every account is a node and every payment an edge, so money hopping between accounts shows up as a path.' },
-  { title: 'Each account gets a score', body: 'A graph model and a tabular model score each account for mule behaviour, and list the reasons.' },
+  { title: 'Each account gets a score', body: 'Rules and a trained model score each account for mule behaviour, and list the reasons.' },
   { title: 'You open a case', body: 'Follow the timeline, check evidence files against their SHA-256 hash, and print a report.' },
 ];
 
@@ -66,7 +66,7 @@ const MiniScore = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, height: 130 }}>
     <ScoreRing score={87} size={84} />
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.75 }}>
-      {['Receives from 14 new senders', 'Forwards 96% within an hour', 'Two hops from a flagged mule'].map((r) => (
+      {['14 different senders', 'Pays out 96% of what it gets', 'Sends money on within 4 min'].map((r) => (
         <Typography component="li" key={r} variant="body2" sx={{ color: 'text.secondary', '&::before': { content: '""', display: 'inline-block', width: 6, height: 6, borderRadius: '50%', bgcolor: tokens.seal, mr: 1, verticalAlign: 'middle' } }}>
           {r}
         </Typography>

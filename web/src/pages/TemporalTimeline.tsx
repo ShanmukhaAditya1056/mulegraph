@@ -17,7 +17,7 @@ import { API_ORIGIN } from '../lib/api';
 
 const TemporalTimeline: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialSearch = searchParams.get('account') || '1c6dcdcb';
+  const initialSearch = searchParams.get('account') ?? '';
   
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [targetAccount, setTargetAccount] = useState(initialSearch);
@@ -84,7 +84,7 @@ const TemporalTimeline: React.FC = () => {
   const indicators: { label: string; value: React.ReactNode; testId: string; icon: React.ReactNode; tone?: 'seal' | 'ochre' }[] = [
     { label: 'Transaction Velocity', value: stats.velocity, testId: 'timeline-stat-velocity', icon: <Zap size={16} />, tone: stats.isBurst ? 'seal' : undefined },
     { label: 'Avg Holding Time', value: stats.avgHoldingTime, testId: 'timeline-stat-avg-holding-time', icon: <Clock size={16} />, tone: shortHold ? 'ochre' : undefined },
-    { label: 'Account Age', value: '14 Days', testId: 'timeline-stat-account-age', icon: <Activity size={16} /> },
+    { label: 'First Seen', value: timeline.length ? new Date(timeline[0].timestamp).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—', testId: 'timeline-stat-first-seen', icon: <Activity size={16} /> },
     { label: 'Fan-in / Fan-out', value: `${stats.fanIn} In / ${stats.fanOut} Out`, testId: 'timeline-stat-fan-in-out', icon: <TrendingUp size={16} />, tone: fanInHeavy ? 'seal' : undefined },
   ];
 
@@ -124,8 +124,8 @@ const TemporalTimeline: React.FC = () => {
             </Box>
             <Typography data-testid="timeline-summary" variant="body2" sx={{ color: 'text.secondary', mt: 2.5 }}>
               {stats.isBurst
-                ? "The account shows a classic rapid collection and immediate onward transfer pattern. Funds are held for a very short time before being forwarded, highly indicative of a layering mule account."
-                : "The account shows normal transaction patterns with standard holding periods."}
+                ? "The account shows a rapid collection and immediate onward transfer pattern. Funds are held for a very short time before being forwarded, which is typical of a layering mule account."
+                : timeline.length > 0 && 'No rapid collect-and-forward pattern in these payments.'}
             </Typography>
           </Panel>
         </Grid>
@@ -133,7 +133,7 @@ const TemporalTimeline: React.FC = () => {
         <Grid size={{ xs: 12, md: 8 }}>
           <Panel
             title="Chronological events"
-            description={<>Payments for <Box component="span" sx={{ ...monoText, color: tokens.ink }}>{targetAccount}</Box>, oldest first</>}
+            description={targetAccount && <>Payments for <Box component="span" sx={{ ...monoText, color: tokens.ink }}>{targetAccount}</Box>, oldest first</>}
             actions={stats.isBurst ? (
               <Box data-testid="timeline-layering-chip" component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1, height: 26, borderRadius: 1, bgcolor: tokens.seal, color: tokens.white, fontSize: '0.75rem', fontWeight: 600 }}>
                 <AlertTriangle size={13} />
@@ -145,7 +145,7 @@ const TemporalTimeline: React.FC = () => {
             {loading ? (
               <Typography data-testid="timeline-loading" align="center" sx={{ my: 6, color: 'text.secondary' }}>Loading timeline...</Typography>
             ) : timeline.length === 0 ? (
-              <Typography data-testid="timeline-empty" align="center" sx={{ my: 6, color: 'text.secondary' }}>No transactions found for this account.</Typography>
+              <Typography data-testid="timeline-empty" align="center" sx={{ my: 6, color: 'text.secondary' }}>{targetAccount ? 'No transactions found for this account.' : 'Enter an account ID to see its payments.'}</Typography>
             ) : (
               <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, position: 'relative' }}>
                 {/* The rail */}

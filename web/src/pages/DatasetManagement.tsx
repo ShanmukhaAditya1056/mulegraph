@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button, Snackbar, Alert, Grid, alpha } from '@mui/material';
-import { UploadCloud, Play, StopCircle } from 'lucide-react';
+import { Play, StopCircle } from 'lucide-react';
 import { tokens } from '../theme';
 import { PageHeader, Panel, Tag } from '../components/ui';
 import axios from 'axios';
@@ -29,21 +29,9 @@ const DatasetManagement: React.FC = () => {
 
   return (
     <Box>
-      <PageHeader title="Dataset management" description="Manage synthetic UPI datasets and Live Simulation modes." />
+      <PageHeader title="Dataset management" description="Start or stop the stream of synthetic payments." />
 
       <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Panel title="Upload synthetic data" sx={{ height: '100%' }}>
-            <Box sx={{ border: `1px dashed ${tokens.edge}`, borderRadius: 1, bgcolor: tokens.paper, p: 4, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-              <UploadCloud size={32} color={tokens.muted} />
-              <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 360 }}>
-                Upload CSV datasets containing synthetic UPI transactions for model retraining or baseline testing.
-              </Typography>
-              <Button data-testid="dataset-select-file" variant="outlined" sx={{ mt: 1 }}>Select File</Button>
-            </Box>
-          </Panel>
-        </Grid>
-
         <Grid size={{ xs: 12, md: 6 }}>
           <Panel
             sx={{ height: '100%', borderColor: simulating ? tokens.seal : tokens.rule, boxShadow: simulating ? `inset 3px 0 0 ${tokens.seal}` : 'none' }}
@@ -55,7 +43,7 @@ const DatasetManagement: React.FC = () => {
               {simulating && <Tag tone="seal">Streaming</Tag>}
             </Box>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-              Inject synthetic task-scam and investment-scam flows into the transaction stream to demonstrate real-time graph updating.
+              Adds one random synthetic payment every 3 seconds between seven demo accounts. They are saved with your other payments.
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 1.5, pt: 2.5, borderTop: `1px solid ${tokens.rule}` }}>

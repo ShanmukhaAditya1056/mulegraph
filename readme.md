@@ -1,106 +1,146 @@
 # MuleGraph AI
 
-![MuleGraph Header](https://via.placeholder.com/1000x300.png?text=MuleGraph+AI+-+Intelligent+Money+Mule+Detection)
+MuleGraph AI helps fraud investigators find **money-mule accounts** in UPI payment data: accounts that receive
+money from many people and quickly pass it on. It scores every account, explains the score in plain language, draws
+the payment network around an account, and keeps cases and evidence hashes in one place.
 
-MuleGraph AI is a comprehensive, real-time investigation platform designed to detect, visualize, and analyze money mule networks and suspicious financial layering activities. Built on a powerful microservices architecture, it seamlessly blends traditional tabular machine learning with advanced Graph Neural Networks (GraphSAGE) to uncover hidden transaction clusters that traditional rule-based systems miss.
+There is a web app and an Android app. Both use the same API and the same sign-in.
 
-## 🚀 Features
+> **All data in this project is synthetic.** The payments come from a generator and a simulator, and the model is
+> trained and tested on self-labelled synthetic accounts. Its test scores show that the pipeline works. They do not
+> show how it would do on real bank payments.
 
-- **Real-Time Detection Dashboard:** Live monitoring of transactions and risk scores powered by WebSockets.
-- **Interactive Network Visualization:** Deep-dive into transactional relationships using Cytoscape.js. Visually identify cash-out bottlenecks and layering rings.
-- **Advanced ML Pipeline:** 
-  - *GraphSAGE* for structural network analysis.
-  - *Hybrid Fusion* models combining tabular and graph embeddings for 95%+ precision.
-- **Explainable AI (XAI):** SHAP-based feature importance integrated directly into the UI to explain *why* an account was flagged (e.g., Fan-in/out ratios, velocity bursts).
-- **Temporal Timeline:** Heuristic-based temporal analysis identifying rapid transaction bursts and unusual holding times.
-- **Case Management & Evidence Verification:** Robust case building with client-side SHA-256 cryptographic hashing for untampered evidence uploading.
-- **Automated Reporting:** Generate, preview, and download clean, print-ready PDF investigation reports.
+## What it does today
 
-## 🏗️ Architecture
+- **Suspect score for every account.** Half comes from rules (many senders, quick pass-through, fast cash-outs,
+  bursts of payments), half from a Random Forest model. High is 70 and above, Medium 40 to 69.
+- **Reasons.** Each score lists what drove it, such as "9 senders" or "Pays out 96% of what it gets". The AI
+  explanation page also shows which features stand out compared with other accounts.
+- **Payment network.** An interactive graph of who paid an account and who it paid, with High and Medium accounts marked.
+- **Timeline.** Every payment of an account in order, with average holding time and bursts.
+- **Dashboard.** Totals, weekly volume, High accounts, rings of three or more linked suspects, and live payments.
+- **Cases.** Open a case on a suspect account, then search and filter cases.
+- **Evidence check.** The file's SHA-256 hash is computed on your device and compared with registered evidence. The
+  file is never uploaded.
+- **Reports.** A printable report for one account. Use the browser's print dialog to save it as a PDF.
+- **Model analytics.** The live model's stored test results, next to the models it was compared with.
 
-The project is structured as a robust monorepo with the following microservices:
+## How it is built
 
-- **`/web` (Frontend):** React 18, Vite, TypeScript, Material-UI (MUI), Recharts, Cytoscape.js.
-- **`/api` (Backend Core):** Node.js, Express, TypeScript, Socket.io.
-  - *Databases:* PostgreSQL (relational/incidents) & Neo4j (graph relations).
-  - *Auth:* Firebase Authentication.
-- **`/ml` (AI Engine):** Python, FastAPI, PyTorch, PyTorch Geometric (PyG).
-- **`/data_generator` (Simulator):** Python scripts to inject synthetic financial data and mule patterns for testing.
+| Folder | Part | Main technology |
+|---|---|---|
+| `web/` | Web app | React, Vite, TypeScript, MUI, Recharts, Cytoscape.js |
+| `mobile/` | Android app | Flutter |
+| `api/` | API and live events | Node.js, Express, TypeScript, Socket.IO |
+| `ml/` | Scoring service | Python, FastAPI, scikit-learn |
+| `data_generator/` | Synthetic accounts and payments | Python |
+| `automation/` | Browser, Android, security and performance tests | Selenium, Appium, Vitest, k6 |
 
-## ⚙️ Prerequisites
+PostgreSQL stores payments, cases and scores. Neo4j stores the payment graph; if it is down, the API builds the same
+one-step network from PostgreSQL. Firebase Authentication handles sign-in.
 
-Before you begin, ensure you have the following installed:
-- Node.js (v18+)
-- Python (3.9+)
-- PostgreSQL
-- Neo4j Desktop or Server
-- A Firebase Project (for Authentication)
+[APPLICATION_OVERVIEW.md](APPLICATION_OVERVIEW.md) explains every part in detail, and
+[ML_TRAINING_SUMMARY.md](ML_TRAINING_SUMMARY.md) covers the model.
 
-## 🛠️ Installation & Setup
+## Run it locally
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/ShanmukhaAditya1056/mulegraph.git
-cd mulegraph
+You need Node.js 24 or later, Python 3.12 or later, PostgreSQL, Neo4j and a Firebase project with email and Google
+sign-in turned on.
+
+### 1. API
+
+Create an empty PostgreSQL database, then create `api/.env`:
+
+```env
+PORT=5000
+PG_HOST=localhost
+PG_PORT=5432
+PG_DATABASE=muleai
+PG_USER=postgres
+PG_PASSWORD=your_password
+NEO4J_URI=bolt://localhost:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=your_password
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_SERVICE_ACCOUNT_BASE64=your_service_account_json_in_base64
 ```
 
-### 2. Setup PostgreSQL & Neo4j
-- Ensure your local instances of Postgres (default port `5432`) and Neo4j (default port `7687`) are running.
-- Create a Postgres database named `muleai`.
-
-### 3. Backend (API) Setup
 ```bash
 cd api
 npm install
-```
-- Create an `.env` file in the `api` directory:
-  ```env
-  PORT=5000
-  PG_USER=postgres
-  PG_HOST=localhost
-  PG_DATABASE=muleai
-  PG_PASSWORD=your_password
-  PG_PORT=5432
-  NEO4J_URI=bolt://localhost:7687
-  NEO4J_USER=neo4j
-  NEO4J_PASSWORD=your_password
-  FIREBASE_SERVICE_ACCOUNT_BASE64=your_base64_encoded_firebase_json
-  ```
-- Initialize the databases and start the server:
-  ```bash
-  npx ts-node scripts/initDB.ts
-  npm run dev
-  ```
-
-### 4. Machine Learning (ML) Setup
-```bash
-cd ml
-python -m venv venv
-source venv/bin/activate  # Or `venv\Scripts\activate` on Windows
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+npx ts-node scripts/initDB.ts   # a new, empty database only: creates the tables and runs every migration
+npm run dev
 ```
 
-### 5. Frontend (Web) Setup
-```bash
-cd web
-npm install
-```
-- Create an `.env` file in the `web` directory containing your Firebase config keys.
-- Start the Vite development server:
-  ```bash
-  npm run dev
-  ```
+Do not run `initDB.ts` on a database that already has data. One of the migrations recreates the audit log.
 
-### 6. Run the Data Simulator
-To populate the dashboard with real-time flowing data:
+### 2. Synthetic data
+
 ```bash
 cd data_generator
+pip install -r requirements.txt
 python generate_data.py
 ```
 
-## 🔒 Security Notes
-This project utilizes Firebase Admin SDK for backend verification. Make sure your `serviceAccountKey.json` is Base64 encoded and strictly stored in your local `.env` variables to prevent accidental exposure to version control.
+It reads the same `api/.env`.
 
-## 📜 License
+### 3. Scoring service
+
+```bash
+cd ml
+python -m venv venv
+venv\Scripts\activate          # macOS and Linux: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --port 8000
+```
+
+It scores every account when it starts, then every 5 minutes.
+
+### 4. Web app
+
+Create `web/.env` with your Firebase web config (the `VITE_FIREBASE_*` keys), then:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. To add live payments, press **Start Live Simulation** on the Overview page.
+
+### 5. Android app
+
+```bash
+cd mobile
+flutter run                     # emulator; for a USB phone, see section 11 of APPLICATION_OVERVIEW.md
+```
+
+## Tests
+
+```bash
+python scripts/run_all_tests.py   # run with the Python in ml/venv; builds test-results/MuleGraph_test_results.xlsx
+```
+
+[automation/README.md](automation/README.md) covers the browser, Android, security and performance suites. They use
+their own database and sign-in emulator, never yours.
+
+## Security
+
+- Secrets belong in `.env` files, which are not committed.
+- Every API route except the health check needs a signed-in user with a verified email.
+- Account views, searches and opened cases are written to an audit log.
+- [docs/security-triage.md](docs/security-triage.md) lists the scanner findings and what was decided for each.
+
+## Roadmap
+
+Planned, **not built yet**. See [MULEGRAPH_2.0_PLAN.md](MULEGRAPH_2.0_PLAN.md).
+
+- Roles and organisations, so each bank sees only its own accounts and cases
+- Scoring each payment as it arrives
+- A full case workflow with approvals and a tamper-evident audit log
+- Graph neural networks, per-account explanations (SHAP) and evaluation on public datasets
+- A payee check before a payment is sent
+
+## License
+
 This project is licensed under the MIT License.

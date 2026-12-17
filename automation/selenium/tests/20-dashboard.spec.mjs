@@ -16,10 +16,11 @@ const KPIS = [
 
 describe('dashboard', function () {
   const b = useBrowser({ user: () => freshUser('dash') });
-  let stats; let recent;
+  let stats; let recent; let highAccounts;
   before(async function () {
     stats = (await api(b.user, 'GET', '/api/dashboard/stats')).kpis;
     recent = await api(b.user, 'GET', '/api/dashboard/recent-transactions');
+    highAccounts = (await api(b.user, 'GET', '/api/accounts/search')).counts.high;
   });
 
   for (const [key, field, label] of KPIS) {
@@ -38,12 +39,12 @@ describe('dashboard', function () {
 
   tc({
     ...base, id: 'WEB-DASHBOARD-KPI-SEED-001', title: 'KPIs match the seeded data set', priority: 'P1', tags: ['regression', 'critical'],
-    steps: ['Open /dashboard'], expected: `Total Transactions ${expected.totalTransactions}; Potential Risk Accounts ${expected.muleAccounts} (seeded mule accounts)`,
+    steps: ['Open /dashboard'], expected: `Total Transactions ${expected.totalTransactions}; Potential Risk Accounts = accounts in the High tier of /api/accounts/search`,
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.go('dashboard');
     await p.waitText('dashboard-kpi-total-transactions-value', num(expected.totalTransactions));
-    await p.waitText('dashboard-kpi-potential-risk-accounts-value', num(expected.muleAccounts));
+    await p.waitText('dashboard-kpi-potential-risk-accounts-value', num(highAccounts));
     ctx.actual = `${await p.text('dashboard-kpi-total-transactions-value')} payments, ${await p.text('dashboard-kpi-potential-risk-accounts-value')} risk accounts`;
   });
 

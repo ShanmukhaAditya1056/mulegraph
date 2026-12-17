@@ -43,31 +43,9 @@ const generateRandomTransaction = async () => {
       await session.close();
     }
 
-    // 3. Evaluate Risk via ML Pipeline
-    let risk_level = 'Low';
-    try {
-      const mlResponse = await fetch('http://localhost:8000/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transaction_id,
-          sender_id,
-          receiver_id,
-          amount: parseFloat(amount),
-          upi_id
-        })
-      });
-      // A 404 or 500 has no risk_level; use the rules below instead of sending none.
-      if (!mlResponse.ok) throw new Error(`ML answered ${mlResponse.status}`);
-      const mlResult = await mlResponse.json();
-      risk_level = mlResult.risk_level;
-      
-      // We could store anomalies or risk score in postgres/neo4j here if we wanted
-    } catch (err) {
-      console.warn('[Simulator] ML Pipeline unreachable. Falling back to rules.');
-      risk_level = parseFloat(amount) > 80000 ? 'High' : parseFloat(amount) > 40000 ? 'Medium' : 'Low';
-    }
-    
+    // 3. Amount band only. Accounts are scored every 5 minutes by the ML service, not per payment.
+    const risk_level = parseFloat(amount) > 80000 ? 'High' : parseFloat(amount) > 40000 ? 'Medium' : 'Low';
+
     // 4. Emit via WebSockets
     emit('new_transaction', {
       ...transaction,

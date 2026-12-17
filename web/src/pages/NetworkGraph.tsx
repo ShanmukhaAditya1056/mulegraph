@@ -13,15 +13,15 @@ import { tokens, fonts, monoText, scoreColor } from '../theme';
 import { PageHeader, Panel, Stat, RiskChip, ScoreRing, EmptyState } from '../components/ui';
 import { chart, nodeColors } from '../components/ui/chartTheme';
 import PaymentGraph from '../components/PaymentGraph';
-import { parseAmount } from '../components/paymentGraphData';
+import { networkElements, parseAmount } from '../components/paymentGraphData';
 
-// The searched account, known mules, and everyone they paid or were paid by.
+// The searched account, High-risk accounts, and everyone else it paid or was paid by.
 const COLORS: Record<string, string> = {
   target: nodeColors.focus,
   suspicious: nodeColors.mule,
   connected: nodeColors.normal,
 };
-const GROUP_NAMES: Record<string, string> = { target: 'Searched account', suspicious: 'Known mule', connected: 'Counterparty' };
+const GROUP_NAMES: Record<string, string> = { target: 'Searched account', suspicious: 'High-risk account', connected: 'Counterparty' };
 
 const tierLabel = (score: number) => (score >= 70 ? 'High Risk' : score >= 40 ? 'Medium Risk' : 'Low Risk');
 
@@ -37,7 +37,7 @@ const DetailRow: React.FC<{ label: string; value: React.ReactNode; testId: strin
 const NetworkGraph: React.FC = () => {
   const navigate = useNavigate();
   const cyRef = useRef<Core | null>(null);
-  const [searchQuery, setSearchQuery] = useState('1c6dcdcb');
+  const [searchQuery, setSearchQuery] = useState('');
   const [networkData, setNetworkData] = useState<any[]>([]);
   const [selectedNode, setSelectedNode] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -49,34 +49,13 @@ const NetworkGraph: React.FC = () => {
     setLoading(true);
     try {
       const netRes = await axios.get(`${API_ORIGIN}/api/accounts/${queryId}/network`, { withCredentials: true });
-      const elements: any[] = [];
-      const nodes = new Set();
-      if (netRes.data.edges) {
-         netRes.data.edges.forEach((edge: any) => {
-            const getGroup = (n: any) => n.id === queryId ? 'target' : (n.isMule ? 'suspicious' : 'connected');
-
-            if (!nodes.has(edge.source.id)) {
-                elements.push({ data: { id: edge.source.id, label: edge.source.label, group: getGroup(edge.source), mule: !!edge.source.isMule }});
-                nodes.add(edge.source.id);
-            }
-            if (!nodes.has(edge.target.id)) {
-                elements.push({ data: { id: edge.target.id, label: edge.target.label, group: getGroup(edge.target), mule: !!edge.target.isMule }});
-                nodes.add(edge.target.id);
-            }
-            elements.push({ data: { source: edge.source.id, target: edge.target.id, amount: edge.amount }});
-         });
-      }
-      setNetworkData(elements);
+      setNetworkData(networkElements(netRes.data.edges ?? [], queryId));
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchGraph(searchQuery);
-  }, []);
 
   // Resize the canvas when the graph area grows or shrinks
   useEffect(() => {
@@ -109,7 +88,7 @@ const NetworkGraph: React.FC = () => {
   const kpiData = [
     { title: 'Total Nodes', value: String(graphNodes.length), icon: <Users size={16} /> },
     { title: 'Total Transactions', value: String(graphEdges.length), icon: <Repeat size={16} /> },
-    { title: 'Suspicious Accounts', value: String(suspiciousCount), icon: <AlertTriangle size={16} />, tone: suspiciousCount > 0 ? ('seal' as const) : undefined },
+    { title: 'High-risk Counterparties', value: String(suspiciousCount), icon: <AlertTriangle size={16} />, tone: suspiciousCount > 0 ? ('seal' as const) : undefined },
     { title: 'Total Amount (INR)', value: `₹ ${graphAmount.toLocaleString('en-IN')}`, icon: <Activity size={16} /> },
   ];
 
@@ -127,7 +106,7 @@ const NetworkGraph: React.FC = () => {
     .slice(0, 8);
 
   const risk = selectedNode?.risk;
-  const nodeScore = risk ? Math.round(Number(risk.score)) : selectedNode?.is_mule ? 82 : 12;
+  const nodeScore = risk ? Math.round(Number(risk.score)) : null;
   const reasons: string[] = Array.isArray(risk?.reasons) ? risk.reasons : [];
   const graphHeight = expanded ? 860 : 640;
 
@@ -235,17 +214,22 @@ const NetworkGraph: React.FC = () => {
             {selectedNode ? (
               <Box data-testid="networks-node-details" sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }}>
                 <Box sx={{ px: 2.5, pt: 2.5, pb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
-                  <ScoreRing score={nodeScore} size={72} />
+                  {nodeScore !== null && <ScoreRing score={nodeScore} size={72} />}
                   <Box sx={{ minWidth: 0 }}>
                     <Typography data-testid="networks-node-title" sx={{ ...monoText, fontWeight: 600, fontSize: '1.0625rem', wordBreak: 'break-all' }}>
                       {selectedNode.account_id || selectedNode.id}
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 0.75, flexWrap: 'wrap' }}>
-                      <Typography data-testid="networks-node-risk-score" variant="body2" sx={{ fontWeight: 700, color: scoreColor(nodeScore) }}>
-                        {nodeScore}/100
-                      </Typography>
-                      <RiskChip testId="networks-node-risk-chip" level={tierLabel(nodeScore)} label={tierLabel(nodeScore)} />
-                      {selectedNode.is_mule && <RiskChip testId="networks-node-target-chip" level="mule" label="Target Account" />}
+                      {nodeScore === null ? (
+                        <Typography data-testid="networks-node-not-scored" variant="body2" sx={{ color: 'text.secondary' }}>Not scored yet</Typography>
+                      ) : (
+                        <>
+                          <Typography data-testid="networks-node-risk-score" variant="body2" sx={{ fontWeight: 700, color: scoreColor(nodeScore) }}>
+                            {nodeScore}/100
+                          </Typography>
+                          <RiskChip testId="networks-node-risk-chip" level={tierLabel(nodeScore)} label={tierLabel(nodeScore)} />
+                        </>
+                      )}
                     </Box>
                   </Box>
                 </Box>
@@ -257,7 +241,7 @@ const NetworkGraph: React.FC = () => {
                 </Tabs>
 
                 <Box sx={{ px: 2.5, py: 2, flexGrow: 1, overflowY: 'auto' }}>
-                  {reasons.length > 0 && (
+                  {nodeScore !== null && reasons.length > 0 && (
                     <Box sx={{ mb: 2, p: 1.5, borderRadius: 1, bgcolor: alpha(scoreColor(nodeScore), 0.06), borderLeft: `3px solid ${scoreColor(nodeScore)}` }}>
                       <Typography variant="caption" component="div" sx={{ mb: 0.5 }}>Why it scored this way</Typography>
                       {reasons.slice(0, 3).map((r) => (
@@ -267,13 +251,11 @@ const NetworkGraph: React.FC = () => {
                   )}
                   <DetailRow label="Account ID" testId="networks-node-account-id" mono value={selectedNode.account_id || selectedNode.id} />
                   <DetailRow label="UPI ID" testId="networks-node-upi-id" mono value={selectedNode.upi_id || 'N/A'} />
-                  <DetailRow label="Account Type" testId="networks-node-account-type" value="Individual" />
-                  <DetailRow label="First Seen" testId="networks-node-first-seen" value="12 Sep 2024" />
+                  <DetailRow label="First Seen" testId="networks-node-first-seen" value={selectedNode.first_seen ? new Date(selectedNode.first_seen).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} />
                   <Divider sx={{ my: 1 }} />
                   <DetailRow label="Total Transactions" testId="networks-node-total-transactions" value={selectedNode.stats?.total_tx || 0} />
                   <DetailRow label="Total Received" testId="networks-node-total-received" mono value={`₹ ${(parseFloat(selectedNode.stats?.total_inflow || '0')).toLocaleString()}`} />
                   <DetailRow label="Total Sent" testId="networks-node-total-sent" mono value={`₹ ${(parseFloat(selectedNode.stats?.total_outflow || '0')).toLocaleString()}`} />
-                  <DetailRow label="Current Balance" testId="networks-node-current-balance" mono value="₹ 16,820" />
                 </Box>
 
                 <Box sx={{ p: 2, display: 'flex', gap: 1.5, borderTop: `1px solid ${tokens.rule}` }}>
@@ -325,7 +307,7 @@ const NetworkGraph: React.FC = () => {
         </Grid>
 
         <Grid size={{ xs: 12, md: 8, lg: 5 }}>
-          <Panel title="Largest payments" description="Top ten in this graph; red ones touch a known mule" sx={{ height: '100%' }}>
+          <Panel title="Largest payments" description="Top ten in this graph; red ones touch another High-risk account" sx={{ height: '100%' }}>
             <Box sx={{ height: 200 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={largest} margin={{ top: 4, right: 0, left: -12, bottom: 0 }}>
@@ -342,7 +324,7 @@ const NetworkGraph: React.FC = () => {
         </Grid>
 
         <Grid size={{ xs: 12, lg: 3 }}>
-          <Panel flush title="Payments touching mules" sx={{ height: '100%' }}>
+          <Panel flush title="Payments with High-risk accounts" sx={{ height: '100%' }}>
             {muleFlows.length === 0 ? (
               <Typography variant="body2" sx={{ color: 'text.secondary', p: 2.5 }}>None in this graph.</Typography>
             ) : (

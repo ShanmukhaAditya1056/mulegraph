@@ -2,11 +2,11 @@
  * Turns the pages' Cytoscape elements into a payment graph that encodes the money:
  * - node size: total money through the account (square-root scale)
  * - edge width: the amount paid (square-root scale)
- * - tier: mule / suspect / normal, from `data.tier`, else `data.mule` or group "suspicious"
+ * - tier: the account's suspect tier (high / medium / normal), from `data.tier`
  * - position: payers on the left of the focus account, payees on the right, biggest at the top
  * Element ids and `data.group` are left untouched (the QA suites read them).
  */
-export type Tier = 'mule' | 'suspect' | 'normal';
+export type Tier = 'high' | 'medium' | 'normal';
 type Data = Record<string, any>;
 type El = { data: Data; position?: { x: number; y: number }; classes?: string };
 
@@ -20,7 +20,22 @@ export const parseAmount = (v: unknown): number => {
 export const formatINR = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 const isEdge = (e: El) => e.data.source !== undefined && e.data.target !== undefined;
-const tierOf = (d: Data): Tier => d.tier ?? (d.mule || d.group === 'suspicious' ? 'mule' : 'normal');
+const tierOf = (d: Data): Tier => d.tier ?? 'normal';
+
+type ApiNode = { id: string; label: string; tier?: string | null };
+type ApiEdge = { source: ApiNode; target: ApiNode; amount?: string };
+
+/** Graph elements for GET /api/accounts/:id/network. Groups: the account asked for (target), High-tier accounts (suspicious), the rest (connected). */
+export const networkElements = (edges: ApiEdge[], focusId: string): El[] => {
+  const nodes = new Map<string, El>();
+  for (const n of edges.flatMap((e) => [e.source, e.target])) {
+    if (nodes.has(n.id)) continue;
+    const group = n.id === focusId ? 'target' : n.tier === 'high' ? 'suspicious' : 'connected';
+    const tier: Tier = n.tier === 'high' || n.tier === 'medium' ? n.tier : 'normal';
+    nodes.set(n.id, { data: { id: n.id, label: n.label, group, tier } });
+  }
+  return [...nodes.values(), ...edges.map((e) => ({ data: { source: e.source.id, target: e.target.id, amount: e.amount } }))];
+};
 
 /** Payers on a left arc, payees on a right arc, everyone else in a row underneath. */
 const flowPositions = (nodes: El[], edges: El[], values: number[], focusId: string) => {
@@ -111,10 +126,10 @@ export const preparePaymentGraph = (elements: El[]) => {
     };
   });
   const outEdges = edges.map((e, i) => {
-    const throughMule = tiers.get(e.data.source) === 'mule' || tiers.get(e.data.target) === 'mule';
+    const throughHigh = tiers.get(e.data.source) === 'high' || tiers.get(e.data.target) === 'high';
     return {
       ...e,
-      classes: throughMule ? 'flow' : '',
+      classes: throughHigh ? 'flow' : '',
       data: { ...e.data, value: values[i], w: Math.sqrt(values[i] / maxValue), amountLabel: values[i] ? formatINR(values[i]) : '' },
     };
   });
@@ -123,8 +138,8 @@ export const preparePaymentGraph = (elements: El[]) => {
     elements: [...outNodes, ...outEdges],
     positioned: !!positions,
     has: {
-      mule: [...tiers.values()].includes('mule'),
-      suspect: [...tiers.values()].includes('suspect'),
+      high: [...tiers.values()].includes('high'),
+      medium: [...tiers.values()].includes('medium'),
       flow: outEdges.some((e) => e.classes === 'flow'),
       amounts: values.some((v) => v > 0),
     },

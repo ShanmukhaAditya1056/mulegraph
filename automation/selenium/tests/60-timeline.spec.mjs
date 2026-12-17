@@ -55,7 +55,7 @@ describe('timeline', function () {
     assert.equal(await p.text('timeline-stat-avg-holding-time'), 'N/A');
     assert.equal(await p.text('timeline-stat-velocity'), 'Normal');
     assert.equal(await p.exists('timeline-layering-chip'), false);
-    assert.match(await p.text('timeline-summary'), /normal transaction patterns/);
+    assert.match(await p.text('timeline-summary'), /No rapid collect-and-forward pattern/);
     ctx.actual = 'not flagged';
   });
 

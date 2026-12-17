@@ -78,7 +78,6 @@ export const expected = (() => {
     totalTransactions: transactions.length,
     totalVolume: sum(transactions.map((t) => t.amount)),
     totalAccounts: ids.size,
-    muleAccounts: accounts.filter((a) => a.isMule).length,
     mule: { id: 'MULE01', upi: 'mule01@okaxis', inflow: inflow('MULE01'), outflow: outflow('MULE01'), senders: 10, receivers: 1, payments: 20 },
     medium: { id: 'MED01', inflow: inflow('MED01'), outflow: outflow('MED01'), senders: 6 },
     highAmountTransaction: transactions.find((t) => t.amount > 100000).transactionId,

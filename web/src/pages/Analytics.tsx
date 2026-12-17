@@ -1,116 +1,129 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Grid } from '@mui/material';
-import { Activity, Cpu, Zap, Network } from 'lucide-react';
-import { tokens } from '../theme';
-import { PageHeader, Panel, Stat } from '../components/ui';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Alert, Box, Button, Grid, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Cpu, Crosshair, Radar, Scale } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from 'recharts';
+import { EmptyState, PageHeader, Panel, Stat } from '../components/ui';
 import { chart } from '../components/ui/chartTheme';
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
-  AreaChart, Area
-} from 'recharts';
-import { connectSocket } from '../lib/api';
+import { API_ORIGIN } from '../lib/api';
 
-const modelPerformance = [
-  { name: 'Logistic Regression', Precision: 0.65, Recall: 0.58, F1: 0.61 },
-  { name: 'XGBoost', Precision: 0.88, Recall: 0.82, F1: 0.85 },
-  { name: 'LightGBM', Precision: 0.89, Recall: 0.84, F1: 0.86 },
-  { name: 'GraphSAGE', Precision: 0.92, Recall: 0.89, F1: 0.90 },
-  { name: 'Hybrid Fusion', Precision: 0.96, Recall: 0.94, F1: 0.95 },
-];
+type Row = { model: string } & Record<string, number | string | null>;
+type Metrics = {
+  model: string;
+  cutoff: number;
+  trained_at: string;
+  train_accounts: number;
+  train_mules: number;
+  test_accounts: number;
+  test_mules: number;
+  test_metrics: Record<string, number>;
+  comparison: Row[];
+};
+
+const COLUMNS = ['Precision', 'Recall', 'F1', 'PR-AUC', 'ROC-AUC', 'ms per 1,000 accounts'];
+const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+const num = (n: number) => n.toLocaleString('en-IN');
 
 const Analytics: React.FC = () => {
-  const [latencyData, setLatencyData] = useState([
-    { time: '10:00', latency: 45 },
-    { time: '10:05', latency: 52 },
-    { time: '10:10', latency: 48 },
-    { time: '10:15', latency: 42 },
-    { time: '10:20', latency: 46 },
-    { time: '10:25', latency: 44 },
-  ]);
-
-  const kpis = [
-    { title: 'Current Model', value: 'Fusion v2.4', icon: <Cpu size={16} /> },
-    { title: 'Overall Accuracy', value: '95.4%', icon: <Activity size={16} /> },
-    { title: 'Avg Latency', value: '42ms', icon: <Zap size={16} /> },
-    { title: 'Subgraphs Scored', value: '14.2k/hr', icon: <Network size={16} /> },
-  ];
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const socket = connectSocket();
-    socket.on('new_transaction', () => {
-      setLatencyData(prev => {
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const newLatency = Math.floor(Math.random() * 20) + 35; // 35-55ms
-        const next = [...prev.slice(1), { time: timeStr, latency: newLatency }];
-        return next;
-      });
-    });
-    return () => { socket.disconnect(); };
-  }, []);
+    axios
+      .get(`${API_ORIGIN}/api/model/metrics`, { withCredentials: true })
+      .then((res) => { setMetrics(res.data); setFailed(false); })
+      .catch(() => setFailed(true));
+  }, [attempt]);
+
+  // The "generator data only" rows are the same models on a subset of the test data.
+  const compared = metrics?.comparison.filter((r) => !r.model.includes('generator data only')) ?? [];
 
   return (
     <Box>
       <PageHeader
         title="Model Analytics & Evaluation"
         titleTestId="analytics-heading"
-        description="Real-time metrics for GraphSAGE, Tabular, and Fusion models."
+        description="How the live model did on test accounts it never saw in training, next to the models it was compared with."
       />
 
-      <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
-        {kpis.map((kpi) => (
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={kpi.title}>
-            <Stat label={kpi.title} value={kpi.value} icon={kpi.icon} />
+      {failed ? (
+        <Panel>
+          <EmptyState
+            testId="analytics-unavailable"
+            icon={<Cpu size={36} />}
+            title="The ML service isn't answering"
+            body="Model results come from the ML service. Start it, then try again."
+            action={<Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
+          />
+        </Panel>
+      ) : !metrics ? (
+        <LinearProgress aria-label="Loading model results" />
+      ) : (
+        <>
+          <Alert data-testid="analytics-synthetic-note" severity="info" sx={{ mb: 2.5 }}>
+            Trained and tested on synthetic, self-labelled data. These figures show that the pipeline works, not how it would do on real bank payments.
+          </Alert>
+
+          <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <Stat label="Live model" value={metrics.model} valueTestId="analytics-model" icon={<Cpu size={16} />} hint={`Trained ${new Date(metrics.trained_at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, cut-off ${metrics.cutoff}`} />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <Stat label="Precision" value={pct(metrics.test_metrics.Precision)} valueTestId="analytics-precision" icon={<Crosshair size={16} />} hint="Of the accounts it flags, how many are mules" />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <Stat label="Recall" value={pct(metrics.test_metrics.Recall)} valueTestId="analytics-recall" icon={<Radar size={16} />} hint="Of all mules, how many it flags" />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+              <Stat label="PR-AUC" value={metrics.test_metrics['PR-AUC'].toFixed(3)} valueTestId="analytics-pr-auc" icon={<Scale size={16} />} hint={`${num(metrics.test_accounts)} test accounts, ${num(metrics.test_mules)} mules`} />
+            </Grid>
           </Grid>
-        ))}
-      </Grid>
 
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <Panel
-            title="Model performance comparison"
-            description="GraphSAGE and Fusion models dramatically outperform traditional tabular baselines in detecting layering."
-            sx={{ height: '100%' }}
-          >
-            <Box sx={{ width: '100%', height: 340 }}>
-              <ResponsiveContainer>
-                <BarChart data={modelPerformance} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
-                  <CartesianGrid {...chart.grid} />
-                  <XAxis dataKey="name" {...chart.axis} interval={0} tick={{ ...chart.axis.tick, fontSize: 11 }} />
-                  <YAxis {...chart.axis} domain={[0, 1]} />
-                  <RechartsTooltip {...chart.tooltip} />
-                  <Legend {...chart.legend} iconType="square" iconSize={10} />
-                  <Bar dataKey="Precision" fill={chart.series[0]} radius={[2, 2, 0, 0]} barSize={14} />
-                  <Bar dataKey="Recall" fill={chart.series[1]} radius={[2, 2, 0, 0]} barSize={14} />
-                  <Bar dataKey="F1" fill={chart.series[2]} radius={[2, 2, 0, 0]} barSize={14} />
-                </BarChart>
-              </ResponsiveContainer>
-            </Box>
-          </Panel>
-        </Grid>
-
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <Panel title="Live inference latency (ms)" description="End-to-end model evaluation time per sub-graph." sx={{ height: '100%' }}>
-            <Box sx={{ width: '100%', height: 340 }}>
-              <ResponsiveContainer>
-                <AreaChart data={latencyData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorLatency" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={tokens.thread} stopOpacity={0.18} />
-                      <stop offset="100%" stopColor={tokens.thread} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid {...chart.grid} />
-                  <XAxis dataKey="time" {...chart.axis} />
-                  <YAxis {...chart.axis} />
-                  <RechartsTooltip {...chart.tooltip} />
-                  <Area type="monotone" dataKey="latency" stroke={tokens.thread} strokeWidth={2} fillOpacity={1} fill="url(#colorLatency)" activeDot={{ r: 4, strokeWidth: 0, fill: tokens.thread }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </Box>
-          </Panel>
-        </Grid>
-      </Grid>
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <Panel title="Model comparison" description={`Trained on ${num(metrics.train_accounts)} accounts (${num(metrics.train_mules)} mules), same test accounts for all`} sx={{ height: '100%' }}>
+                <Box sx={{ width: '100%', height: 340 }}>
+                  <ResponsiveContainer>
+                    <BarChart data={compared} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
+                      <CartesianGrid {...chart.grid} />
+                      <XAxis dataKey="model" {...chart.axis} interval={0} tick={{ ...chart.axis.tick, fontSize: 11 }} />
+                      <YAxis {...chart.axis} domain={[0, 1]} />
+                      <RechartsTooltip {...chart.tooltip} />
+                      <Legend {...chart.legend} iconType="square" iconSize={10} />
+                      {['Precision', 'Recall', 'F1'].map((key, i) => (
+                        <Bar key={key} dataKey={key} fill={chart.series[i]} radius={[2, 2, 0, 0]} barSize={14} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </Panel>
+            </Grid>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <Panel flush title="All results" description="Test scores for each model; a dash means not measured" sx={{ height: '100%' }}>
+                <TableContainer>
+                  <Table size="small" data-testid="analytics-comparison-table">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ pl: 3 }}>Model</TableCell>
+                        {COLUMNS.map((c) => <TableCell key={c} align="right">{c}</TableCell>)}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {compared.map((r) => (
+                        <TableRow key={r.model} sx={{ '&:last-child td': { border: 0 } }}>
+                          <TableCell sx={{ pl: 3, fontWeight: r.model === metrics.model ? 600 : 400 }}>{r.model}</TableCell>
+                          {COLUMNS.map((c) => <TableCell key={c} align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{r[c] ?? '—'}</TableCell>)}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Panel>
+            </Grid>
+          </Grid>
+        </>
+      )}
     </Box>
   );
 };

@@ -107,7 +107,7 @@ const Cases: React.FC = () => {
     <Box>
       <PageHeader
         title="Incident cases"
-        description="Manage and investigate user-reported fraud incidents."
+        description="Fraud cases opened by investigators. The amount band comes from the reported amount, not the model."
         actions={
           <Button data-testid="cases-create-button" variant="contained" color="primary" startIcon={<Plus size={18} />} onClick={() => setCreateOpen(true)}>
             Create Manual Case
@@ -128,7 +128,7 @@ const Cases: React.FC = () => {
           </ToggleButtonGroup>
           <TextField
             size="small"
-            placeholder="Search Case ID or Reporter..."
+            placeholder="Search case, suspect or type..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             sx={{ width: { xs: '100%', sm: 300 } }}
@@ -168,7 +168,7 @@ const Cases: React.FC = () => {
             endIcon={<ChevronDown size={15} />}
             onClick={(e) => setRiskAnchor(e.currentTarget)}
           >
-            {riskFilter === 'All' ? 'Risk Level' : riskFilter}
+            {riskFilter === 'All' ? 'Amount Band' : riskFilter}
           </Button>
           <Menu anchorEl={riskAnchor} open={Boolean(riskAnchor)} onClose={() => setRiskAnchor(null)}>
             {['All', 'Critical', 'High', 'Medium', 'Low'].map(rk => (
@@ -184,13 +184,13 @@ const Cases: React.FC = () => {
             <TableHead>
               <TableRow>
                 <TableCell sx={{ pl: 2.5 }}>Case ID</TableCell>
-                <TableCell>Reporter</TableCell>
+                <TableCell>Suspect Account</TableCell>
                 <TableCell>Incident Type</TableCell>
                 <TableCell align="right">Reported Amount</TableCell>
                 <TableCell>Date Filed</TableCell>
                 <TableCell>Opened By</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell>AI Risk</TableCell>
+                <TableCell>Amount Band</TableCell>
                 <TableCell align="right" sx={{ pr: 2.5 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -254,7 +254,7 @@ const Cases: React.FC = () => {
         <DialogTitle>Create Manual Case</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           {createError && <Alert data-testid="cases-create-error" severity="error">{createError}</Alert>}
-          <TextField label="User / Entity ID" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-user-id' } }} value={newCase.user_id} onChange={(e) => setNewCase({...newCase, user_id: e.target.value})} />
+          <TextField label="Suspect account ID" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-user-id' } }} value={newCase.user_id} onChange={(e) => setNewCase({...newCase, user_id: e.target.value})} />
           <TextField label="Incident Type" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-incident-type' } }} value={newCase.incident_type} onChange={(e) => setNewCase({...newCase, incident_type: e.target.value})} />
           <TextField label="Description" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-description' } }} multiline rows={3} value={newCase.description} onChange={(e) => setNewCase({...newCase, description: e.target.value})} />
           <TextField label="Reported Amount (₹)" fullWidth slotProps={{ htmlInput: { 'data-testid': 'cases-create-amount' } }} type="number" value={newCase.reported_amount} onChange={(e) => setNewCase({...newCase, reported_amount: e.target.value})} />

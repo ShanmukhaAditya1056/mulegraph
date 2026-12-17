@@ -19,10 +19,12 @@ import {
   InputAdornment,
   alpha,
 } from '@mui/material';
-import { ShieldAlert, Network, Search } from 'lucide-react';
+import { Network, Search } from 'lucide-react';
 import { tokens, fonts, monoText, scoreColor } from '../theme';
 import { PageHeader, Panel, RiskChip, ScoreRing } from '../components/ui';
 import PaymentGraph from '../components/PaymentGraph';
+import ModelExplanation from '../components/ModelExplanation';
+import { networkElements } from '../components/paymentGraphData';
 import { API_ORIGIN } from '../lib/api';
 
 const Fact: React.FC<{ label: string; value: React.ReactNode; testId: string; mono?: boolean }> = ({ label, value, testId, mono }) => (
@@ -36,10 +38,10 @@ const Fact: React.FC<{ label: string; value: React.ReactNode; testId: string; mo
 
 const riskVerdict = (score: number) =>
   score >= 70
-    ? { title: 'Potential Network Risk', body: 'This account shares characteristics similar to known money mule networks.' }
+    ? { title: 'Potential Network Risk', body: 'This account moves money the way mule accounts do.' }
     : score >= 40
-      ? { title: 'Some network risk', body: 'A few of its patterns match money mule networks. Worth a closer look.' }
-      : { title: 'Low network risk', body: 'Nothing about this account looks like a money mule network so far.' };
+      ? { title: 'Some network risk', body: 'Some of its patterns match mule accounts. Worth a closer look.' }
+      : { title: 'Low network risk', body: 'Little about this account looks like a mule account so far.' };
 
 const AccountInvestigation: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -78,25 +80,7 @@ const AccountInvestigation: React.FC = () => {
           risk: parseFloat(tx.amount) > 100000 ? 'High' : parseFloat(tx.amount) > 50000 ? 'Medium' : 'Low'
         })));
         
-        // Format cytoscape elements
-        const elements: any[] = [];
-        const nodes = new Set();
-        if (netRes.data.edges) {
-           const getGroup = (n: any) => n.id === searchQuery ? 'target' : (n.isMule ? 'suspicious' : 'connected');
-           netRes.data.edges.forEach((edge: any) => {
-              if (!nodes.has(edge.source.id)) {
-                  elements.push({ data: { id: edge.source.id, label: edge.source.label, group: getGroup(edge.source), mule: !!edge.source.isMule }});
-                  nodes.add(edge.source.id);
-              }
-              if (!nodes.has(edge.target.id)) {
-                  elements.push({ data: { id: edge.target.id, label: edge.target.label, group: getGroup(edge.target), mule: !!edge.target.isMule }});
-                  nodes.add(edge.target.id);
-              }
-              elements.push({ data: { source: edge.source.id, target: edge.target.id, amount: edge.amount }});
-           });
-        }
-        setNetworkData(elements);
-
+        setNetworkData(networkElements(netRes.data.edges ?? [], searchQuery));
       } catch (err) {
         console.error("Failed to load account data", err);
       }
@@ -152,7 +136,7 @@ const AccountInvestigation: React.FC = () => {
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, flexWrap: 'wrap' }}>
                   <Typography data-testid="investigation-account-name" variant="body2" sx={{ color: 'text.secondary' }}>{account?.name || 'Account'}</Typography>
-                  {account?.is_mule && <RiskChip testId="investigation-mule-chip" level="mule" label="Potential Mule" />}
+                  {risk?.tier === 'high' && <RiskChip testId="investigation-mule-chip" level="high" label="Potential Mule" />}
                 </Box>
               </Box>
             </Box>
@@ -161,7 +145,7 @@ const AccountInvestigation: React.FC = () => {
               <Fact label="Total Transactions" testId="investigation-stat-total-transactions" value={account?.stats?.total_tx || 0} />
               <Fact label="Unique Senders" testId="investigation-stat-unique-senders" value={account?.stats?.unique_senders || 0} />
               <Fact label="Unique Receivers" testId="investigation-stat-unique-receivers" value={account?.stats?.unique_receivers || 0} />
-              <Fact label="Account Age" testId="investigation-stat-account-age" value="5 months" />
+              <Fact label="First Seen" testId="investigation-stat-first-seen" value={account?.first_seen ? new Date(account.first_seen).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} />
               <Fact label="Total Inflow" testId="investigation-stat-total-inflow" mono value={`₹${parseFloat(account?.stats?.total_inflow || '0').toLocaleString()}`} />
               <Fact label="Total Outflow" testId="investigation-stat-total-outflow" mono value={`₹${parseFloat(account?.stats?.total_outflow || '0').toLocaleString()}`} />
             </Box>
@@ -169,42 +153,50 @@ const AccountInvestigation: React.FC = () => {
         </Grid>
 
         <Grid size={{ xs: 12, lg: 5 }}>
-          <Panel title="Risk scores" description="Each part is 0 to 100; higher means more like a mule" sx={{ height: '100%' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 1, mb: 3 }}>
-              {([
-                ['Behavior Risk', scores.behavior],
-                ['Network Risk', scores.network],
-                ['Anomaly Score', scores.anomaly],
-              ] as const).map(([label, value]) => (
-                <Box key={label} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                  <ScoreRing score={value} size={76} testId={`investigation-score-${label.toLowerCase().replace(/ /g, '-')}`} />
-                  <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>{label}</Typography>
-                </Box>
-              ))}
-            </Box>
-
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                p: 2,
-                borderRadius: 1,
-                bgcolor: alpha(scoreColor(scores.overall), 0.06),
-                borderLeft: `3px solid ${scoreColor(scores.overall)}`,
-              }}
-            >
-              <Typography
-                data-testid="investigation-overall-risk"
-                sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.75rem', color: scoreColor(scores.overall), fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}
-              >
-                {scores.overall}/100
+          <Panel title="Risk scores" description="0 to 100; the overall score blends the rule score and the model probability" sx={{ height: '100%' }}>
+            {!risk ? (
+              <Typography data-testid="investigation-not-scored" variant="body2" sx={{ color: 'text.secondary' }}>
+                {account ? 'This account has not been scored yet.' : 'Search for an account to see its scores.'}
               </Typography>
-              <Box>
-                <Typography variant="subtitle2" sx={{ color: scoreColor(scores.overall) }}>{verdict.title}</Typography>
-                <Typography variant="caption" component="div">{verdict.body}</Typography>
-              </Box>
-            </Box>
+            ) : (
+              <>
+                <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 1, mb: 3 }}>
+                  {([
+                    ['Rule Score', scores.behavior],
+                    ['Sender Count', scores.network],
+                    ...(risk.ml_probability === null ? [] : [['Model Probability', scores.anomaly] as const]),
+                  ] as const).map(([label, value]) => (
+                    <Box key={label} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+                      <ScoreRing score={value} size={76} testId={`investigation-score-${label.toLowerCase().replace(/ /g, '-')}`} />
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>{label}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    p: 2,
+                    borderRadius: 1,
+                    bgcolor: alpha(scoreColor(scores.overall), 0.06),
+                    borderLeft: `3px solid ${scoreColor(scores.overall)}`,
+                  }}
+                >
+                  <Typography
+                    data-testid="investigation-overall-risk"
+                    sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.75rem', color: scoreColor(scores.overall), fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}
+                  >
+                    {scores.overall}/100
+                  </Typography>
+                  <Box>
+                    <Typography variant="subtitle2" sx={{ color: scoreColor(scores.overall) }}>{verdict.title}</Typography>
+                    <Typography variant="caption" component="div">{verdict.body}</Typography>
+                  </Box>
+                </Box>
+              </>
+            )}
           </Panel>
         </Grid>
       </Grid>
@@ -226,7 +218,7 @@ const AccountInvestigation: React.FC = () => {
                   <TableCell>Sender</TableCell>
                   <TableCell>Receiver</TableCell>
                   <TableCell align="right">Amount</TableCell>
-                  <TableCell sx={{ pr: 3 }}>Risk</TableCell>
+                  <TableCell sx={{ pr: 3 }}>Amount band</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -253,16 +245,15 @@ const AccountInvestigation: React.FC = () => {
             ) : (
               <Box data-testid="investigation-graph-loading" sx={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'text.secondary', gap: 1.5 }}>
                 <Network size={40} style={{ opacity: 0.3 }} />
-                <Typography variant="body2">Loading network graph data...</Typography>
+                <Typography variant="body2">No payment network to show.</Typography>
               </Box>
             )}
           </Box>
         )}
 
         {tabIndex === 2 && (
-          <Box data-testid="investigation-explanation-placeholder" sx={{ p: 6, textAlign: 'center', color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-            <ShieldAlert size={40} style={{ opacity: 0.3 }} />
-            <Typography variant="body2">AI Explanation details will be shown here.</Typography>
+          <Box data-testid="investigation-explanation" sx={{ p: 2.5 }}>
+            {account && <ModelExplanation accountId={account.account_id} />}
           </Box>
         )}
       </Card>

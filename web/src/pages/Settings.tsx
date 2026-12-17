@@ -1,68 +1,51 @@
-import React, { useState } from 'react';
-import { Box, Typography, Switch, Button } from '@mui/material';
-import { Save, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Box, Typography } from '@mui/material';
 import { tokens } from '../theme';
 import { PageHeader, Panel } from '../components/ui';
+import { API_ORIGIN } from '../lib/api';
 
-// Saved in this browser only; there is no settings API yet.
-const STORAGE_KEY = 'mulegraph.settings';
-type SettingsState = { hybridFusion: boolean; emailAlerts: boolean; autoAssignment: boolean };
-const DEFAULTS: SettingsState = { hybridFusion: true, emailAlerts: true, autoAssignment: true };
+type Me = { name: string; email: string; createdAt: string };
+type SignIn = { at: string; client: string | null; device: string | null };
 
-const loadSettings = (): SettingsState => {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') };
-  } catch {
-    return DEFAULTS;
-  }
-};
+const Row: React.FC<{ label: string; testId?: string; children: React.ReactNode }> = ({ label, testId, children }) => (
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 3, py: 1.5, borderBottom: `1px solid ${tokens.rule}`, '&:last-of-type': { borderBottom: 'none' } }}>
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>
+    <Typography data-testid={testId} variant="body2" sx={{ fontWeight: 600, textAlign: 'right' }}>{children}</Typography>
+  </Box>
+);
 
 const Settings: React.FC = () => {
-  const [settings, setSettings] = useState<SettingsState>(loadSettings);
-  const [saved, setSaved] = useState(false);
-  const toggle = (key: keyof SettingsState) => (_: unknown, checked: boolean) => {
-    setSettings((s) => ({ ...s, [key]: checked }));
-    setSaved(false);
-  };
-  const handleSave = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    setSaved(true);
-  };
+  const [me, setMe] = useState<Me | null>(null);
+  const [signIns, setSignIns] = useState<SignIn[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  // One labelled switch per row; the description says what changes when it's off.
-  const row = (key: keyof SettingsState, testId: string, label: string, detail?: string) => (
-    <Box component="label" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 3, py: 2, borderBottom: `1px solid ${tokens.rule}`, cursor: 'pointer', '&:last-of-type': { borderBottom: 'none' } }}>
-      <Box>
-        <Typography sx={{ fontWeight: 500 }}>{label}</Typography>
-        {detail && <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25, maxWidth: 520 }}>{detail}</Typography>}
-      </Box>
-      <Switch checked={settings[key]} onChange={toggle(key)} color="primary" slotProps={{ input: { 'data-testid': testId } as React.InputHTMLAttributes<HTMLInputElement> }} />
-    </Box>
-  );
+  useEffect(() => {
+    const get = (path: string) => axios.get(`${API_ORIGIN}/api/me${path}`, { withCredentials: true });
+    get('').then((res) => setMe(res.data)).catch(() => setFailed(true));
+    get('/summary').then((res) => setSignIns(res.data.signIns)).catch(() => setFailed(true));
+  }, []);
 
   return (
     <Box sx={{ maxWidth: 820 }}>
-      <PageHeader title="System Settings" titleTestId="settings-heading" description="Saved in this browser only." />
+      <PageHeader title="Settings" titleTestId="settings-heading" description="Your MuleGraph account. The same sign-in works on web and Android." />
 
-      <Panel title="Risk engine configuration" sx={{ mb: 2.5 }} bodySx={{ pt: 0.5 }}>
-        {row('hybridFusion', 'settings-hybrid-fusion', 'Enable Hybrid Fusion Model', 'When disabled, the system will fallback to the XGBoost tabular model instead of fusing GraphSAGE network scores.')}
+      {failed && (
+        <Typography data-testid="settings-error" variant="body2" sx={{ color: tokens.seal, mb: 2 }}>
+          Some of your account details couldn't be loaded. Reload the page to try again.
+        </Typography>
+      )}
+
+      <Panel title="Profile" sx={{ mb: 2.5 }}>
+        <Row label="Name" testId="settings-name">{me?.name ?? '—'}</Row>
+        <Row label="Email" testId="settings-email">{me?.email ?? '—'}</Row>
+        <Row label="Member since">{me ? new Date(me.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</Row>
       </Panel>
 
-      <Panel title="Notification preferences" bodySx={{ pt: 0.5 }}>
-        {row('emailAlerts', 'settings-email-alerts', 'Email alerts for Critical Risk incidents')}
-        {row('autoAssignment', 'settings-auto-assignment', 'Automated analyst assignment for user reports')}
+      <Panel title="Recent sign-ins" description="If you don't recognise one, change your password.">
+        {signIns?.length === 0 && <Typography variant="body2" sx={{ color: 'text.secondary' }}>No sign-ins recorded yet.</Typography>}
+        {signIns?.map((s) => <Row key={s.at} label={new Date(s.at).toLocaleString()}>{s.device || s.client || 'Unknown device'}</Row>)}
       </Panel>
-
-      <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
-        {saved && (
-          <Typography data-testid="settings-saved" variant="body2" sx={{ color: tokens.verdigris, display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-            <Check size={16} />Saved
-          </Typography>
-        )}
-        <Button data-testid="settings-save" variant="contained" color="primary" startIcon={<Save size={16} />} onClick={handleSave}>
-          Save Changes
-        </Button>
-      </Box>
     </Box>
   );
 };

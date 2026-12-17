@@ -53,14 +53,13 @@ describe('network graph', function () {
 
   tc({
     ...base, id: 'WEB-NETWORKS-GROUPS-001', title: 'Nodes are coloured as target, suspicious or connected', tags: ['regression'],
-    steps: ['Search MULE01', 'Read each node group'], expected: 'MULE01 target; CASH01 (seeded mule) suspicious; victims connected',
+    steps: ['Search MULE01', 'Read each node group'], expected: 'MULE01 target; other accounts suspicious when the API puts them in the High tier, otherwise connected',
   }, async (ctx) => {
     const p = await searchGraph(b.driver, 'MULE01');
     const s = await waitGraph(p, muleGraph.nodes.size);
     const group = Object.fromEntries(s.nodes.map((n) => [n.id, n.group]));
     assert.equal(group.MULE01, 'target');
-    assert.equal(group.CASH01, 'suspicious');
-    assert.ok(Object.entries(group).filter(([id]) => /^V\d+$/.test(id)).every(([, g]) => g === 'connected'));
+    for (const [id, n] of muleGraph.nodes) if (id !== 'MULE01') assert.equal(group[id], n.tier === 'high' ? 'suspicious' : 'connected', id);
     ctx.actual = `MULE01=${group.MULE01}, CASH01=${group.CASH01}, V01=${group.V01}`;
   });
 

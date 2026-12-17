@@ -132,10 +132,4 @@ router.get('/:id', logActivity('view_case', (req) => String(req.params.id)), asy
   }
 });
 
-// POST /api/incidents/:id/evidence
-router.post('/:id/evidence', async (req: Request, res: Response) => {
-  // Mock endpoint for handling evidence hashing and storage
-  res.status(201).json({ status: 'evidence_uploaded', hash: 'e3b0c44298fc...' });
-});
-
 export default router;

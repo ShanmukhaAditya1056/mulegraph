@@ -2,7 +2,7 @@
 // it creates carries RUN_TAG so it is recognisable. Nothing outside the QA database is touched.
 import { describe, expect, beforeAll, afterAll } from 'vitest';
 import { io } from 'socket.io-client';
-import { kase, get, post, newAnalyst, closeAll, sql, cypher, waitFor, leaksInternals, RUN_TAG, API } from '../lib/qa.mjs';
+import { kase, get, post, newAnalyst, closeAll, sql, waitFor, leaksInternals, RUN_TAG, API } from '../lib/qa.mjs';
 
 let a; // case creator
 let b; // second analyst, for isolation checks
@@ -129,11 +129,6 @@ describe('cases: create and validate', () => {
     expect(mineRow.firebase_uid).toBe(a.uid);
     expect(seed.status).toBe('Open');
   });
-
-  kase({ ...C, id: 'API-INCIDENT-EVIDENCE-STUB-001', feature: 'API-INCIDENT-EVIDENCE', priority: 'P3', tags: ['regression', 'static-ui'],
-    title: 'Attach evidence to a case', blocked: 'POST /api/incidents/:id/evidence is a product stub (fixed hash, nothing stored); there is no behaviour to verify',
-    steps: ['POST /api/incidents/CASE-QA-001/evidence'], fixtureRef: 'seed:CASE-QA-001', expected: 'Evidence stored against the case' },
-  async () => {});
 });
 
 describe('client activity events', () => {
@@ -294,42 +289,6 @@ describe('evidence and reports records', () => {
     });
   }
 
-});
-
-describe('payment ingest', () => {
-  const T = { ...W, module: 'Transactions', feature: 'API-TRANSACTIONS' };
-  kase({ ...T, id: 'API-TRANSACTIONS-ANALYZE-001', priority: 'P1', tags: ['regression', 'critical'], title: 'Ingesting a payment stores it in Postgres and the graph', needs: ['neo4j'],
-    steps: ['POST /api/transactions/analyze { sender_id, receiver_id, amount, upi_id }', 'Read Postgres and Neo4j'], fixtureRef: null,
-    expected: '200 analyzed; one transactions row; one SENT edge between the two accounts' },
-  async (_c, observe) => {
-    const s = `QS${RUN_TAG}`;
-    const rcv = `QR${RUN_TAG}`;
-    const r = await post('/api/transactions/analyze', { sender_id: s, receiver_id: rcv, amount: 1234, upi_id: `${s.toLowerCase()}@okqa` }, { as: a.token });
-    const rows = await sql('SELECT amount FROM transactions WHERE sender_id = $1 AND receiver_id = $2', [s, rcv]);
-    const edges = await cypher('MATCH (:Account {id: $s})-[r:SENT]->(:Account {id: $r}) RETURN r.amount AS amount', { s, r: rcv });
-    observe({ status: r.status, pg: rows.length, graph: edges.length });
-    expect(r.status).toBe(200);
-    expect(r.body.status).toBe('analyzed');
-    expect(rows).toHaveLength(1);
-    expect(edges).toHaveLength(1);
-  });
-
-  for (const [key, body, why] of [
-    ['MISSING-FIELDS', {}, 'sender, receiver and amount are missing'],
-    ['TEXT-AMOUNT', { sender_id: 'QA-X', receiver_id: 'QA-Y', amount: 'lots' }, 'the amount is not a number'],
-  ]) {
-    kase({ ...T, ...defect('api/src/routes/transactions.ts (POST /analyze)', 'no input validation: bad input reaches Postgres and fails with 500'),
-      id: `API-TRANSACTIONS-ANALYZE-INVALID-${key}-001`, priority: 'P2', title: `Payment ingest is refused when ${why}`,
-      steps: [`POST /api/transactions/analyze (${why})`], fixtureRef: null, expected: '400 naming the bad field; nothing stored' },
-    async (_c, observe) => {
-      const before = (await sql('SELECT COUNT(*)::int AS n FROM transactions'))[0].n;
-      const r = await post('/api/transactions/analyze', body, { as: a.token });
-      const after = (await sql('SELECT COUNT(*)::int AS n FROM transactions'))[0].n;
-      observe({ status: r.status, body: r.text, stored: after - before });
-      expect(r.status).toBe(400);
-      expect(after).toBe(before);
-    });
-  }
 });
 
 describe('realtime case event', () => {

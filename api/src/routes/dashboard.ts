@@ -1,45 +1,31 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
-import driver from '../db/neo4j';
+import { findRings } from '../lib/rings';
 
 const router = Router();
 
 // GET /api/dashboard/stats
+// riskAccounts: accounts the suspect score puts in the High tier.
+// suspiciousNetworks: rings of suspect accounts (see lib/rings.ts).
 router.get('/stats', async (req: Request, res: Response) => {
   try {
-    // Totals from PG
-    const txResult = await query(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS volume,
-              (SELECT COUNT(*) FROM (SELECT sender_id FROM transactions UNION SELECT receiver_id FROM transactions) a) AS accounts
-       FROM transactions`,
-      []
-    );
-    const totalTransactions = parseInt(txResult.rows[0].count);
-    const totalVolume = parseFloat(txResult.rows[0].volume);
-    let totalAccounts = parseInt(txResult.rows[0].accounts);
-
-    // Account risk stats from Neo4j; the rest of the stats still work if it's down
-    let riskAccounts: number | null = null;
-    const session = driver.session();
-    try {
-      const accResult = await session.run(`MATCH (a:Account) RETURN COUNT(a) as total`);
-      totalAccounts = accResult.records[0].get('total').toNumber();
-
-      const riskResult = await session.run(`MATCH (a:Account {is_mule: true}) RETURN COUNT(a) as risk`);
-      riskAccounts = riskResult.records[0].get('risk').toNumber();
-    } catch (err) {
-      console.warn('Dashboard Stats: Neo4j unavailable, returning PostgreSQL stats only');
-    } finally {
-      await session.close();
-    }
+    const [tx, risk, rings] = await Promise.all([
+      query(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS volume,
+                (SELECT COUNT(*) FROM (SELECT sender_id FROM transactions UNION SELECT receiver_id FROM transactions) a) AS accounts
+         FROM transactions`
+      ),
+      query(`SELECT COUNT(*) AS n FROM account_risk WHERE tier = 'high'`),
+      findRings(),
+    ]);
 
     res.json({
       kpis: {
-        totalTransactions,
-        totalVolume,
-        totalAccounts,
-        riskAccounts,
-        suspiciousNetworks: riskAccounts === null ? null : Math.floor(riskAccounts / 3) // Placeholder proxy
+        totalTransactions: parseInt(tx.rows[0].count),
+        totalVolume: parseFloat(tx.rows[0].volume),
+        totalAccounts: parseInt(tx.rows[0].accounts),
+        riskAccounts: parseInt(risk.rows[0].n),
+        suspiciousNetworks: rings.length,
       }
     });
   } catch (error) {

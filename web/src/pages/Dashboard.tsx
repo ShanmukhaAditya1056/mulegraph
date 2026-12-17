@@ -19,8 +19,8 @@ const count = (n: number | null | undefined) => (typeof n === 'number' ? n.toLoc
 const kpiList = (v: { tx: string; accounts: string; risk: string; networks: string }): Kpi[] => [
   { title: 'Total Transactions', value: v.tx, hint: 'payments recorded', icon: <Activity size={16} /> },
   { title: 'Accounts Analyzed', value: v.accounts, hint: 'accounts in the network', icon: <Users size={16} /> },
-  { title: 'Potential Risk Accounts', value: v.risk, hint: 'flagged as mules', icon: <AlertTriangle size={16} />, tone: 'seal' },
-  { title: 'Suspicious Networks', value: v.networks, hint: 'estimated from flagged accounts', icon: <Network size={16} />, tone: 'ochre' },
+  { title: 'Potential Risk Accounts', value: v.risk, hint: 'High suspect score', icon: <AlertTriangle size={16} />, tone: 'seal' },
+  { title: 'Suspicious Networks', value: v.networks, hint: 'rings of 3+ suspects, last 7 days of payments', icon: <Network size={16} />, tone: 'ochre' },
 ];
 
 const kpis = kpiList({ tx: NONE, accounts: NONE, risk: NONE, networks: NONE });
@@ -79,7 +79,7 @@ const Dashboard: React.FC = () => {
       if (tx.risk_level === 'High' || tx.risk_level === 'Critical') {
         setLiveAlerts((prev) => {
           const newAlert = {
-            title: tx.risk_level === 'Critical' ? 'Critical risk transaction detected' : 'High risk transaction detected',
+            title: tx.risk_level === 'Critical' ? 'Very large payment' : 'Large payment',
             desc: `₹${parseFloat(tx.amount).toLocaleString()} • ${tx.sender_id || tx.upi_id}`,
             time: 'Just now',
             type: 'high',
@@ -261,7 +261,7 @@ const Dashboard: React.FC = () => {
           <Panel
             flush
             title="Recent transactions"
-            description="Newest payments; risk is set by amount until the model scores them"
+            description="Newest payments; the band reflects the amount only"
             actions={
               <Button data-testid="dashboard-view-all-transactions" size="small" onClick={() => navigate('/transactions')}>
                 View all
@@ -277,7 +277,7 @@ const Dashboard: React.FC = () => {
                     <TableCell>Sender</TableCell>
                     <TableCell>Receiver</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell sx={{ pr: 3 }}>Risk</TableCell>
+                    <TableCell sx={{ pr: 3 }}>Amount band</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -311,7 +311,7 @@ const Dashboard: React.FC = () => {
         <Grid size={{ xs: 12, lg: 5 }}>
           <Panel
             title="Realtime alerts"
-            description="High and critical payments from the live stream"
+            description="Large payments from the live stream"
             actions={simulating ? <Tag tone="seal">Live</Tag> : undefined}
             sx={{ height: '100%' }}
           >
@@ -319,7 +319,7 @@ const Dashboard: React.FC = () => {
               {liveAlerts.length === 0 && (
                 <Box component="li" data-testid="dashboard-alerts-empty" sx={{ py: 5, textAlign: 'center' }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 300, mx: 'auto' }}>
-                    Monitoring real-time stream. High-risk anomalies will appear here...
+                    Monitoring real-time stream. Large payments will appear here.
                   </Typography>
                 </Box>
               )}
@@ -336,7 +336,7 @@ const Dashboard: React.FC = () => {
                     borderBottom: idx < liveAlerts.length - 1 ? `1px solid ${tokens.rule}` : 'none',
                   }}
                 >
-                  <Box sx={{ bgcolor: alert.title.startsWith('Critical') ? tokens.seal : alpha(tokens.seal, 0.55), borderRadius: 2 }} />
+                  <Box sx={{ bgcolor: alert.title.startsWith('Very') ? tokens.seal : alpha(tokens.seal, 0.55), borderRadius: 2 }} />
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="subtitle2">{alert.title}</Typography>
                     <Typography variant="body2" sx={{ ...monoText, fontSize: '0.8125rem', color: 'text.secondary', mt: 0.25 }} noWrap>

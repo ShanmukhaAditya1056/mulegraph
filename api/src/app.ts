@@ -15,6 +15,7 @@ import evidenceRoutes from './routes/evidence';
 import investigationRoutes from './routes/investigations';
 import reportRoutes from './routes/reports';
 import alertRoutes from './routes/alerts';
+import modelRoutes from './routes/model';
 import meRoutes from './routes/me';
 import { identifyInvestigator, requireInvestigator } from './middleware/user';
 
@@ -73,6 +74,7 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   app.use('/api/accounts', accountRoutes);
   app.use('/api/incidents', incidentRoutes);
   app.use('/api/analysis', analysisRoutes);
+  app.use('/api/model', modelRoutes);
   app.use('/api/networks', networkRoutes);
   app.use('/api/evidence', evidenceRoutes);
   app.use('/api/investigations', investigationRoutes);

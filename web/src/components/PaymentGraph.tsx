@@ -9,11 +9,11 @@ import { preparePaymentGraph, formatINR, type Tier } from './paymentGraphData';
 
 /**
  * The payment network as one account's investigator sees it: who paid in (left), who was paid
- * (right), how much (line width), and which money passed through a flagged mule (moving red dashes).
+ * (right), how much (line width), and which money touched a High-risk account (moving red dashes).
  * Hovering an account shows only its own payments, with amounts, and a summary tooltip.
  */
 
-const TIER_NAME: Record<Tier, string> = { mule: 'Flagged mule', suspect: 'Suspected cash-out', normal: 'Account' };
+const TIER_NAME: Record<Tier, string> = { high: 'High risk', medium: 'Medium risk', normal: 'Account' };
 
 const buildStyle = (animated: boolean) =>
   [
@@ -41,9 +41,9 @@ const buildStyle = (animated: boolean) =>
     { selector: 'node.labelled, node.show-label', style: { label: 'data(label)' } },
     { selector: 'node.side-left', style: { 'text-halign': 'left', 'text-valign': 'center', 'text-margin-x': -6, 'text-margin-y': 0 } },
     { selector: 'node.side-right', style: { 'text-halign': 'right', 'text-valign': 'center', 'text-margin-x': 6, 'text-margin-y': 0 } },
-    { selector: 'node.tier-suspect', style: { 'background-color': tokens.ochre, 'border-color': tokens.ochre } },
+    { selector: 'node.tier-medium', style: { 'background-color': tokens.ochre, 'border-color': tokens.ochre } },
     {
-      selector: 'node.tier-mule',
+      selector: 'node.tier-high',
       style: { 'background-color': tokens.seal, 'border-color': tokens.seal, 'underlay-color': tokens.seal, 'underlay-opacity': 0.14, 'underlay-padding': 8, 'underlay-shape': 'ellipse' },
     },
     { selector: 'node.focus', style: { 'border-color': tokens.thread, 'border-width': 4, 'font-weight': 600 } },
@@ -180,7 +180,7 @@ const PaymentGraph: React.FC<{
       cy.on('zoom layoutstop', keepLabelsReadable);
       keepLabelsReadable();
 
-      // Money moving along every payment that passes through a mule. One loop per instance, ~30fps.
+      // Money moving along every payment that touches a High-risk account. One loop per instance, ~30fps.
       if (!latest.current.reduced) {
         let raf = 0;
         let last = 0;
@@ -216,7 +216,7 @@ const PaymentGraph: React.FC<{
             {hover.kind === 'node' ? (
               <>
                 <Typography sx={{ ...monoText, fontSize: '0.8125rem', fontWeight: 600, wordBreak: 'break-all' }}>{hover.label}</Typography>
-                <Typography sx={{ fontSize: '0.75rem', color: hover.tier === 'mule' ? tokens.sealOnInk : tokens.paperOnInk, mb: 0.75 }}>
+                <Typography sx={{ fontSize: '0.75rem', color: hover.tier === 'high' ? tokens.sealOnInk : tokens.paperOnInk, mb: 0.75 }}>
                   {TIER_NAME[hover.tier]}{hover.focus ? ', the account in focus' : ''}
                 </Typography>
                 {hover.payers > 0 && <Typography sx={{ fontSize: '0.8125rem' }}>Received {formatINR(hover.moneyIn)} from {plural(hover.payers, 'account')}</Typography>}
@@ -228,7 +228,7 @@ const PaymentGraph: React.FC<{
                 <Typography sx={{ fontSize: '0.75rem', color: tokens.paperOnInk }}>paid</Typography>
                 <Typography sx={{ ...monoText, fontSize: '0.75rem', wordBreak: 'break-all', mb: 0.5 }}>{hover.to}</Typography>
                 {hover.amount > 0 && <Typography sx={{ ...monoText, fontSize: '0.875rem', fontWeight: 600 }}>{formatINR(hover.amount)}</Typography>}
-                {hover.flow && <Typography sx={{ fontSize: '0.75rem', color: tokens.sealOnInk }}>Passes through a flagged mule</Typography>}
+                {hover.flow && <Typography sx={{ fontSize: '0.75rem', color: tokens.sealOnInk }}>Touches a High-risk account</Typography>}
               </>
             )}
           </Box>
@@ -238,8 +238,8 @@ const PaymentGraph: React.FC<{
       {legend && (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2.5, rowGap: 0.5, borderTop: `1px solid ${tokens.rule}`, bgcolor: tokens.sheet, px: 2, py: 1 }}>
           <Swatch label="Account in focus"><circle cx={13} cy={7} r={5} fill={tokens.sheet} stroke={tokens.thread} strokeWidth={2.5} /></Swatch>
-          {prepared.has.mule && <Swatch label="Flagged mule"><circle cx={13} cy={7} r={5} fill={tokens.seal} /></Swatch>}
-          {prepared.has.suspect && <Swatch label="Suspected cash-out"><circle cx={13} cy={7} r={5} fill={tokens.ochre} /></Swatch>}
+          {prepared.has.high && <Swatch label="High risk"><circle cx={13} cy={7} r={5} fill={tokens.seal} /></Swatch>}
+          {prepared.has.medium && <Swatch label="Medium risk"><circle cx={13} cy={7} r={5} fill={tokens.ochre} /></Swatch>}
           {prepared.has.amounts && (
             <Swatch label="Line width: amount">
               <path d="M2 10 L24 10" stroke={tokens.edge} strokeWidth={1.2} />
@@ -247,7 +247,7 @@ const PaymentGraph: React.FC<{
             </Swatch>
           )}
           {prepared.has.flow && (
-            <Swatch label="Money through a mule"><path d="M2 7 L24 7" stroke={tokens.seal} strokeWidth={2} strokeDasharray={reduced ? undefined : '5 3'} /></Swatch>
+            <Swatch label="Money through a High-risk account"><path d="M2 7 L24 7" stroke={tokens.seal} strokeWidth={2} strokeDasharray={reduced ? undefined : '5 3'} /></Swatch>
           )}
           {prepared.positioned && <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>Payers left, payees right</Typography>}
         </Box>

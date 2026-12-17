@@ -17,14 +17,4 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/networks/:id/money-flow
-router.get('/:id/money-flow', async (req: Request, res: Response) => {
-  const { id } = req.params;
-  try {
-    res.json({ network_id: id, money_flow: [] });
-  } catch (error) {
-    res.status(500).json({ error: 'Graph DB error' });
-  }
-});
-
 export default router;

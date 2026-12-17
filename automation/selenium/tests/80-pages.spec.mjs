@@ -49,12 +49,12 @@ describe('explanation, reports, evidence, settings, analytics', function () {
   });
 
   tc({
-    ...ex, id: 'WEB-EXPLANATION-NEIGHBORS-001', title: 'Direct neighbour count reflects the account graph', priority: 'P3', tags: ['regression', 'static-ui', 'known-defect'],
-    steps: ['Open /explanation?account=MULE01', 'Read Direct Neighbors'], expected: 'The number of distinct counterparties of MULE01 (11)',
-    defect: { where: 'web/src/pages/AIExplanation.tsx', summary: 'Direct Neighbors (24), Suspicious 2-Hop (11) and the subgraph are fixed sample values, not the account graph' },
+    ...ex, id: 'WEB-EXPLANATION-NEIGHBORS-001', title: 'Direct neighbour count reflects the account graph', priority: 'P3', tags: ['regression'],
+    steps: ['Open /explanation?account=MULE01', 'Read the neighbour count'], expected: 'The number of distinct counterparties of MULE01 (11)',
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.go('explanation', '?account=MULE01');
+    await p.waitText('explanation-direct-neighbors', String(mule.senders + mule.receivers));
     const shown = await p.text('explanation-direct-neighbors');
     ctx.actual = `shows ${shown}; MULE01 has ${mule.senders + mule.receivers} counterparties`;
     assert.equal(shown, String(mule.senders + mule.receivers));
@@ -62,6 +62,7 @@ describe('explanation, reports, evidence, settings, analytics', function () {
 
   // ---------- reports ----------
   const rp = { feature: 'WEB-REPORTS', module: 'Reports', priority: 'P2', roles, requires: ['neo4j'], fixtureRef: 'automation/env/seed/data.mjs#expected.mule' };
+  const shownRisk = (risk) => ({ score: `${risk.score}/100`, level: risk.tier[0].toUpperCase() + risk.tier.slice(1) });
   const generate = async (id) => {
     const p = new AppPage(b.driver);
     await p.go('reports');
@@ -72,7 +73,7 @@ describe('explanation, reports, evidence, settings, analytics', function () {
   };
   tc({
     ...rp, id: 'WEB-REPORTS-EMPTY-001', title: 'Before generating, the report is empty and PDF download is disabled', tags: ['regression'],
-    steps: ['Open /reports'], expected: '"Enter an ID and click Generate Report."; Download PDF disabled',
+    steps: ['Open /reports'], expected: '"Enter an ID and click Generate Report."; Print / save as PDF disabled',
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.go('reports');
@@ -84,29 +85,31 @@ describe('explanation, reports, evidence, settings, analytics', function () {
   tc({
     ...rp, id: 'WEB-REPORTS-GENERATE-001', title: 'A report for a mule account summarises its activity', priority: 'P1', tags: ['smoke', 'critical'],
     steps: ['Open /reports', 'Enter MULE01', 'Click Generate Report'],
-    expected: `Account MULE01, risk 92/100 High, ${mule.payments} payments, ${mule.senders + mule.receivers} counterparties, total flow ₹ ${(mule.inflow + mule.outflow).toLocaleString('en-US')}`,
+    expected: `Account MULE01, score and tier from GET /api/accounts/MULE01, ${mule.payments} payments, ${mule.senders + mule.receivers} counterparties, total flow ₹ ${(mule.inflow + mule.outflow).toLocaleString('en-US')}`,
   }, async (ctx) => {
+    const { risk } = await api(b.user, 'GET', '/api/accounts/MULE01');
     const p = await generate('MULE01');
     await p.waitText('reports-account-id', 'MULE01');
     const got = {
       score: await p.text('reports-risk-score'), level: await p.text('reports-risk-level'), tx: await p.text('reports-total-tx'),
       counterparties: await p.text('reports-unique-counterparties'), flow: await p.text('reports-total-flow'),
     };
-    assert.deepEqual(got, { score: '92/100', level: 'High', tx: String(mule.payments), counterparties: String(mule.senders + mule.receivers), flow: `₹ ${(mule.inflow + mule.outflow).toLocaleString('en-US')}` });
+    assert.deepEqual(got, { ...shownRisk(risk), tx: String(mule.payments), counterparties: String(mule.senders + mule.receivers), flow: `₹ ${(mule.inflow + mule.outflow).toLocaleString('en-US')}` });
     assert.equal(await p.enabled('reports-download-pdf'), true);
     ctx.actual = JSON.stringify(got);
   });
 
   tc({
     ...rp, id: 'WEB-REPORTS-NOT-MULE-001', title: 'A report for an ordinary account shows low risk', tags: ['regression'],
-    steps: ['Generate a report for N01'], expected: 'Risk 15/100 Low; 1 payment',
+    steps: ['Generate a report for N01'], expected: 'Score from GET /api/accounts/N01, Low; 1 payment',
   }, async (ctx) => {
+    const { risk } = await api(b.user, 'GET', '/api/accounts/N01');
     const p = await generate('N01');
     await p.waitText('reports-account-id', 'N01');
-    assert.equal(await p.text('reports-risk-score'), '15/100');
+    assert.equal(await p.text('reports-risk-score'), shownRisk(risk).score);
     assert.equal(await p.text('reports-risk-level'), 'Low');
     assert.equal(await p.text('reports-total-tx'), '1');
-    ctx.actual = '15/100 Low, 1 payment';
+    ctx.actual = `${risk.score}/100 Low, 1 payment`;
   });
 
   tc({
@@ -140,15 +143,14 @@ describe('explanation, reports, evidence, settings, analytics', function () {
 
   tc({
     ...ev, id: 'WEB-EVIDENCE-INITIAL-001', title: 'The evidence page starts pending for the case in the address', tags: ['regression'],
-    steps: ['Open /evidence?case=CASE-QA-001'], expected: 'Chip "Case: CASE-QA-001", "Pending Verification", file N/A, Verify and Reject disabled',
+    steps: ['Open /evidence?case=CASE-QA-001'], expected: 'Chip "Case: CASE-QA-001", "Not checked yet", file N/A, Check file disabled',
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.go('evidence', '?case=CASE-QA-001');
     assert.equal(await p.text('evidence-case-chip'), 'Case: CASE-QA-001');
-    assert.equal(await p.text('evidence-status'), 'Pending Verification');
+    assert.equal(await p.text('evidence-status'), 'Not checked yet');
     assert.equal(await p.text('evidence-file-name'), 'N/A');
     assert.equal(await p.enabled('evidence-verify-button'), false);
-    assert.equal(await p.enabled('evidence-reject-button'), false);
     ctx.actual = 'pending, controls disabled';
   });
 
@@ -165,70 +167,59 @@ describe('explanation, reports, evidence, settings, analytics', function () {
   });
 
   tc({
-    ...ev, id: 'WEB-EVIDENCE-REJECT-001', title: 'Rejecting evidence marks it as tampered', tags: ['regression'],
-    steps: ['Upload a file', 'Click Reject'], expected: '"Tampering Detected"',
+    ...ev, id: 'WEB-EVIDENCE-MATCH-001', title: 'A file registered as evidence is reported as a match', priority: 'P1', tags: ['regression', 'security'],
+    steps: ['Register the file\'s SHA-256 with POST /api/evidence', 'Upload the same file', 'Click Check file'], expected: '"Match"',
   }, async (ctx) => {
-    const { p } = await upload();
-    await p.click('evidence-reject-button');
-    await p.waitText('evidence-status', 'Tampering Detected');
-    ctx.actual = 'Tampering Detected';
+    const f = pngFile();
+    fs.appendFileSync(f, 'registered'); // a different file from the one the no-match case uses
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    const { id } = (await api(b.user, 'GET', '/api/incidents')).cases.find((i) => i.case_id === 'CASE-QA-001');
+    await api(b.user, 'POST', '/api/evidence', { incident_id: id, file_url: 'qa:registered.png', file_type: 'image/png', sha256_hash: sha });
+    const p = new AppPage(b.driver);
+    await p.go('evidence');
+    await (await p.el('evidence-file-input')).sendKeys(f);
+    await b.driver.wait(() => p.enabled('evidence-verify-button'), 10_000);
+    await p.click('evidence-verify-button');
+    await p.waitText('evidence-status', 'Match');
+    ctx.actual = 'Match';
   });
 
   tc({
-    ...ev, id: 'WEB-EVIDENCE-VERIFY-001', title: 'Verify checks the file against stored evidence before saying it is valid', priority: 'P1',
-    tags: ['regression', 'security', 'known-defect'],
-    steps: ['Upload a file that was never registered as evidence', 'Click Verify'],
-    expected: 'The page asks the API and does not report "Signature Valid" for an unregistered file',
-    defect: { where: 'web/src/pages/EvidenceVerification.tsx', summary: 'handleVerify is a mock: after 600 ms it reports "Signature Valid" for any file without calling the API' },
+    ...ev, id: 'WEB-EVIDENCE-VERIFY-001', title: 'A file that was never registered is reported as no match', priority: 'P1', tags: ['regression', 'security'],
+    steps: ['Upload a file that was never registered as evidence', 'Click Check file'], expected: '"No match"',
   }, async (ctx) => {
     const { p } = await upload();
     await p.click('evidence-verify-button');
-    await b.driver.wait(async () => (await p.text('evidence-status')) !== 'Pending Verification', 5_000).catch(() => {});
-    const status = await p.text('evidence-status');
-    ctx.actual = `status "${status}" for a file never registered`;
-    assert.notEqual(status, 'Signature Valid');
+    await p.waitText('evidence-status', 'No match');
+    ctx.actual = 'No match';
   });
 
   // ---------- settings and analytics (static UI) ----------
   const st = { feature: 'WEB-SETTINGS', module: 'Settings', priority: 'P3', roles, fixtureRef: null };
   tc({
-    ...st, id: 'WEB-SETTINGS-TOGGLE-001', title: 'Settings switches start on and can be switched off', tags: ['regression', 'static-ui'],
-    steps: ['Open /settings', 'Click each switch'], expected: 'All three start checked and become unchecked when clicked',
+    ...st, id: 'WEB-SETTINGS-PROFILE-001', title: 'Settings shows the signed-in account from the API', tags: ['regression'],
+    steps: ['Open /settings', 'GET /api/me'], expected: 'Name and email equal the API response',
   }, async (ctx) => {
+    const me = await api(b.user, 'GET', '/api/me');
     const p = new AppPage(b.driver);
     await p.go('settings');
-    for (const id of ['settings-hybrid-fusion', 'settings-email-alerts', 'settings-auto-assignment']) {
-      assert.equal(await (await p.el(id)).isSelected(), true, `${id} initial`);
-      await p.js((e) => e.click(), await p.el(id)); // the MUI switch input is transparent; a DOM click toggles it like a user click
-      assert.equal(await (await p.el(id)).isSelected(), false, `${id} after click`);
-    }
-    ctx.actual = 'three switches toggled off';
+    await p.waitText('settings-email', me.email);
+    assert.equal(await p.text('settings-name'), me.name);
+    ctx.actual = 'name and email match';
   });
 
   tc({
-    ...st, id: 'WEB-SETTINGS-SAVE-001', title: 'Saved settings are still applied after a reload', tags: ['regression', 'static-ui', 'known-defect'],
-    steps: ['Switch off Email Alerts', 'Click Save', 'Reload /settings'], expected: 'Email Alerts is still off',
-    defect: { where: 'web/src/pages/Settings.tsx', summary: 'Save has no handler and the switches are uncontrolled defaults; nothing is stored' },
+    feature: 'WEB-ANALYTICS', module: 'Analytics', priority: 'P2', roles, requires: ['ml'], id: 'WEB-ANALYTICS-RENDER-001', title: 'The analytics page shows the live model\'s stored test results',
+    tags: ['regression'], steps: ['Open /analytics', 'GET /api/model/metrics'], expected: 'Model name, precision and recall from the API, the synthetic-data note, and one chart',
   }, async (ctx) => {
-    const p = new AppPage(b.driver);
-    await p.go('settings');
-    await p.js((e) => e.click(), await p.el('settings-email-alerts'));
-    await p.click('settings-save');
-    await b.driver.navigate().refresh();
-    await p.visible('settings-heading');
-    const on = await (await p.el('settings-email-alerts')).isSelected();
-    ctx.actual = `after reload Email Alerts is ${on ? 'on' : 'off'}`;
-    assert.equal(on, false);
-  });
-
-  tc({
-    feature: 'WEB-ANALYTICS', module: 'Analytics', priority: 'P3', roles, id: 'WEB-ANALYTICS-RENDER-001', title: 'The analytics page renders its charts',
-    tags: ['regression', 'static-ui'], steps: ['Open /analytics'], expected: 'Heading shown and at least one chart drawn (svg.recharts-surface)',
-  }, async (ctx) => {
+    const m = await api(b.user, 'GET', '/api/model/metrics');
     const p = new AppPage(b.driver);
     await p.go('analytics');
+    await p.waitText('analytics-model', m.model);
+    assert.equal(await p.text('analytics-precision'), `${(m.test_metrics.Precision * 100).toFixed(1)}%`);
+    assert.equal(await p.text('analytics-recall'), `${(m.test_metrics.Recall * 100).toFixed(1)}%`);
+    await p.visible('analytics-synthetic-note');
     await b.driver.wait(async () => (await p.js(() => document.querySelectorAll('svg.recharts-surface').length)) > 0, 10_000);
-    const charts = await p.js(() => document.querySelectorAll('svg.recharts-surface').length);
-    ctx.actual = `${charts} charts`;
+    ctx.actual = `${m.model}, precision ${m.test_metrics.Precision}, recall ${m.test_metrics.Recall}`;
   });
 });
