@@ -16,6 +16,9 @@ import modelRoutes from './routes/model';
 import ingestRoutes from './routes/ingest';
 import meRoutes from './routes/me';
 import adminRoutes from './routes/admin';
+import alertRoutes from './routes/alerts';
+import complaintRoutes from './routes/complaints';
+import actionRoutes from './routes/actions';
 import { identifyInvestigator, requireInvestigator, requireRole } from './middleware/user';
 import { CASE_READERS, ROLES, SIMULATOR_USERS } from './lib/roles';
 
@@ -84,6 +87,9 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   app.use('/api/transactions', transactionRoutes);
   app.use('/api/accounts', accountRoutes);
   app.use('/api/incidents', requireRole(CASE_READERS), incidentRoutes);
+  app.use('/api/alerts', requireRole(CASE_READERS), alertRoutes);
+  app.use('/api/complaints', requireRole(CASE_READERS), complaintRoutes);
+  app.use('/api/actions', actionRoutes); // roles are set per route: the bank desk is not a case reader
   app.use('/api/analysis', analysisRoutes);
   app.use('/api/model', modelRoutes);
   app.use('/api/networks', networkRoutes);

@@ -27,3 +27,7 @@ export type Profile = {
 };
 
 export const hasRole = (profile: Profile | null, roles: readonly Role[]) => !!profile?.role && roles.includes(profile.role);
+
+export const APPROVERS: readonly Role[] = ['supervisor'];
+export const BANK_DESK: readonly Role[] = ['bank_analyst'];
+export const ALL_ROLES: readonly Role[] = ['investigator', 'supervisor', 'bank_analyst', 'admin', 'auditor'];

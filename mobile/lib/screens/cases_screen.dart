@@ -100,7 +100,7 @@ class _CasesScreenState extends State<CasesScreen> {
           ),
           const SizedBox(height: 12),
           MgSegmented<String?>(
-            options: const [(null, 'Any status'), ('Open', 'Open'), ('In Progress', 'In progress'), ('Closed', 'Closed')],
+            options: const [(null, 'Any status'), ('new', 'New'), ('investigating', 'Investigating'), ('closed', 'Closed')],
             selected: _status,
             onChanged: (v) => _setFilter(status: v, clearStatus: v == null),
             semanticsIdOf: (v) => 'cases_status_${(v ?? 'all').toLowerCase().replaceAll(' ', '_')}',
@@ -185,7 +185,7 @@ class _CaseRow extends StatelessWidget {
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: mgDisplay(16)),
                       ),
                       const SizedBox(width: 8),
-                      MgPill(data['status']?.toString() ?? 'Open'),
+                      MgPill(data['status']?.toString().replaceAll('_', ' ') ?? 'new'),
                       const Spacer(),
                       if (opened != null) Text(relativeTime(opened), style: mgBody(12)),
                     ],

@@ -16,13 +16,17 @@ import Settings from './pages/Settings';
 import Admin from './pages/Admin';
 import CheckUpi from './pages/CheckUpi';
 import Alerts from './pages/Alerts';
+import Queue from './pages/Queue';
+import Complaints from './pages/Complaints';
+import Actions from './pages/Actions';
+import CaseDetail from './pages/CaseDetail';
 import Activity from './pages/Activity';
 import Layout from './components/Layout';
 import VerifyEmail from './pages/VerifyEmail';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestGuard from './components/GuestGuard';
-import { ADMINS, CASE_READERS, SIMULATOR_USERS } from './lib/roles';
+import { ADMINS, ALL_ROLES, CASE_READERS, SIMULATOR_USERS } from './lib/roles';
 
 function App() {
   return (
@@ -58,7 +62,13 @@ function App() {
               {/* Pages only some roles may open; the others go to the dashboard */}
               <Route element={<ProtectedRoute roles={CASE_READERS} />}>
                 <Route path="cases" element={<Cases />} />
+                <Route path="cases/:id" element={<CaseDetail />} />
+                <Route path="queue" element={<Queue />} />
+                <Route path="complaints" element={<Complaints />} />
                 <Route path="evidence" element={<EvidenceVerification />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={ALL_ROLES} />}>
+                <Route path="actions" element={<Actions />} />
               </Route>
               <Route element={<ProtectedRoute roles={SIMULATOR_USERS} />}>
                 <Route path="dataset" element={<DatasetManagement />} />

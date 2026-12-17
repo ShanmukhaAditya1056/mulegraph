@@ -75,7 +75,6 @@ describe('Removed fakes', () => {
     ['post', '/api/incidents/1/evidence'],
     ['get', '/api/networks/1/money-flow'],
     ['post', '/api/transactions/analyze'],
-    ['get', '/api/alerts'],
     ['get', '/api/reports'],
     ['get', '/api/investigations'],
   ] as const)('%s %s is gone', async (method, path) => {

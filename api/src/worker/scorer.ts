@@ -107,10 +107,12 @@ const scoreAccount = async ({ pool, redis, ml }: Deps, config: Config, e: Paymen
  * One live alert per account: a new hit updates it (more hits, higher tier or score, new amount)
  * instead of adding another. Returns what to tell the API, or null if the account has no organisation.
  */
-const upsertAlert = async (pool: Pool, account: string, tier: Tier, score: number, amountAtRisk: number, txnId: string, reasons: string[]) => {
+export const upsertAlert = async (pool: Pool, account: string, tier: Tier, score: number, amountAtRisk: number, txnId: string, reasons: string[]) => {
   const r = await pool.query(
-    `INSERT INTO alerts (org_id, account_id, tier, score, amount_at_risk, priority, last_txn_id, reasons)
-     SELECT a.org_id, a.account_id, $2, $3, $4, $5, $6, $7 FROM accounts a WHERE a.account_id = $1
+    `INSERT INTO alerts (org_id, account_id, tier, score, amount_at_risk, priority, last_txn_id, reasons, sla_due_at)
+     SELECT a.org_id, a.account_id, $2::varchar, $3, $4, $5, $6, $7, now() + make_interval(mins => $8::int) FROM accounts a WHERE a.account_id = $1
+       AND NOT EXISTS (SELECT 1 FROM alerts d WHERE d.account_id = a.account_id AND d.status = 'dismissed'
+                       AND d.dismissed_at > now() - interval '24 hours' AND (d.tier = 'High' OR $2::varchar = 'Medium'))
      ON CONFLICT (account_id) WHERE status IN ${LIVE} DO UPDATE SET
        last_seen = now(), hit_count = alerts.hit_count + 1, last_txn_id = EXCLUDED.last_txn_id,
        tier = CASE WHEN alerts.tier = 'High' OR EXCLUDED.tier = 'High' THEN 'High' ELSE 'Medium' END,
@@ -119,7 +121,7 @@ const upsertAlert = async (pool: Pool, account: string, tier: Tier, score: numbe
        priority = ROUND(GREATEST(alerts.score, EXCLUDED.score) / 100 * log(1 + EXCLUDED.amount_at_risk) * 100, 2),
        reasons = EXCLUDED.reasons
      RETURNING id, org_id, account_id, tier, score, priority, hit_count, status, (xmax = 0) AS created`,
-    [account, tier, score, amountAtRisk, priorityOf(score, amountAtRisk), txnId, JSON.stringify(reasons)]
+    [account, tier, score, amountAtRisk, priorityOf(score, amountAtRisk), txnId, JSON.stringify(reasons), tier === 'High' ? 60 : 240]
   );
   const row = r.rows[0];
   if (!row) return null;

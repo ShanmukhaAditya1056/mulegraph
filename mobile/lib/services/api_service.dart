@@ -56,7 +56,7 @@ class ApiService {
 
   /// Sends a request and returns the decoded JSON body. Failures become an
   /// [ApiException] carrying the API's own `error` text when it sent one.
-  Future<dynamic> _send(String method, String path, {Object? body, int okStatus = 200}) async {
+  Future<dynamic> _send(String method, String path, {Object? body, int okStatus = 200, int? alsoOk}) async {
     final headers = await _getHeaders();
     final uri = Uri.parse('$baseUrl$path');
     final http.Response response;
@@ -74,7 +74,7 @@ class ApiService {
     } on http.ClientException {
       throw ApiException("Can't reach the MuleGraph server. Check that it's running and you're on the same network.");
     }
-    if (response.statusCode != okStatus) {
+    if (response.statusCode != okStatus && response.statusCode != alsoOk) {
       String? apiError;
       String? code;
       try {
@@ -160,7 +160,7 @@ class ApiService {
   // ── Cases ──
   /// Returns the incidents response: {cases, total, ...}. With [mine], only cases
   /// opened by the signed-in investigator (the same list the web app shows).
-  /// [status] (Open, In Progress, Closed) and [risk] (the amount band: Critical, High, Medium, Low) narrow the
+  /// [status] (new, triage, investigating, escalated, action_pending, action_taken, closed) and [risk] (the amount band: Critical, High, Medium, Low) narrow the
   /// list the same way as the web app's filters; null means all.
   Future<Map<String, dynamic>> fetchIncidentsPage({bool mine = false, int limit = 50, String? status, String? risk}) async {
     final params = {'limit': '$limit', if (mine) 'mine': 'true', 'status': ?status, 'risk': ?risk};
@@ -172,6 +172,44 @@ class ApiService {
 
   Future<Map<String, dynamic>> createIncident(Map<String, dynamic> data) async =>
       await _send('POST', '/incidents', body: data, okStatus: 201) as Map<String, dynamic>;
+
+  /// Moves a case along its state machine, assigns it or closes it: [change] holds status, owner, priority, disposition.
+  Future<Map<String, dynamic>> changeCase(String caseId, Map<String, dynamic> change) async =>
+      await _send('PATCH', '/incidents/${_id(caseId)}', body: change) as Map<String, dynamic>;
+
+  Future<List<Map<String, dynamic>>> fetchCaseEvents(String caseId) async =>
+      (await _getJson('/incidents/${_id(caseId)}/events') as List).cast<Map<String, dynamic>>();
+
+  Future<void> commentOnCase(String caseId, String comment) async =>
+      await _send('POST', '/incidents/${_id(caseId)}/events', body: {'comment': comment}, okStatus: 201);
+
+  // ── Alert queue ──
+  /// Live alerts, highest priority first: {alerts, total}. [mine] keeps those assigned to the signed-in person.
+  Future<Map<String, dynamic>> fetchQueue({bool mine = false}) async =>
+      await _getJson('/alerts?limit=100${mine ? '&mine=true' : ''}') as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> fetchAlert(int id) async => await _getJson('/alerts/$id') as Map<String, dynamic>;
+
+  /// One triage step: assign, snooze, dismiss or escalate. Returns the changed alert.
+  Future<Map<String, dynamic>> triageAlert(int id, String action, [Map<String, dynamic> body = const {}]) async =>
+      await _send('POST', '/alerts/$id/$action', body: body) as Map<String, dynamic>;
+
+  /// Opens a case from an alert. Asking twice returns the same case.
+  Future<Map<String, dynamic>> openCaseFromAlert(int id) async =>
+      await _send('POST', '/alerts/$id/case', body: {}, okStatus: 201, alsoOk: 200) as Map<String, dynamic>;
+
+  // ── Bank actions ──
+  /// Requests the signed-in person can see; [status] such as requested (needs a checker) or approved (waits for the bank).
+  Future<List<Map<String, dynamic>>> fetchActions({String? status}) async =>
+      ((await _getJson('/actions${status == null ? '' : '?status=$status'}') as Map<String, dynamic>)['actions'] as List)
+          .cast<Map<String, dynamic>>();
+
+  Future<Map<String, dynamic>> requestAction(Map<String, dynamic> body) async =>
+      await _send('POST', '/actions', body: body, okStatus: 201) as Map<String, dynamic>;
+
+  /// [step]: approve, reject (needs a note) or bank-decision (decision, note).
+  Future<Map<String, dynamic>> actionStep(int id, String step, [Map<String, dynamic> body = const {}]) async =>
+      await _send('POST', '/actions/$id/$step', body: body) as Map<String, dynamic>;
 
   // ── Me ──
   /// The signed-in person as the API knows them: role, organisation, active. Role is null until an Admin gives one.

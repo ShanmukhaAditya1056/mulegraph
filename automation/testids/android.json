@@ -1473,5 +1473,280 @@
     "screen": "account_explanation",
     "element": "\"No such account\" message",
     "kind": "state"
+  },
+  "queue_error": {
+    "screen": "alerts",
+    "element": "queue error",
+    "kind": "control"
+  },
+  "alert_detail_assignee": {
+    "screen": "alerts",
+    "element": "alert detail assignee",
+    "kind": "control"
+  },
+  "ask_text_submit": {
+    "screen": "alerts",
+    "element": "ask text submit",
+    "kind": "control"
+  },
+  "alert_detail_snooze": {
+    "screen": "alerts",
+    "element": "alert detail snooze",
+    "kind": "control"
+  },
+  "alert_detail_dismiss": {
+    "screen": "alerts",
+    "element": "alert detail dismiss",
+    "kind": "control"
+  },
+  "alert_detail_hits": {
+    "screen": "alerts",
+    "element": "alert detail hits",
+    "kind": "control"
+  },
+  "queue_row_{id}": {
+    "screen": "alerts",
+    "element": "queue row <id>",
+    "kind": "control"
+  },
+  "alert_detail_assign": {
+    "screen": "alerts",
+    "element": "alert detail assign",
+    "kind": "control"
+  },
+  "alert_detail_open_existing_case": {
+    "screen": "alerts",
+    "element": "alert detail open existing case",
+    "kind": "control"
+  },
+  "alert_detail_error": {
+    "screen": "alerts",
+    "element": "alert detail error",
+    "kind": "control"
+  },
+  "alert_detail_sla": {
+    "screen": "alerts",
+    "element": "alert detail sla",
+    "kind": "control"
+  },
+  "alert_detail_open_case": {
+    "screen": "alerts",
+    "element": "alert detail open case",
+    "kind": "control"
+  },
+  "ask_text_field": {
+    "screen": "alerts",
+    "element": "ask text field",
+    "kind": "control"
+  },
+  "pick_$v": {
+    "screen": "alerts",
+    "element": "pick $v",
+    "kind": "control"
+  },
+  "alert_detail_amount": {
+    "screen": "alerts",
+    "element": "alert detail amount",
+    "kind": "control"
+  },
+  "alert_detail_not_found": {
+    "screen": "alerts",
+    "element": "alert detail not found",
+    "kind": "control"
+  },
+  "alert_detail_investigate": {
+    "screen": "alerts",
+    "element": "alert detail investigate",
+    "kind": "control"
+  },
+  "queue_row_${a[": {
+    "screen": "alerts",
+    "element": "queue row ${a[",
+    "kind": "control"
+  },
+  "alert_detail_score": {
+    "screen": "alerts",
+    "element": "alert detail score",
+    "kind": "control"
+  },
+  "queue_empty": {
+    "screen": "alerts",
+    "element": "queue empty",
+    "kind": "control"
+  },
+  "alert_detail_escalate": {
+    "screen": "alerts",
+    "element": "alert detail escalate",
+    "kind": "control"
+  },
+  "action_row_{id}": {
+    "screen": "alerts",
+    "element": "action row <id>",
+    "kind": "control"
+  },
+  "action_accept_{id}": {
+    "screen": "alerts",
+    "element": "action accept <id>",
+    "kind": "control"
+  },
+  "action_reject_{id}": {
+    "screen": "alerts",
+    "element": "action reject <id>",
+    "kind": "control"
+  },
+  "actions_empty": {
+    "screen": "alerts",
+    "element": "actions empty",
+    "kind": "control"
+  },
+  "action_row_${a[": {
+    "screen": "alerts",
+    "element": "action row ${a[",
+    "kind": "control"
+  },
+  "action_approve_{id}": {
+    "screen": "alerts",
+    "element": "action approve <id>",
+    "kind": "control"
+  },
+  "actions_error": {
+    "screen": "alerts",
+    "element": "actions error",
+    "kind": "control"
+  },
+  "action_decline_{id}": {
+    "screen": "alerts",
+    "element": "action decline <id>",
+    "kind": "control"
+  },
+  "alerts_empty": {
+    "screen": "alerts",
+    "element": "alerts empty",
+    "kind": "control"
+  },
+  "alert_row_${a[": {
+    "screen": "alerts",
+    "element": "alert row ${a[",
+    "kind": "control"
+  },
+  "alerts_error": {
+    "screen": "alerts",
+    "element": "alerts error",
+    "kind": "control"
+  },
+  "case_details_not_found": {
+    "screen": "case_details",
+    "element": "case details not found",
+    "kind": "control"
+  },
+  "case_details_priority": {
+    "screen": "case_details",
+    "element": "case details priority",
+    "kind": "control"
+  },
+  "case_event_{id}": {
+    "screen": "case_details",
+    "element": "case event <id>",
+    "kind": "control"
+  },
+  "case_details_error": {
+    "screen": "case_details",
+    "element": "case details error",
+    "kind": "control"
+  },
+  "case_details_owner": {
+    "screen": "case_details",
+    "element": "case details owner",
+    "kind": "control"
+  },
+  "case_comment": {
+    "screen": "case_details",
+    "element": "case comment",
+    "kind": "control"
+  },
+  "case_details_disposition": {
+    "screen": "case_details",
+    "element": "case details disposition",
+    "kind": "control"
+  },
+  "case_ask_action": {
+    "screen": "case_details",
+    "element": "case ask action",
+    "kind": "control"
+  },
+  "case_event_${e[": {
+    "screen": "case_details",
+    "element": "case event ${e[",
+    "kind": "control"
+  },
+  "alert_detail_title": {
+    "screen": "alerts",
+    "element": "alert detail title",
+    "kind": "control"
+  },
+  "alert_detail_back": {
+    "screen": "alerts",
+    "element": "alert detail back",
+    "kind": "control"
+  },
+  "queue_scope_all": {
+    "screen": "alerts",
+    "element": "queue scope all",
+    "kind": "control"
+  },
+  "queue_scope_mine": {
+    "screen": "alerts",
+    "element": "queue scope mine",
+    "kind": "control"
+  },
+  "alerts_view_queue": {
+    "screen": "alerts",
+    "element": "alerts view queue",
+    "kind": "control"
+  },
+  "alerts_view_signals": {
+    "screen": "alerts",
+    "element": "alerts view signals",
+    "kind": "control"
+  },
+  "alerts_view_actions": {
+    "screen": "alerts",
+    "element": "alerts view actions",
+    "kind": "control"
+  },
+  "case_move_new": {
+    "screen": "case_details",
+    "element": "Next-step button to new",
+    "kind": "control"
+  },
+  "case_move_triage": {
+    "screen": "case_details",
+    "element": "Next-step button to triage",
+    "kind": "control"
+  },
+  "case_move_investigating": {
+    "screen": "case_details",
+    "element": "Next-step button to investigating",
+    "kind": "control"
+  },
+  "case_move_escalated": {
+    "screen": "case_details",
+    "element": "Next-step button to escalated",
+    "kind": "control"
+  },
+  "case_move_action_pending": {
+    "screen": "case_details",
+    "element": "Next-step button to action_pending",
+    "kind": "control"
+  },
+  "case_move_action_taken": {
+    "screen": "case_details",
+    "element": "Next-step button to action_taken",
+    "kind": "control"
+  },
+  "case_move_closed": {
+    "screen": "case_details",
+    "element": "Next-step button to closed",
+    "kind": "control"
   }
 }
