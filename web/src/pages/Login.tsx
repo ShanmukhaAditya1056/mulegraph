@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
-import { 
-  Box, 
-  Grid, 
-  Typography, 
-  TextField, 
-  Button, 
-  Checkbox, 
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Checkbox,
   FormControlLabel,
   Link,
   Divider,
-  Stack,
-  useTheme,
   InputAdornment,
-  IconButton
+  IconButton,
+  alpha,
+  useMediaQuery,
 } from '@mui/material';
-import { Shield, Network, BrainCircuit, Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { useNavigate, useSearchParams, Link as RouterLink } from 'react-router-dom';
+import { tokens, fonts, theme } from '../theme';
+import Rosette from '../components/Guilloche';
+import LiveRosette from '../components/LiveRosette';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
@@ -29,8 +31,9 @@ import {
 import { auth } from '../lib/firebase';
 
 const Login: React.FC = () => {
-  const theme = useTheme();
+  const wide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -39,7 +42,8 @@ const Login: React.FC = () => {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  // The landing page's "Create an account" opens this form in sign-up mode
+  const [isSignUp, setIsSignUp] = useState(searchParams.get('mode') === 'signup');
   const [showPassword, setShowPassword] = useState(false);
 
   const getFriendlyError = (errCode: string, defaultMsg: string) => {
@@ -130,371 +134,233 @@ const Login: React.FC = () => {
     }
   };
 
+
+  const label = (text: string, htmlFor: string, mt = 0) => (
+    <Typography variant="subtitle2" component="label" htmlFor={htmlFor} sx={{ display: 'block', mb: 0.75, mt, color: tokens.ink }}>
+      {text}
+    </Typography>
+  );
+  const fieldIcon = (icon: React.ReactNode) => <InputAdornment position="start"><Box sx={{ display: 'flex', color: tokens.muted }}>{icon}</Box></InputAdornment>;
+  const toggle = (testId: string) => (
+    <InputAdornment position="end">
+      <IconButton data-testid={testId} onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+        {showPassword ? <EyeOff size={18} color={tokens.muted} /> : <Eye size={18} color={tokens.muted} />}
+      </IconButton>
+    </InputAdornment>
+  );
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, minHeight: '100vh' }}>
-      {/* Left Panel */}
-      <Box sx={{
-        flexBasis: { xs: '100%', md: '60%', lg: '65%' },
-        maxWidth: { xs: '100%', md: '60%', lg: '65%' },
-        position: 'relative',
-        background: 'linear-gradient(135deg, #0B1726 0%, #0c2136 50%, #0B1726 100%)',
-        color: 'white',
-        px: { xs: 4, md: 8, lg: 12 },
-        py: { xs: 6, md: 8 },
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        overflow: 'hidden'
-      }}>
-        {/* Abstract glowing background effect */}
-        <Box sx={{
-          position: 'absolute',
-          top: '-10%',
-          left: '-10%',
-          width: '500px',
-          height: '500px',
-          background: 'radial-gradient(circle, rgba(7,154,154,0.15) 0%, rgba(11,23,38,0) 70%)',
-          borderRadius: '50%',
-          zIndex: 0
-        }} />
-        <Box sx={{
-          position: 'absolute',
-          bottom: '-20%',
-          right: '-10%',
-          width: '600px',
-          height: '600px',
-          background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, rgba(11,23,38,0) 70%)',
-          borderRadius: '50%',
-          zIndex: 0
-        }} />
-
-        <Box sx={{ position: 'relative', zIndex: 1, flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 6 }}>
-            <Box sx={{ 
-              p: 1.5, 
-              bgcolor: 'rgba(7, 154, 154, 0.1)', 
-              borderRadius: 3, 
-              border: '1px solid rgba(7, 154, 154, 0.2)',
-              backdropFilter: 'blur(10px)'
-            }}>
-              <Shield color={theme.palette.primary.main} size={32} />
-            </Box>
-            <Typography variant="h4" sx={{ ml: 2, fontWeight: 800, color: 'white', letterSpacing: '-0.02em' }}>
-              MuleGraph AI
-            </Typography>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, minHeight: '100vh', bgcolor: 'background.default' }}>
+      {/* Left: what MuleGraph is, on ink with the live guilloche ring */}
+      <Box
+        sx={{
+          flexBasis: { md: '52%', lg: '56%' },
+          position: 'relative',
+          bgcolor: tokens.ink,
+          color: tokens.paper,
+          px: { xs: 3, sm: 6, lg: 10 },
+          py: { xs: 5, md: 7 },
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Only on wide screens: on phones the panel sits above the form and must stay short. */}
+        {wide && (
+          <Box aria-hidden sx={{ position: 'absolute', right: -140, top: '50%', transform: 'translateY(-50%)', width: 600, height: 600, opacity: 0.6, pointerEvents: 'none' }}>
+            <LiveRosette />
           </Box>
+        )}
 
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 3, color: 'white', lineHeight: 1.1 }}>
-            Financial<br/>Network Safety<br/>
-            <Box component="span" sx={{ color: theme.palette.primary.main }}>for a Safer India</Box>
-          </Typography>
-          
-          <Typography variant="h6" sx={{ color: '#94A3B8', mb: 6, fontWeight: 400, maxWidth: 480, lineHeight: 1.5 }}>
-            Detect and analyze suspicious transaction networks in realtime with enterprise-grade security.
-          </Typography>
+        <Box
+          component={RouterLink}
+          to="/"
+          sx={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 1.25, color: tokens.white, textDecoration: 'none', alignSelf: 'flex-start' }}
+        >
+          <Rosette size={30} color={tokens.threadOnInk} />
+          <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.125rem' }}>MuleGraph</Typography>
+        </Box>
 
-          <Stack spacing={3}>
-            <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-              <Box sx={{ mt: 0.5, mr: 2, color: theme.palette.primary.main }}>
-                <BrainCircuit size={24} strokeWidth={2.5} />
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'white', mb: 0.5 }}>AI-Powered Detection</Typography>
-                <Typography variant="body2" sx={{ color: '#94A3B8', lineHeight: 1.5 }}>Identify anomalous transaction patterns in realtime with advanced ML models.</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-              <Box sx={{ mt: 0.5, mr: 2, color: theme.palette.primary.main }}>
-                <Network size={24} strokeWidth={2.5} />
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'white', mb: 0.5 }}>Graph Network Analysis</Typography>
-                <Typography variant="body2" sx={{ color: '#94A3B8', lineHeight: 1.5 }}>Map and visualize complex multi-hop financial connections effortlessly.</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-              <Box sx={{ mt: 0.5, mr: 2, color: theme.palette.primary.main }}>
-                <Shield size={24} strokeWidth={2.5} />
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'white', mb: 0.5 }}>Secure & Reliable</Typography>
-                <Typography variant="body2" sx={{ color: '#94A3B8', lineHeight: 1.5 }}>Your data is encrypted and protected with enterprise-grade security protocols.</Typography>
-              </Box>
-            </Box>
-          </Stack>
-        </Box>
-        
-        <Box sx={{ position: 'relative', zIndex: 1, mt: 6 }}>
-          <Typography variant="caption" sx={{ color: '#475569' }}>
-            © 2026 MuleGraph AI. All rights reserved.
+        <Box sx={{ position: 'relative', my: 'auto', py: { xs: 5, md: 8 }, maxWidth: 520 }}>
+          <Typography variant="h2" component="p" sx={{ color: tokens.white, fontSize: { xs: '2rem', md: '2.75rem' }, mb: 2.5 }}>
+            Follow the money to the mule.
           </Typography>
+          <Typography sx={{ color: tokens.paperOnInk, fontSize: '1.0625rem', lineHeight: 1.6, mb: 5 }}>
+            MuleGraph links UPI payments into a network, scores every account for mule behaviour, and turns what it finds into a case you can act on.
+          </Typography>
+          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: { xs: 'none', md: 'flex' }, flexDirection: 'column', gap: 2.25 }}>
+            {[
+              ['See the ring, not just the payment', 'Every account is a node; money that fans in and out again shows up as a shape.'],
+              ['A score with its reasons', 'Each suspect score says why: pass-through, burst timing, new counterparties.'],
+              ['Evidence that holds up', 'Screenshots are hashed when stored, so any later change is caught.'],
+            ].map(([title, body]) => (
+              <Box component="li" key={title} sx={{ display: 'grid', gridTemplateColumns: '14px 1fr', columnGap: 1.75 }}>
+                <Box aria-hidden sx={{ mt: '7px', width: 8, height: 8, borderRadius: '50%', border: `1.5px solid ${tokens.threadOnInk}` }} />
+                <Box>
+                  <Typography sx={{ color: tokens.white, fontWeight: 600, fontSize: '0.9375rem' }}>{title}</Typography>
+                  <Typography sx={{ color: tokens.paperOnInk, fontSize: '0.875rem', lineHeight: 1.55 }}>{body}</Typography>
+                </Box>
+              </Box>
+            ))}
+          </Box>
         </Box>
+
+        <Typography variant="caption" sx={{ position: 'relative', display: { xs: 'none', md: 'block' }, color: alpha(tokens.paper, 0.5) }}>
+          © 2026 MuleGraph AI. All rights reserved.
+        </Typography>
       </Box>
 
-      {/* Right Panel */}
-      <Box sx={{
-        flexBasis: { xs: '100%', md: '40%', lg: '35%' },
-        maxWidth: { xs: '100%', md: '40%', lg: '35%' },
-        position: 'relative',
-        bgcolor: '#FFFFFF',
-        px: { xs: 4, md: 6, lg: 8 },
-        py: { xs: 6, md: 8 },
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'hidden'
-      }}>
-        {/* Highly visible subtle grid pattern background */}
-        <Box sx={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          backgroundImage: 'radial-gradient(#94A3B8 2px, transparent 2px)',
-          backgroundSize: '32px 32px',
-          opacity: 0.25,
-          zIndex: 0
-        }} />
-        
-        {/* Soft abstract gradients - made significantly more visible */}
-        <Box sx={{
-          position: 'absolute',
-          top: '-15%',
-          right: '-15%',
-          width: '600px',
-          height: '600px',
-          background: 'radial-gradient(circle, rgba(7,154,154,0.15) 0%, rgba(255,255,255,0) 70%)',
-          borderRadius: '50%',
-          zIndex: 0
-        }} />
-        <Box sx={{
-          position: 'absolute',
-          bottom: '-15%',
-          left: '-15%',
-          width: '600px',
-          height: '600px',
-          background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, rgba(255,255,255,0) 70%)',
-          borderRadius: '50%',
-          zIndex: 0
-        }} />
-
-        <Box sx={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480 }}>
-          <Box sx={{ mb: 5, textAlign: 'center' }}>
-            <Typography data-testid="login-heading" variant="h4" sx={{ fontWeight: 800, mb: 1.5, color: '#0B1726' }}>
+      {/* Right: the form */}
+      <Box
+        sx={{
+          flex: 1,
+          px: { xs: 3, sm: 6, lg: 10 },
+          py: { xs: 5, md: 7 },
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <Box sx={{ width: '100%', maxWidth: 420 }}>
+          <Box sx={{ mb: 4 }}>
+            <Typography data-testid="login-heading" variant="h4" component="h1" sx={{ mb: 1 }}>
               {isSignUp ? 'Create Account' : 'Welcome Back'}
             </Typography>
-            <Typography variant="body1" sx={{ color: '#718096' }}>
+            <Typography variant="body1" sx={{ color: 'text.secondary' }}>
               {isSignUp ? 'Sign up to get started' : 'Sign in to your account to continue'}
             </Typography>
           </Box>
 
           <form onSubmit={handleSignIn}>
-            {error && <Typography data-testid="login-error" color="error" variant="body2" sx={{ mb: 2, bgcolor: 'rgba(224, 82, 82, 0.1)', p: 1.5, borderRadius: 1 }}>{error}</Typography>}
-            {message && <Typography data-testid="login-message" variant="body2" sx={{ mb: 2, bgcolor: 'rgba(7, 154, 154, 0.1)', color: theme.palette.primary.main, p: 1.5, borderRadius: 1 }}>{message}</Typography>}
-            
-            {isSignUp && (
-              <>
-                <Typography variant="subtitle2" component="label" htmlFor="login-first-name" sx={{ display: 'block', mb: 1, color: '#334155' }}>First Name</Typography>
-                <TextField
-                  id="login-first-name"
-                  fullWidth
-                  variant="outlined"
-                  placeholder="John"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  slotProps={{ htmlInput: { 'data-testid': 'login-first-name' } }}
-                  sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
-                />
-                
-                <Typography variant="subtitle2" component="label" htmlFor="login-last-name" sx={{ display: 'block', mb: 1, color: '#334155' }}>Last Name</Typography>
-                <TextField
-                  id="login-last-name"
-                  fullWidth
-                  variant="outlined"
-                  placeholder="Doe"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  slotProps={{ htmlInput: { 'data-testid': 'login-last-name' } }}
-                  sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
-                />
-              </>
+            {error && (
+              <Typography
+                data-testid="login-error"
+                role="alert"
+                variant="body2"
+                sx={{ mb: 2.5, color: tokens.seal, bgcolor: alpha(tokens.seal, 0.07), borderLeft: `3px solid ${tokens.seal}`, px: 1.5, py: 1.25, borderRadius: 1 }}
+              >
+                {error}
+              </Typography>
+            )}
+            {message && (
+              <Typography
+                data-testid="login-message"
+                role="status"
+                variant="body2"
+                sx={{ mb: 2.5, color: tokens.verdigris, bgcolor: alpha(tokens.verdigris, 0.08), borderLeft: `3px solid ${tokens.verdigris}`, px: 1.5, py: 1.25, borderRadius: 1 }}
+              >
+                {message}
+              </Typography>
             )}
 
-            <Typography variant="subtitle2" component="label" htmlFor="login-email" sx={{ display: 'block', mb: 1, color: '#334155' }}>Email Address</Typography>
+            {isSignUp && (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2, mb: 2.5 }}>
+                <Box>
+                  {label('First Name', 'login-first-name')}
+                  <TextField
+                    id="login-first-name"
+                    fullWidth
+                    placeholder="John"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    required
+                    slotProps={{ htmlInput: { 'data-testid': 'login-first-name' } }}
+                  />
+                </Box>
+                <Box sx={{ mt: { xs: 2.5, sm: 0 } }}>
+                  {label('Last Name', 'login-last-name')}
+                  <TextField
+                    id="login-last-name"
+                    fullWidth
+                    placeholder="Doe"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    required
+                    slotProps={{ htmlInput: { 'data-testid': 'login-last-name' } }}
+                  />
+                </Box>
+              </Box>
+            )}
+
+            {label('Email Address', 'login-email')}
             <TextField
-                  id="login-email"
+              id="login-email"
               fullWidth
-              variant="outlined"
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              sx={{ mb: 3, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
-              slotProps={{
-                htmlInput: { 'data-testid': 'login-email' },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Mail size={18} color="#94A3B8" />
-                    </InputAdornment>
-                  ),
-                }
-              }}
+              sx={{ mb: 2.5 }}
+              slotProps={{ htmlInput: { 'data-testid': 'login-email' }, input: { startAdornment: fieldIcon(<Mail size={18} />) } }}
             />
-            
-            <Typography variant="subtitle2" component="label" htmlFor="login-password" sx={{ display: 'block', mb: 1, color: '#334155' }}>Password</Typography>
+
+            {label('Password', 'login-password')}
             <TextField
-                  id="login-password"
+              id="login-password"
               fullWidth
-              type={showPassword ? "text" : "password"}
-              variant="outlined"
+              type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
               slotProps={{
                 htmlInput: { 'data-testid': 'login-password' },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Lock size={18} color="#94A3B8" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton data-testid="login-toggle-password" onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                        {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
-                      </IconButton>
-                    </InputAdornment>
-                  )
-                }
+                input: { startAdornment: fieldIcon(<Lock size={18} />), endAdornment: toggle('login-toggle-password') },
               }}
             />
 
             {isSignUp && (
               <>
-                <Typography variant="subtitle2" component="label" htmlFor="login-confirm-password" sx={{ display: 'block', mt: 3, mb: 1, color: '#334155' }}>Confirm Password</Typography>
+                {label('Confirm Password', 'login-confirm-password', 2.5)}
                 <TextField
                   id="login-confirm-password"
                   fullWidth
-                  type={showPassword ? "text" : "password"}
-                  variant="outlined"
+                  type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#F8FAFC' } }}
                   slotProps={{
                     htmlInput: { 'data-testid': 'login-confirm-password' },
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Lock size={18} color="#94A3B8" />
-                        </InputAdornment>
-                      ),
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton data-testid="login-toggle-confirm-password" onClick={() => setShowPassword(!showPassword)} edge="end" size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                            {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
-                          </IconButton>
-                        </InputAdornment>
-                      )
-                    }
+                    input: { startAdornment: fieldIcon(<Lock size={18} />), endAdornment: toggle('login-toggle-confirm-password') },
                   }}
                 />
               </>
             )}
-            
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, mb: 4 }}>
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, mb: 3 }}>
               <FormControlLabel
-                control={<Checkbox defaultChecked slotProps={{ input: { 'data-testid': 'login-keep-signed-in' } as React.InputHTMLAttributes<HTMLInputElement> }} sx={{ color: '#CBD5E1', '&.Mui-checked': { color: theme.palette.primary.main } }} />}
-                label={<Typography variant="body2" sx={{ color: '#475569', fontWeight: 500 }}>Keep me signed in</Typography>}
+                control={<Checkbox defaultChecked slotProps={{ input: { 'data-testid': 'login-keep-signed-in' } as React.InputHTMLAttributes<HTMLInputElement> }} />}
+                label={<Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>Keep me signed in</Typography>}
               />
               {!isSignUp && (
-                <Link 
-                  component="button"
-                  type="button"
-                  data-testid="login-forgot-password"
-                  onClick={handleForgotPassword}
-                  variant="body2" 
-                  underline="hover" 
-                  sx={{ fontWeight: 600, color: theme.palette.primary.main }}
-                >
+                <Link component="button" type="button" data-testid="login-forgot-password" onClick={handleForgotPassword} variant="body2" underline="hover" sx={{ fontWeight: 600 }}>
                   Forgot Password?
                 </Link>
               )}
             </Box>
 
-            <Button
-              data-testid="login-submit"
-              type="submit"
-              fullWidth
-              variant="contained"
-              size="large"
-              disabled={loading}
-              sx={{ 
-                py: 1.6, 
-                mb: 4, 
-                fontSize: '1rem',
-                borderRadius: 2,
-                background: loading ? '#CBD5E1' : `linear-gradient(90deg, ${theme.palette.primary.main} 0%, #0BABA8 100%)`,
-                boxShadow: loading ? 'none' : '0 8px 20px -4px rgba(7, 154, 154, 0.4)',
-                '&:hover': {
-                  background: loading ? '#CBD5E1' : `linear-gradient(90deg, #068A8A 0%, ${theme.palette.primary.main} 100%)`,
-                  boxShadow: loading ? 'none' : '0 8px 20px -4px rgba(7, 154, 154, 0.6)',
-                }
-              }}
-            >
-              {loading ? (isSignUp ? 'Creating Account...' : 'Signing In...') : (isSignUp ? 'Create Account' : 'Sign In')}
+            <Button data-testid="login-submit" type="submit" fullWidth variant="contained" size="large" disabled={loading} sx={{ py: 1.4, mb: 3, fontSize: '0.9375rem' }}>
+              {loading ? (isSignUp ? 'Creating Account...' : 'Signing In...') : isSignUp ? 'Create Account' : 'Sign In'}
             </Button>
 
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
               <Divider sx={{ flexGrow: 1 }} />
-              <Typography variant="body2" sx={{ px: 2, color: '#94A3B8', fontWeight: 500 }}>
+              <Typography variant="body2" sx={{ px: 2, color: 'text.secondary' }}>
                 or continue with
               </Typography>
               <Divider sx={{ flexGrow: 1 }} />
             </Box>
 
-            <Grid container spacing={2} sx={{ mb: 4 }}>
-              <Grid size={{ xs: 12 }}>
-                <Button 
-                  fullWidth 
-                  variant="outlined"
-                  data-testid="login-google"
-                  onClick={() => handleOAuth('google')}
-                  disabled={loading}
-                  sx={{ 
-                    py: 1.2,
-                    color: '#334155', 
-                    borderColor: '#E2E8F0',
-                    borderRadius: 2,
-                    fontWeight: 600,
-                    bgcolor: '#FFFFFF',
-                    '&:hover': { bgcolor: '#F8FAFC', borderColor: '#CBD5E1' }
-                  }}
-                >
-                  <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" style={{ width: 20, height: 20, marginRight: 10 }} />
-                  Continue with Google
-                </Button>
-              </Grid>
-            </Grid>
+            <Button fullWidth variant="outlined" data-testid="login-google" onClick={() => handleOAuth('google')} disabled={loading} sx={{ py: 1.1, mb: 4 }}>
+              <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" style={{ width: 20, height: 20, marginRight: 10 }} />
+              Continue with Google
+            </Button>
 
-            <Typography variant="body1" align="center" sx={{ color: '#475569' }}>
+            <Typography variant="body2" align="center" sx={{ color: 'text.secondary' }}>
               {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-              <Link 
-                component="button" 
-                type="button"
-                data-testid="login-mode-toggle"
-                onClick={() => setIsSignUp(!isSignUp)} 
-                underline="hover" 
-                sx={{ fontWeight: 700, color: theme.palette.primary.main, verticalAlign: 'baseline' }}
-              >
+              <Link component="button" type="button" data-testid="login-mode-toggle" onClick={() => setIsSignUp(!isSignUp)} underline="hover" sx={{ fontWeight: 600, verticalAlign: 'baseline' }}>
                 {isSignUp ? 'Sign In' : 'Create an Account'}
               </Link>
             </Typography>

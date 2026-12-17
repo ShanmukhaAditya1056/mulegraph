@@ -6,6 +6,7 @@ import 'check_upi_screen.dart';
 import 'graph_screen.dart';
 import 'alert_list_screen.dart';
 import 'report_incident_screen.dart';
+import '../services/live_alerts.dart';
 import '../widgets/test_ids.dart';
 
 class MainScreen extends StatefulWidget {
@@ -17,6 +18,13 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Signed in from here on: new cases and high-risk payments become phone notifications.
+    LiveAlerts.instance.start();
+  }
 
   final List<Widget> _screens = const [
     DashboardScreen(),

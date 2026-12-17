@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Box, Typography, Card, Table, TableBody, TableCell, TableContainer, 
-  TableHead, TableRow, TablePagination, TextField, InputAdornment, Chip, IconButton 
+import {
+  Box, Card, Table, TableBody, TableCell, TableContainer,
+  TableHead, TableRow, TablePagination, TextField, InputAdornment, IconButton, Tooltip
 } from '@mui/material';
-import { Search, Filter, Download, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import { Search, Filter, Download } from 'lucide-react';
+import { tokens, monoText } from '../theme';
+import { PageHeader, RiskChip } from '../components/ui';
 import axios from 'axios';
 import { API_ORIGIN } from '../lib/api';
 
@@ -60,9 +62,9 @@ const Transactions: React.FC = () => {
   };
 
   const getRiskChip = (risk: string) => {
-    if (risk === 'High') return <Chip label="High Risk" size="small" sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 600, height: 24 }} icon={<AlertTriangle size={14} />} />;
-    if (risk === 'Medium') return <Chip label="Medium Risk" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 600, height: 24 }} icon={<Clock size={14} />} />;
-    return <Chip label="Low Risk" size="small" sx={{ bgcolor: '#D1FAE5', color: '#047857', fontWeight: 600, height: 24 }} icon={<CheckCircle size={14} />} />;
+    if (risk === 'High') return <RiskChip level="High" label="High Risk" />;
+    if (risk === 'Medium') return <RiskChip level="Medium" label="Medium Risk" />;
+    return <RiskChip level="Low" label="Low Risk" />;
   };
 
   /** Downloads the payments currently listed as a CSV file. */
@@ -79,67 +81,71 @@ const Transactions: React.FC = () => {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
+  const iconButton = { border: `1px solid ${tokens.rule}`, bgcolor: tokens.sheet, width: 40, height: 40 };
+
   return (
     <Box>
-      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>Transactions</Typography>
-          <Typography variant="body2" color="text.secondary">Monitor and filter all real-time financial flows across the network.</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <TextField
-            size="small"
-            placeholder="Search TXN ID or Accounts..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            sx={{ bgcolor: '#fff', borderRadius: 1, width: 300 }}
-            slotProps={{
-              htmlInput: { 'data-testid': 'transactions-search' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Search size={18} />
-                  </InputAdornment>
-                )
-              }
-            }}
-          />
-          <IconButton data-testid="transactions-filter-button" sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Filter size={18}/></IconButton>
-          <IconButton data-testid="transactions-download-button" title="Download the listed payments (CSV)" onClick={downloadCsv} sx={{ bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: 1 }}><Download size={18}/></IconButton>
-        </Box>
-      </Box>
+      <PageHeader
+        title="Transactions"
+        description="Monitor and filter all real-time financial flows across the network."
+        actions={
+          <>
+            <TextField
+              size="small"
+              placeholder="Search TXN ID or Accounts..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              sx={{ width: { xs: '100%', sm: 300 } }}
+              slotProps={{
+                htmlInput: { 'data-testid': 'transactions-search' },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search size={16} color={tokens.muted} />
+                    </InputAdornment>
+                  )
+                }
+              }}
+            />
+            <IconButton data-testid="transactions-filter-button" aria-label="Filter" sx={iconButton}><Filter size={17} /></IconButton>
+            <Tooltip title="Download the listed payments (CSV)">
+              <IconButton data-testid="transactions-download-button" aria-label="Download the listed payments (CSV)" onClick={downloadCsv} sx={iconButton}><Download size={17} /></IconButton>
+            </Tooltip>
+          </>
+        }
+      />
 
-      <Card elevation={0} sx={{ borderRadius: 2, border: '1px solid #E2E8F0' }}>
-        <TableContainer>
-          <Table data-testid="transactions-table" sx={{ minWidth: 650 }} aria-label="transactions table">
-            <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+      <Card>
+        <TableContainer sx={{ maxHeight: '70vh' }}>
+          <Table stickyHeader data-testid="transactions-table" sx={{ minWidth: 760 }} aria-label="transactions table">
+            <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Transaction ID</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Date & Time</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Sender Account</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Receiver Account</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Amount (INR)</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: '#475569' }}>Risk Level</TableCell>
+                <TableCell sx={{ pl: 2.5 }}>Transaction ID</TableCell>
+                <TableCell>Date & Time</TableCell>
+                <TableCell>Sender Account</TableCell>
+                <TableCell>Receiver Account</TableCell>
+                <TableCell align="right">Amount (INR)</TableCell>
+                <TableCell sx={{ pr: 2.5 }}>Risk Level</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
                 <TableRow data-testid="transactions-loading">
-                  <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>Loading transactions...</TableCell>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>Loading transactions...</TableCell>
                 </TableRow>
               ) : transactions.length === 0 ? (
                 <TableRow data-testid="transactions-empty">
-                  <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>No transactions found for "{searchQuery}"</TableCell>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>No transactions found for "{searchQuery}"</TableCell>
                 </TableRow>
               ) : (
                 transactions.map((tx) => (
                   <TableRow key={tx.transaction_id} data-testid={`transactions-row-${tx.transaction_id}`} hover>
-                    <TableCell data-testid={`transactions-cell-id-${tx.transaction_id}`} sx={{ fontWeight: 500 }}>{tx.transaction_id}</TableCell>
-                    <TableCell data-testid={`transactions-cell-time-${tx.transaction_id}`}>{new Date(tx.timestamp).toLocaleString()}</TableCell>
-                    <TableCell data-testid={`transactions-cell-sender-${tx.transaction_id}`}>{tx.sender_id}</TableCell>
-                    <TableCell data-testid={`transactions-cell-receiver-${tx.transaction_id}`}>{tx.receiver_id}</TableCell>
-                    <TableCell data-testid={`transactions-cell-amount-${tx.transaction_id}`} sx={{ fontWeight: 600 }}>₹{parseFloat(tx.amount).toLocaleString()}</TableCell>
-                    <TableCell data-testid={`transactions-cell-risk-${tx.transaction_id}`}>{getRiskChip(tx.risk_level)}</TableCell>
+                    <TableCell data-testid={`transactions-cell-id-${tx.transaction_id}`} sx={{ ...monoText, pl: 2.5, fontSize: '0.8125rem' }}>{tx.transaction_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-time-${tx.transaction_id}`} sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{new Date(tx.timestamp).toLocaleString()}</TableCell>
+                    <TableCell data-testid={`transactions-cell-sender-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>{tx.sender_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-receiver-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>{tx.receiver_id}</TableCell>
+                    <TableCell data-testid={`transactions-cell-amount-${tx.transaction_id}`} align="right" sx={{ ...monoText, fontWeight: 600, whiteSpace: 'nowrap' }}>₹{parseFloat(tx.amount).toLocaleString()}</TableCell>
+                    <TableCell data-testid={`transactions-cell-risk-${tx.transaction_id}`} sx={{ pr: 2.5 }}>{getRiskChip(tx.risk_level)}</TableCell>
                   </TableRow>
                 ))
               )}

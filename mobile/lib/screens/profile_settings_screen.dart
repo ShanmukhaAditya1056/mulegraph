@@ -23,7 +23,10 @@ class ProfileSettingsScreen extends StatefulWidget {
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   Map<String, dynamic>? _summary;
   List<Map<String, dynamic>>? _activity;
+  int _activityTotal = 0;
   Object? _error;
+
+  static const _activityPreview = 3;
   bool _signingOut = false;
 
   final _security = AppSecurity.instance;
@@ -53,11 +56,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     if (_user == null) return;
     try {
       final api = ApiService();
-      final results = await Future.wait([api.fetchMySummary(), api.fetchActivity(limit: 8)]);
+      // Only a short preview here; the full history pages in from "See all activity".
+      final results = await Future.wait([api.fetchMySummary(), api.fetchActivity(limit: _activityPreview)]);
       if (!mounted) return;
       setState(() {
         _summary = results[0];
         _activity = (results[1]['entries'] as List).cast<Map<String, dynamic>>();
+        _activityTotal = (results[1]['total'] as num).toInt();
         _error = null;
       });
     } catch (e) {
@@ -172,9 +177,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           ..._activitySection(),
           ..._securitySection(),
           ..._accountSection(user),
-          const MgSectionTitle('App'),
-          MgPanel(children: [MgFactRow('Server', ApiService.baseUrl, mono: true, semanticsId: 'profile_server')]),
-          const SizedBox(height: 28),
           MgButton(
               label: 'Sign out',
               semanticsId: 'profile_sign_out',
@@ -249,6 +251,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             _SettingRow(
                 icon: Icons.history,
                 title: 'See all activity',
+                value: formatCount(_activityTotal),
                 onTap: () => _push(const ActivityScreen()),
                 semanticsId: 'profile_see_all_activity'),
           ],
@@ -287,13 +290,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             detail: 'Blocks screenshots, recording and previews',
             value: AppSecurity.screenProtection ? 'On' : 'Off (dev)',
             semanticsId: 'profile_screen_protection',
-          ),
-          const _SettingRow(
-            icon: Icons.logout,
-            title: 'Auto sign-out',
-            detail: 'After 30 minutes without a touch',
-            value: '30 min',
-            semanticsId: 'profile_auto_sign_out',
           ),
           if (_usesPassword)
             _SettingRow(

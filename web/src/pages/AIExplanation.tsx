@@ -1,31 +1,28 @@
-import type { StylesheetJson } from 'cytoscape';
-import React, { useState, useEffect } from 'react';
-import { 
-  Box, 
-  Card, 
-  CardContent, 
-  Typography, 
-  Chip,
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Box,
+  Grid,
+  Typography,
   LinearProgress,
-  useTheme
+  alpha,
 } from '@mui/material';
-import { BrainCircuit, Lightbulb, Network, TrendingUp, AlertCircle, ShieldAlert, Cpu } from 'lucide-react';
-import CytoscapeComponent from 'react-cytoscapejs';
+import { Lightbulb, AlertCircle } from 'lucide-react';
+import { tokens, fonts, monoText } from '../theme';
+import { PageHeader, Panel, RiskChip } from '../components/ui';
+import PaymentGraph from '../components/PaymentGraph';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_ORIGIN } from '../lib/api';
 
-const cyStylesheet: StylesheetJson = [
-  { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#94A3B8', 'color': '#0F172A', 'font-size': '10px', 'text-valign': 'bottom', 'text-margin-y': 4 } },
-  { selector: 'node[group="target"]', style: { 'background-color': '#F04438', 'width': 30, 'height': 30, 'border-width': 2, 'border-color': '#FCA5A5' } },
-  { selector: 'node[group="suspicious"]', style: { 'background-color': '#F59E0B' } },
-  { selector: 'node[group="normal"]', style: { 'background-color': '#10B981' } },
-  { selector: 'edge', style: { 'width': 1.5, 'line-color': '#E2E8F0', 'target-arrow-color': '#E2E8F0', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'opacity': 0.8 } },
-  { selector: 'edge[type="high_risk"]', style: { 'line-color': '#FCA5A5', 'target-arrow-color': '#FCA5A5', 'line-style': 'dashed', 'width': 2 } }
-];
+
+const ModelHeading: React.FC<{ name: string; method: string }> = ({ name, method }) => (
+  <Box sx={{ mb: 2.5 }}>
+    <Typography variant="h6" component="h2">{name}</Typography>
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>{method}</Typography>
+  </Box>
+);
 
 const AIExplanation: React.FC = () => {
-  const theme = useTheme();
   const [searchParams] = useSearchParams();
   const accountId = searchParams.get('account') || 'mule01@upi';
 
@@ -63,188 +60,119 @@ const AIExplanation: React.FC = () => {
     fetchExplanation();
   }, [accountId]);
 
-  // Dummy subgraph for explanation
-  const subGraphElements = [
-    { data: { id: 'target', label: accountId, group: 'target' } },
+  // Illustrative subgraph for the explanation (not loaded from the API)
+  const subGraphElements = useMemo(() => [
+    { data: { id: 'target', label: accountId, group: 'target', tier: 'mule' } },
     { data: { id: 'v1', label: 'Victim 1', group: 'normal' } },
     { data: { id: 'v2', label: 'Victim 2', group: 'normal' } },
     { data: { id: 'v3', label: 'Victim 3', group: 'normal' } },
-    { data: { id: 'c1', label: 'Cash-out 1', group: 'suspicious' } },
-    { data: { id: 'c2', label: 'Cash-out 2', group: 'suspicious' } },
+    { data: { id: 'c1', label: 'Cash-out 1', group: 'suspicious', tier: 'suspect' } },
+    { data: { id: 'c2', label: 'Cash-out 2', group: 'suspicious', tier: 'suspect' } },
     { data: { source: 'v1', target: 'target' } },
     { data: { source: 'v2', target: 'target' } },
     { data: { source: 'v3', target: 'target' } },
     { data: { source: 'target', target: 'c1', type: 'high_risk' } },
     { data: { source: 'target', target: 'c2', type: 'high_risk' } }
-  ];
+  ], [accountId]);
+
+  const high = analysis?.risk_level === 'Critical' || analysis?.risk_level === 'High';
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <BrainCircuit color={theme.palette.primary.main} /> AI Risk Explanation
-          </Typography>
-          <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mt: 0.5 }}>
-            Transparent model reasoning for Account: <Typography data-testid="explanation-account-id" component="span" sx={{ fontWeight: 700, color: '#0B1726' }}>{accountId}</Typography>
-          </Typography>
-        </Box>
-        {analysis && (
-          <Chip 
-            data-testid="explanation-risk-chip"
-            icon={<ShieldAlert size={16} />} 
-            label={`${analysis.risk_level || 'Unknown'} Risk (${Math.round((analysis.overall_score || 0)*100)}%)`} 
-            sx={{ 
-              bgcolor: analysis.risk_level === 'Critical' || analysis.risk_level === 'High' ? 'rgba(224, 82, 82, 0.1)' : 'rgba(217, 150, 33, 0.1)', 
-              color: analysis.risk_level === 'Critical' || analysis.risk_level === 'High' ? '#E05252' : '#D99621', 
-              fontWeight: 700, px: 1 
-            }} 
+      <PageHeader
+        title="AI risk explanation"
+        description={
+          <>
+            Transparent model reasoning for Account:{' '}
+            <Box data-testid="explanation-account-id" component="span" sx={{ ...monoText, fontWeight: 600, color: tokens.ink }}>{accountId}</Box>
+          </>
+        }
+        actions={analysis && (
+          <RiskChip
+            testId="explanation-risk-chip"
+            size="medium"
+            level={high ? 'high' : 'medium'}
+            label={`${analysis.risk_level || 'Unknown'} Risk (${Math.round((analysis.overall_score || 0)*100)}%)`}
           />
         )}
-      </Box>
+      />
 
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 3 }}>
-        
-        {/* Left Panel: Tabular SHAP Explanation */}
-        <Box sx={{ flexBasis: { xs: '100%', lg: '50%' }, maxWidth: { xs: '100%', lg: '50%' } }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 4 }}>
-                <Box sx={{ p: 1, bgcolor: 'rgba(7, 154, 154, 0.1)', borderRadius: 2 }}>
-                  <TrendingUp size={24} color={theme.palette.primary.main} />
-                </Box>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>Tabular Model (XGBoost)</Typography>
-                  <Typography variant="body2" color="textSecondary">SHAP Feature Importance</Typography>
-                </Box>
-              </Box>
-              
-              <Typography variant="body2" sx={{ mb: 4, color: '#475569', lineHeight: 1.6 }}>
-                Our <strong>XGBoost Model</strong> processes individual transaction history and temporal patterns. It flagged <strong style={{color: '#0B1726'}}>{accountId}</strong> as High Risk because it perfectly matches the signature of a layering mule: quickly collecting funds from multiple sources and instantly discharging them.
-              </Typography>
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <Panel sx={{ height: '100%' }}>
+            <ModelHeading name="Tabular Model (XGBoost)" method="SHAP Feature Importance" />
+            <Typography variant="body2" sx={{ mb: 3, color: 'text.secondary' }}>
+              Our <strong>XGBoost Model</strong> processes individual transaction history and temporal patterns. It flagged <Box component="strong" sx={{ ...monoText, color: tokens.ink }}>{accountId}</Box> as High Risk because it perfectly matches the signature of a layering mule: quickly collecting funds from multiple sources and instantly discharging them.
+            </Typography>
 
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 3, color: '#0B1726', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Top Contributing Indicators
-              </Typography>
+            <Typography variant="subtitle2" sx={{ mb: 2 }}>Top contributing indicators</Typography>
 
-              {shapFeatures.map((feature, idx) => (
-                <Box key={idx} data-testid={`explanation-feature-row-${idx}`} sx={{ mb: 3 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                    <Typography data-testid={`explanation-feature-name-${idx}`} variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
+            {shapFeatures.map((feature, idx) => {
+              const color = feature.type === 'danger' ? tokens.seal : tokens.ochre;
+              return (
+                <Box key={idx} data-testid={`explanation-feature-row-${idx}`} sx={{ mb: 2.25 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75, gap: 2 }}>
+                    <Typography data-testid={`explanation-feature-name-${idx}`} variant="body2" sx={{ fontWeight: 600 }}>
                       {feature.name}
                     </Typography>
-                    <Typography data-testid={`explanation-feature-score-${idx}`} variant="body2" sx={{ fontWeight: 700, color: feature.type === 'danger' ? theme.palette.error.main : theme.palette.warning.main }}>
+                    <Typography data-testid={`explanation-feature-score-${idx}`} variant="body2" sx={{ ...monoText, fontWeight: 600, color }}>
                       +{feature.score.toFixed(2)}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1 }}>
-                    {feature.desc}
-                  </Typography>
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={feature.score * 100} 
-                    sx={{ 
-                      height: 8, 
-                      borderRadius: 4,
-                      bgcolor: '#F1F5F9',
-                      '& .MuiLinearProgress-bar': {
-                        bgcolor: feature.type === 'danger' ? theme.palette.error.main : theme.palette.warning.main,
-                        borderRadius: 4
-                      }
-                    }} 
+                  <LinearProgress
+                    variant="determinate"
+                    value={feature.score * 100}
+                    aria-label={`${feature.name} contribution`}
+                    sx={{ height: 6, '& .MuiLinearProgress-bar': { bgcolor: color } }}
                   />
                 </Box>
-              ))}
+              );
+            })}
 
-              <Box sx={{ mt: 5, p: 2.5, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #E2E8F0', display: 'flex', gap: 2 }}>
-                <Lightbulb size={24} color={theme.palette.warning.main} style={{ flexShrink: 0 }} />
-                <Typography variant="body2" sx={{ color: '#475569' }}>
-                  <strong>Analyst Note:</strong> The model places 85% of its anomaly weighting on the ratio of incoming counterparties vs the speed of outbound transfers (Fan-in vs Holding Time).
+            <Box sx={{ mt: 3.5, p: 2, bgcolor: alpha(tokens.thread, 0.05), borderLeft: `3px solid ${tokens.thread}`, borderRadius: 1, display: 'flex', gap: 1.5 }}>
+              <Lightbulb size={18} color={tokens.thread} style={{ flexShrink: 0, marginTop: 2 }} />
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                <Box component="strong" sx={{ color: tokens.ink }}>Analyst Note:</Box> The model places 85% of its anomaly weighting on the ratio of incoming counterparties vs the speed of outbound transfers (Fan-in vs Holding Time).
+              </Typography>
+            </Box>
+          </Panel>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <Panel sx={{ height: '100%' }} bodySx={{ display: 'flex', flexDirection: 'column' }}>
+            <ModelHeading name="Graph Model (GraphSAGE)" method="Neighborhood & Subgraph Influence" />
+            <Typography variant="body2" sx={{ mb: 3, color: 'text.secondary' }}>
+              Our <strong>GraphSAGE Neural Network</strong> analyzes structural relationships. It flagged <Box component="strong" sx={{ ...monoText, color: tokens.ink }}>{accountId}</Box> because it acts as a critical structural bridge (a bottleneck node) between normal victim accounts and a highly suspicious known cash-out cluster.
+            </Typography>
+
+            <Box sx={{ flexGrow: 1, borderRadius: 1, border: `1px solid ${tokens.rule}`, display: 'flex', flexDirection: 'column', minHeight: 320, mb: 2.5, overflow: 'hidden', bgcolor: tokens.white }}>
+              <Box sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${tokens.rule}` }}>
+                <Typography variant="subtitle2">Supporting subgraph</Typography>
+              </Box>
+              <Box data-testid="explanation-graph" sx={{ flexGrow: 1, position: 'relative', minHeight: 260 }}>
+                <PaymentGraph elements={subGraphElements} interactive={false} />
+              </Box>
+              <Typography variant="caption" sx={{ px: 2, py: 1.25, borderTop: `1px solid ${tokens.rule}`, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AlertCircle size={14} color={tokens.seal} style={{ flexShrink: 0 }} />
+                Notice how funds funnel into the target node (red) and immediately split to known suspicious clusters (ochre).
+              </Typography>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <Box sx={{ p: 2, border: `1px solid ${tokens.rule}`, borderRadius: 1 }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Direct Neighbors</Typography>
+                <Typography data-testid="explanation-direct-neighbors" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.5rem', fontVariantNumeric: 'tabular-nums' }}>{directNeighbors ?? '—'}</Typography>
+              </Box>
+              <Box sx={{ p: 2, border: `1px solid ${alpha(tokens.seal, 0.3)}`, bgcolor: alpha(tokens.seal, 0.04), borderRadius: 1 }}>
+                <Typography variant="body2" sx={{ color: tokens.seal, mb: 0.5 }}>Suspicious 2-Hop Connections</Typography>
+                <Typography data-testid="explanation-suspicious-2hop" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.5rem', color: tokens.seal }}>
+                  11
                 </Typography>
               </Box>
-
-            </CardContent>
-          </Card>
-        </Box>
-
-        {/* Right Panel: GNN Explanation */}
-        <Box sx={{ flexBasis: { xs: '100%', lg: '50%' }, maxWidth: { xs: '100%', lg: '50%' } }}>
-          <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-            <CardContent sx={{ p: 4, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 4 }}>
-                <Box sx={{ p: 1, bgcolor: 'rgba(59, 130, 246, 0.1)', borderRadius: 2 }}>
-                  <Network size={24} color="#3B82F6" />
-                </Box>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>Graph Model (GraphSAGE)</Typography>
-                  <Typography variant="body2" color="textSecondary">Neighborhood & Subgraph Influence</Typography>
-                </Box>
-              </Box>
-
-              <Typography variant="body2" sx={{ mb: 4, color: '#475569', lineHeight: 1.6 }}>
-                Our <strong>GraphSAGE Neural Network</strong> analyzes structural relationships. It flagged <strong style={{color: '#0B1726'}}>{accountId}</strong> because it acts as a critical structural bridge (a bottleneck node) between normal victim accounts and a highly suspicious known cash-out cluster.
-              </Typography>
-
-              {/* Subgraph visualization area */}
-              <Box sx={{ 
-                flexGrow: 1, 
-                bgcolor: '#F8FAFC', 
-                borderRadius: 2, 
-                border: '1px solid #E2E8F0',
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
-                minHeight: '320px',
-                mb: 4,
-                overflow: 'hidden'
-              }}>
-                <Box sx={{ p: 2, borderBottom: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0B1726', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Cpu size={16} color={theme.palette.primary.main} /> Supporting Subgraph Extraction
-                  </Typography>
-                </Box>
-                
-                <Box data-testid="explanation-graph" sx={{ flexGrow: 1, position: 'relative' }}>
-                  <CytoscapeComponent 
-                    elements={subGraphElements} 
-                    stylesheet={cyStylesheet}
-                    style={{ width: '100%', height: '100%' }}
-                    layout={{ name: 'breadthfirst', directed: true, padding: 30 }}
-                    cy={(cy) => {
-                      cy.on('tap', 'node', () => { /* disable interact for static view */ });
-                      cy.userPanningEnabled(false);
-                      cy.userZoomingEnabled(false);
-                      cy.boxSelectionEnabled(false);
-                    }}
-                  />
-                  
-                  <Box sx={{ position: 'absolute', bottom: 12, left: 12, right: 12, p: 1.5, bgcolor: 'rgba(255,255,255,0.9)', borderRadius: 1, border: '1px solid #E2E8F0', backdropFilter: 'blur(4px)' }}>
-                     <Typography variant="caption" sx={{ color: '#475569', display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <AlertCircle size={14} color="#FCA5A5" />
-                       Notice how funds funnel into the target node (red) and immediately split to known suspicious clusters (orange).
-                     </Typography>
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <Box sx={{ flex: 1, p: 2, border: '1px solid #E2E8F0', borderRadius: 2 }}>
-                  <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>Direct Neighbors</Typography>
-                  <Typography data-testid="explanation-direct-neighbors" variant="h5" sx={{ fontWeight: 700, color: '#0B1726' }}>{directNeighbors ?? '—'}</Typography>
-                </Box>
-                <Box sx={{ flex: 1, p: 2, border: '1px solid rgba(224, 82, 82, 0.3)', bgcolor: 'rgba(224, 82, 82, 0.05)', borderRadius: 2 }}>
-                  <Typography variant="body2" sx={{ color: '#E05252', mb: 0.5 }}>Suspicious 2-Hop Connections</Typography>
-                  <Typography data-testid="explanation-suspicious-2hop" variant="h5" sx={{ fontWeight: 700, color: '#E05252', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    11 <AlertCircle size={18} />
-                  </Typography>
-                </Box>
-              </Box>
-              
-            </CardContent>
-          </Card>
-        </Box>
-
-      </Box>
+            </Box>
+          </Panel>
+        </Grid>
+      </Grid>
     </Box>
   );
 };

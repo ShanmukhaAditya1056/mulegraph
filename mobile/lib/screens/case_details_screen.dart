@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
+import 'evidence_check_screen.dart';
 import '../widgets/test_ids.dart';
 
 /// One case as stored by the API, with a way into the suspect's account.
@@ -93,6 +94,19 @@ class _CaseDetailsScreenState extends State<CaseDetailsScreen> {
             ),
           ),
         ],
+        const SizedBox(height: 12),
+        MgButton(
+          label: 'Check a file against evidence',
+          semanticsId: 'case_details_check_evidence',
+          icon: Icons.fingerprint,
+          secondary: true,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => EvidenceCheckScreen(caseId: widget.caseId, incidentId: (c['id'] as num?)?.toInt()),
+            ),
+          ),
+        ),
       ],
     );
   }

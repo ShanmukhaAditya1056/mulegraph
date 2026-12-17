@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api_service.dart';
+import '../services/live_alerts.dart';
 import '../widgets/auth_ui.dart' show AuthErrorBox, AuthFieldLabel, authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import 'case_details_screen.dart';
@@ -64,8 +65,9 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
         'description': _details.text.trim(),
         'reported_amount': double.parse(_amount.text.replaceAll(',', '')),
       });
-      if (!mounted) return;
       final caseId = created['case_id'].toString();
+      LiveAlerts.instance.ownCaseOpened(caseId);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Case $caseId opened')));
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => CaseDetailsScreen(caseId: caseId)));
     } catch (e) {

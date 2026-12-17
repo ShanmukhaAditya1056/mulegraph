@@ -123,6 +123,16 @@ class ApiService {
     return await _getJson('/accounts/search?${Uri(queryParameters: params).query}') as Map<String, dynamic>;
   }
 
+  /// The model's view of one account: {risk_level, overall_score 0-1, flagged, explanations, model, scored_at}.
+  /// Without scored_at the model hasn't scored the account and the other figures are placeholders.
+  Future<Map<String, dynamic>> fetchAccountAnalysis(String accountId) async =>
+      await _getJson('/analysis/${_id(accountId)}') as Map<String, dynamic>;
+
+  // ── Evidence ──
+  /// Whether a file with this SHA-256 is registered as evidence: {sha256, match, evidence}.
+  Future<Map<String, dynamic>> verifyEvidence(String sha256) async =>
+      await _getJson('/evidence/verify?sha256=${Uri.encodeQueryComponent(sha256)}') as Map<String, dynamic>;
+
   // ── Payments ──
   /// One page of payments, newest first: {transactions, total, page, totalPages}.
   /// [search] matches part of a payment ID or account ID.

@@ -1,116 +1,39 @@
-# Handoff: GitHub Actions and QA automation for MuleGraph
+# MuleGraph QA handoff
 
-Status as of 2026-12-11. Everything under `automation/` and `.github/actions/` is uncommitted.
+Updated 2026-12-11 for Claude Code. The automation changes are on `origin/main` through `9b1571f`. The open issue is Android emulator startup. The web and security gates still report known failures, and the k6 baseline and unit CI have passed.
 
-## What exists in GitHub Actions now
+## Changes shipped
 
-**Committed earlier (commit `df03be4`):** `.github/workflows/ci.yml`, the "Tests" workflow.
-- Runs on push, pull_request and workflow_dispatch, with a top-level `permissions` block.
-- Jobs: `api`, `web`, `mobile` (Flutter), `ml` (Python), and `report`. The `report` job downloads the other jobs' artifacts and publishes an Excel/CSV report.
-- This is unit-test CI. It does not run any of the end-to-end, performance or security suites below.
+- `5d71d79` added and pushed `web-e2e.yml`, `android-e2e.yml`, `api-baseline.yml`, `security-review.yml`, and `deploy-reports.yml`, including the shared environment/report actions, [automation README](README.md), and QA output ignore entries. The existing `ci.yml` still runs unit CI.
+- Appium now has `scripts/build-apk.mjs`, `scripts/setup-appium.mjs`, and profile, activity, and authentication specs. UiAutomator2 is pinned at 10.8.0. Mocha collects **483 Android cases**, split 180/123/180 across the three API 34 Google APIs x86_64 shards.
+- `96e218e` installed the reporting dependency before k6 starts, updated the Vitest test registration signature, and fixed some Appium launcher, graph and payments waits. `9b1571f` added QA-only reduced motion and an onboarding diagnostic that records visible window packages and resource IDs.
+- CI generates summaries and reports even when a suite fails. Cases prevented from running by Appium setup are reported as blocked. A required suite with zero executed cases fails. Report artifacts are retained for 30 days. Pages rebuilds from sanitized bundles from same-repository pushes or manual runs on the default branch.
 
-**Not committed (in the working tree only):** `.github/actions/qa-env/action.yml`, a composite action.
-- It installs what `automation/env/qa-env.mjs` needs: Node 24, the built API, the ML service's Python packages and firebase-tools.
-- The calling job must provide Postgres 16 and Neo4j 5 as service containers and set the `QA_PG_*` and `QA_NEO4J_*` variables.
-- Its description points to `automation/README.md`, which hasn't been written yet.
+## Verified workflow results
 
-**Not written yet:** none of the five workflows the spec asks for exist.
-- `web-e2e.yml` (Selenium)
-- `android-e2e.yml` (Appium)
-- `api-baseline.yml` (k6)
-- `security-review.yml`
-- `deploy-reports.yml` (GitHub Pages)
+The artifact names below refer to the linked runs. The completed Android row uses `96e218e`; the other suite rows use `9b1571f`.
 
-Nothing has been pushed and nothing has been deployed to Pages, so there is no Pages URL to report.
+| Workflow | Command | Observed result and counts | Artifacts |
+| --- | --- | --- | --- |
+| [Web E2E](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908749) | `npm --prefix automation/selenium run test:full` | 132 cases, 122 passed, 9 known failures, 1 blocked, 0 flaky. Pass rate 93.13% (122/131 executed). | `selenium-results-1`, `qa-public-selenium-1` |
+| [Android E2E, latest completed](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48712615837) | `node scripts/run.mjs --shard i/3` in the slot 4 QA harness | Infrastructure failure. 483 discovered, 238 executed, 225 passed, 13 failed, 245 blocked, 0 skipped, 19 flaky. The 400-case execution target remains open. | `appium-results-1`, `appium-results-1-shard-{1,2,3}`, `appium-contract-1-{1,2,3}`, `qa-public-appium-1` |
+| [Android E2E, latest attempt](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908751) | Same three-shard command, on `9b1571f` | Shard 1 was still running at the handoff check. Shards 2 and 3 finished with all 303 cases blocked during setup and zero executed. See the startup evidence below. | Shard contracts and reports are available for shards 2 and 3. Check the run for the merged report. |
+| [API Baseline](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908766) | `npm --prefix automation/performance run baseline` | Passed. 24 checks passed, 1 skipped, 0 failed, 0 blocked, 0 flaky of 25 checks. k6 measured 6,024 requests at 100 VUs for 60 seconds, 7.53 ms p95, 0% errors (0/6,024). The throughput gate was disabled in configuration. | `performance-results-1`, `qa-public-performance-1` |
+| [Security Review](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908752) | Vitest `tests/00-auth-matrix.test.mjs` via slot 2, then `npm run scan`, `npm run report`, `npm run gate` from `automation/security` | All 80 route-authentication checks passed. Semgrep, Trivy and Gitleaks ran. The findings gate failed with 3 Critical out of 111 findings. Dependency-Check was skipped because no NVD API key was configured. The broader behavioral security suite still has no fresh result. | `security-results-1`, `security-defensive-review-1`, `qa-public-security-1` |
+| [Deploy QA Reports](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48717344432) | `collect-pages-history.sh`, then `report.mjs site` | Deployment succeeded. The [published overview](https://shanmukhaaditya1056.github.io/mulegraph/reports/latest/execution-report.html) and all four individual report sections returned HTTP 200. Android on Pages came from a completed run at the time of verification. | `github-pages` |
+| [Tests](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908685) | Existing unit workflow | All jobs passed. Separately, all 33 local reporting tests passed. A blocked-only fixture confirmed that the required-execution report exits 3 and still writes a summary. | Existing CI report artifacts |
 
-## Requirements the workflows must meet (from the spec)
+## Where to resume
 
-- Use disposable services and deterministic seed data.
-- A required suite that runs zero tests must fail the job.
-- Every case ends as passed, failed, skipped or blocked, and every non-passed case has a reason.
-- Track flaky tests.
-- Every percentage shows its denominator.
-- Reports and the job summary are produced even when the run fails (`if: always()`).
-- Artifacts are kept for 30 days.
-- No secrets in logs or reports.
-- Least-privilege `permissions`.
-- Pages is deployed only from trusted runs on the default branch, one deployment at a time (a `concurrency` group).
-- Android: shard the run, using an emulator runner on API 34, google_apis, x86_64.
-- The final handoff is a table with each workflow's command, observed result, counts and artifact paths. Give the Pages URL only after the deployment has been checked.
+1. Check [Android run 48714908751](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48714908751) for shard 1 and the merged artifact. Compare it with [run 48712615837](https://github.com/ShanmukhaAditya1056/mulegraph/actions/runs/48712615837).
+2. Investigate the emulator startup failure before running the whole suite again. The latest diagnostics found **Android system dialog controls `android:id/aerr_close` and `android:id/aerr_wait`** where onboarding was expected. Those IDs are consistent with an app-not-responding dialog. Some hooks instead timed out in `adb shell am start -W`. Capture ActivityManager/logcat startup diagnostics and identify the affected process. Reproduce with one smoke case before retrying all shards. Increasing the Appium launch timeout and reducing Flutter motion did not eliminate the setup failures.
+3. Once startup is stable, rerun all three shards, record executed vs. blocked cases against the 400-case target, and check that Pages has picked up that run. Product issues are tracked as failures. Keep any app changes limited to QA hooks.
 
-## Building blocks already in `automation/`
+The local `emulator-5560` was stopped and the smoke harness released its services. That earlier Windows run executed 11 of 25 selected cases, with 6 passing, 5 failing, and 14 prevented from running by setup. Local artifacts are under `qa-results/appium-handoff-smoke/`. For reproducible commands and prerequisites, use [automation/README.md](README.md).
 
-**`automation/env/qa-env.mjs`**
-- Usage: `run --suite X --slot N --results DIR [--require neo4j,ml] [--perf-users N] -- <cmd>`.
-- It starts the Firebase Auth emulator, a throwaway Postgres database (`mulegraph_qa_<suite>_<slot>`), Neo4j, the ML service and the API, loads the seed, and exports the `QA_*` variables.
-- It exits with code 3 if the suite writes no `*.results.json`.
-- Ports: API 5100+10·slot, auth 9099+10·slot, web 5200+10·slot. Slots in use: Selenium 3, Appium 4, k6 5, local perf 6.
+## Product issues carried forward
 
-**`automation/reporting/`**
-- The result schema (contract v1.0) is `schema/result.schema.json`.
-- Build a report with `node automation/reporting/bin/report.mjs build --suite X --in DIR --out DIR [--manifest automation/coverage-manifest.json] [--thresholds pass=95,critical-fail=5] [--history] [--public]`. It writes Excel and HTML and merges shards.
-- The same CLI also has the `history-upsert` and `site` subcommands.
-
-**`automation/selenium/`**
-- Complete. Run it with `npm run test:full` or `npm run test:smoke` (slot 3).
-- Last full run: 132 cases, 122 passed, 9 failed (all known web defects), 1 blocked, 0 flaky.
-- Pass rate 93.13% (122/131); critical failure rate 4.55% (1/22).
-
-**`automation/security/`**
-- Contains the scanners (Semgrep, Trivy and Gitleaks via Docker) and the security test suite.
-- Dependency-Check has not run, because there is no NVD API key.
-- Security review: 103 findings, of which 3 are Critical. Those 3 are the Firebase client keys in `google-services.json` and `firebase_options.dart`. The gate exits 1.
-- Suite: 210 cases, 194 passed, 15 failed (known defects), 1 blocked.
-- A new case, `API-AUTH-USER-FIRST-CONCURRENT-001`, was added after that run. The suite has not been rerun since.
-
-**`automation/performance/`**
-- k6 baseline (100 virtual users for 60 s): 5,790 requests, p95 70.9 ms, 0% errors.
-- There are also Artillery and JMeter plans, run through Docker with `local/run-local.mjs`.
-
-**`automation/appium/`**
-- Unfinished, and no Appium case has completed yet.
-- Done:
-  - `config`, `fixtures`, `utils` (driver, session, `tc` with `--shard i/n`, the formatter port) and `pages/App.mjs`;
-  - `scripts/run.mjs`, `scripts/validate-results.mjs` and `scripts/emulator.mjs`;
-  - nine spec files (`10-navigation` through `70-cases`).
-- Missing:
-  - `scripts/build-apk.mjs` and `scripts/setup-appium.mjs` (`package.json` already references both);
-  - the profile, activity and auth specs;
-  - a full run against the emulator.
-- The last fix was to the screen-reading parser: attribute names with digits, such as `a11y-important`, weren't matched. After that fix, sign-in works.
-- QA APK for slot 4: `flutter build apk --debug --dart-define=QA_FIREBASE_EMULATOR=10.0.2.2:9139 --dart-define=API_BASE_URL=http://10.0.2.2:5140/api --dart-define=MG_DEV_SCREENSHOTS=true`.
-- On this stack a full screen read (~0.3–0.7 s) costs about the same as one element query, so `pages/App.mjs` reads the screen once and taps by coordinates. Typing still uses a real element (click, then set value).
-
-## Defects found (report them; don't fix them)
-
-The only production-code changes allowed are the flag-gated QA hooks.
-
-**API**
-- When a new user's first requests arrive at the same time, they can fail with a 500 error on `users_email_key`. The cause is in `api/src/middleware/user.ts` (the upsert conflicts only on `firebase_uid`). Test fixtures work around it with one API call before UI sign-in.
-- `transactions.timestamp` is stored without a time zone, so displayed times shift when the server doesn't run in UTC.
-
-**Mobile**
-- On an account's screen and its money network, a counterparty paid several times is listed once per payment, each with that payment's amount instead of the total. For example, CASH01 shows ₹9.8 K instead of ₹98 K.
-- Section subtitles say "1 accounts".
-- The Alerts subtitle counts alerts, not accounts.
-- After pressing Back on Home and reopening the app, it showed onboarding (signed out). Not yet reproduced a second time.
-
-**Web**
-- 9 known defects are listed in the Selenium results.
-
-## Still running on the original machine
-
-- The held QA environment and the development Appium server have both stopped. `qa-env.mjs` and `scripts/run.mjs` start their own. If a Neo4j container from the held environment is still listed by `docker ps`, remove it.
-- Emulator `emulator-5560` (AVD `mg-qa-34`). Stop it with `node automation/appium/scripts/emulator.mjs stop`.
-- An interrupted Appium test run may also still be running.
-
-Stop all of these before starting a fresh run.
-
-## Next steps, in order
-
-1. Finish the Appium suite: write the two missing scripts and the remaining specs, run it, and report the honest case count against the 400-case target.
-2. Rerun the security suite.
-3. Write the five workflows.
-4. Write `automation/README.md`.
-5. Add `.gitignore` entries for `automation/appium/.appium` and `qa-results/`.
-6. Commit, push, run the workflows, verify the Pages deployment, then fill in the handoff table.
+- The API can return a 500 when concurrent first requests for a new user race on the unique email constraint. QA fixtures warm the user record with a single request before signing in. The existing concurrency regression still needs a fresh result.
+- The API stores transaction timestamps without a time zone, which can shift displayed times on servers outside UTC.
+- On mobile, repeated payments can show duplicate counterparties with per-payment amounts. Some subtitles have singular/plural or alert-account count issues. An earlier local run also observed the app returning to onboarding after leaving Home.
+- The Selenium artifact lists the nine known web failures. The security review artifact records the findings that tripped the gate.

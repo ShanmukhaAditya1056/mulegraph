@@ -1468,5 +1468,29 @@
     "route": "/analytics",
     "element": "Analytics page heading",
     "kind": "output"
+  },
+  "landing-heading": {
+    "page": "Landing",
+    "route": "/",
+    "element": "Landing headline: \"Follow the money to the mule.\"",
+    "kind": "output"
+  },
+  "landing-sign-in": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"Sign in\" button, opens /login",
+    "kind": "control"
+  },
+  "landing-create-account": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"Create an account\" button, opens /login?mode=signup",
+    "kind": "control"
+  },
+  "landing-steps": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"How a mule ring is found\" four-step list",
+    "kind": "output"
   }
 }

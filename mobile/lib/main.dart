@@ -28,7 +28,10 @@ void main() async {
       ),
     );
     final i = qaEmulator.lastIndexOf(':');
-    await FirebaseAuth.instance.useAuthEmulator(qaEmulator.substring(0, i), int.parse(qaEmulator.substring(i + 1)));
+    // Use the host exactly as given: FlutterFire would otherwise turn localhost/127.0.0.1 into
+    // 10.0.2.2, which only exists on the Android emulator, not on a USB phone using adb reverse.
+    await FirebaseAuth.instance.useAuthEmulator(qaEmulator.substring(0, i), int.parse(qaEmulator.substring(i + 1)),
+        automaticHostMapping: false);
   }
   await AppSecurity.instance.init();
   runApp(const MuleGraphApp());

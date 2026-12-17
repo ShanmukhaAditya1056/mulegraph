@@ -57,6 +57,8 @@ const generateRandomTransaction = async () => {
           upi_id
         })
       });
+      // A 404 or 500 has no risk_level; use the rules below instead of sending none.
+      if (!mlResponse.ok) throw new Error(`ML answered ${mlResponse.status}`);
       const mlResult = await mlResponse.json();
       risk_level = mlResult.risk_level;
       

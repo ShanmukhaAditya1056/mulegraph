@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Box, Card, CardContent, Typography, Button, Alert } from '@mui/material';
+import { Box, Card, CardContent, Typography, Button, Alert, alpha } from '@mui/material';
 import { Mail, CheckCircle, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../lib/firebase';
 import { sendEmailVerification, signOut } from 'firebase/auth';
 import { useAuth } from '../contexts/AuthContext';
+import { tokens, fonts } from '../theme';
+import Rosette from '../components/Guilloche';
 
 const VerifyEmail: React.FC = () => {
   const { user, refreshUser } = useAuth();
@@ -41,49 +43,52 @@ const VerifyEmail: React.FC = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', bgcolor: '#F4F7FB' }}>
-      <Card sx={{ maxWidth: 450, p: 2, textAlign: 'center', borderRadius: 4, boxShadow: '0 10px 40px rgba(11, 23, 38, 0.05)' }}>
-        <CardContent>
-          <Box sx={{ width: 64, height: 64, bgcolor: 'rgba(7, 154, 154, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 3 }}>
-            <Mail size={32} color="#079A9A" />
+    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', px: 2 }}>
+      <Card sx={{ maxWidth: 460, width: '100%' }}>
+        <CardContent sx={{ p: { xs: 3, sm: 4.5 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 4 }}>
+            <Rosette size={26} />
+            <Typography sx={{ fontFamily: fonts.display, fontWeight: 700 }}>MuleGraph</Typography>
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 2, color: '#0B1726' }}>Verify your email</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 4, px: 2 }}>
+          <Box sx={{ width: 48, height: 48, borderRadius: 1, display: 'grid', placeItems: 'center', bgcolor: alpha(tokens.thread, 0.08), color: tokens.thread, mb: 2.5 }}>
+            <Mail size={24} />
+          </Box>
+          <Typography variant="h5" component="h1" sx={{ mb: 1.5 }}>Verify your email</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3.5 }}>
             We've sent an email to <strong data-testid="verify-email-address">{user?.email || 'your address'}</strong>. Please click the link inside to verify your account and gain access to the dashboard.
           </Typography>
 
-          {message && <Alert data-testid="verify-email-message" severity="info" sx={{ mb: 3, borderRadius: 2 }}>{message}</Alert>}
+          {message && <Alert data-testid="verify-email-message" severity="info" sx={{ mb: 3 }}>{message}</Alert>}
 
-          <Button 
+          <Button
             data-testid="verify-email-check"
-            variant="contained" 
-            color="primary" 
-            fullWidth 
-            sx={{ py: 1.5, mb: 2, borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
+            variant="contained"
+            color="primary"
+            fullWidth
+            sx={{ py: 1.25, mb: 1.5 }}
             startIcon={<CheckCircle size={18} />}
             onClick={checkVerificationStatus}
           >
             Check Verification Status
           </Button>
 
-          <Button 
+          <Button
             data-testid="verify-email-resend"
-            variant="outlined" 
-            fullWidth 
-            sx={{ py: 1.5, mb: 4, borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
+            variant="outlined"
+            fullWidth
+            sx={{ py: 1.25, mb: 3 }}
             disabled={resendDisabled}
             onClick={handleResend}
           >
             {resendDisabled ? 'Wait 60s to resend' : 'Resend Verification Email'}
           </Button>
 
-          <Button 
+          <Button
             data-testid="verify-email-sign-out"
-            variant="text" 
-            color="inherit" 
+            variant="text"
             startIcon={<LogOut size={16} />}
             onClick={handleSignOut}
-            sx={{ textTransform: 'none', color: '#718096' }}
+            sx={{ color: 'text.secondary', px: 0 }}
           >
             Sign out and switch account
           </Button>

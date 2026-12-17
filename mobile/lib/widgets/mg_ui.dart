@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -420,9 +422,11 @@ class MgPill extends StatelessWidget {
       ));
 }
 
-/// Suspect score (0-100) from the server. Only the High tier uses amber.
+/// Suspect score (0-100) from the server, drawn as a ring filled to the score so
+/// 62 and 96 look different at a glance. Only the High tier uses amber. The
+/// number is the badge's only text, so screen readers hear just the score.
 class MgScoreBadge extends StatelessWidget {
-  const MgScoreBadge({super.key, required this.score, required this.tier, this.size = 44});
+  const MgScoreBadge({super.key, required this.score, required this.tier, this.size = 48});
   final int score;
   final String tier;
   final double size;
@@ -431,18 +435,55 @@ class MgScoreBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final high = tier == 'high';
     final medium = tier == 'medium';
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: high ? MgColors.signal.withValues(alpha: 0.18) : MgColors.ink.withValues(alpha: medium ? 0.08 : 0.04),
-        borderRadius: BorderRadius.circular(12),
-        border: high ? Border.all(color: MgColors.signal, width: 1.4) : null,
+      child: CustomPaint(
+        painter: _ScoreRingPainter(
+          fraction: score.clamp(0, 100) / 100,
+          arc: high ? MgColors.signal : MgColors.ink.withValues(alpha: medium ? 0.6 : 0.3),
+          disc: high ? MgColors.signal.withValues(alpha: 0.12) : null,
+          stroke: size * 0.09,
+        ),
+        child: Center(
+          child: Text(
+            '$score',
+            style: mgDisplay(size * 0.36, high ? MgColors.signalText : MgColors.ink)
+                .copyWith(height: 1, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
       ),
-      child: Text('$score', style: mgDisplay(size * 0.4, high ? MgColors.signalText : MgColors.ink)),
     );
   }
+}
+
+/// Pale full-circle track with an arc from 12 o'clock, clockwise, for [fraction] of the way.
+class _ScoreRingPainter extends CustomPainter {
+  _ScoreRingPainter({required this.fraction, required this.arc, required this.disc, required this.stroke});
+  final double fraction;
+  final Color arc;
+  final Color? disc;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = (size.shortestSide - stroke) / 2;
+    if (disc != null) canvas.drawCircle(center, radius, Paint()..color = disc!);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, line..color = MgColors.ink.withValues(alpha: 0.08));
+    if (fraction > 0) {
+      canvas.drawArc(Rect.fromCircle(center: center, radius: radius), -math.pi / 2, 2 * math.pi * fraction, false,
+          line..color = arc);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScoreRingPainter old) =>
+      old.fraction != fraction || old.arc != arc || old.disc != disc || old.stroke != stroke;
 }
 
 String tierLabel(String tier) => switch (tier) { 'high' => 'High risk', 'medium' => 'Medium risk', _ => 'Low risk' };

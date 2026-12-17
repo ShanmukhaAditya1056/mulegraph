@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
+import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import AccountInvestigation from './pages/AccountInvestigation';
 import Transactions from './pages/Transactions';
@@ -23,8 +24,9 @@ function App() {
     <AuthProvider>
       <Router>
         <Routes>
-          {/* Guest Routes */}
+          {/* Guest Routes: signed-in, verified users are sent on to /dashboard */}
           <Route element={<GuestGuard />}>
+            <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
           </Route>
           
@@ -32,9 +34,8 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           
           {/* Protected Routes */}
-          <Route path="/" element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="cases" element={<Cases />} />
               <Route path="transactions" element={<Transactions />} />
@@ -51,7 +52,7 @@ function App() {
             </Route>
           </Route>
 
-          {/* Unknown addresses go to the dashboard (or to login for guests) */}
+          {/* Unknown addresses go to / (the landing page, or the dashboard when signed in) */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>

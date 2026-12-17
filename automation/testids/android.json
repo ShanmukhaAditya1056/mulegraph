@@ -474,6 +474,16 @@
     "element": "\"Timeline\" row (opens account_timeline)",
     "kind": "control"
   },
+  "account_investigation_explanation": {
+    "screen": "account_investigation",
+    "element": "\"AI explanation\" row (opens account_explanation)",
+    "kind": "control"
+  },
+  "account_investigation_report": {
+    "screen": "account_investigation",
+    "element": "\"Investigation report\" row (opens account_report)",
+    "kind": "control"
+  },
   "account_investigation_share_report": {
     "screen": "account_investigation",
     "element": "\"Share report\" row (opens the Android share sheet)",
@@ -542,6 +552,236 @@
   "account_investigation_error_action": {
     "screen": "account_investigation",
     "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "account_explanation_title": {
+    "screen": "account_explanation",
+    "element": "Page title (\"AI explanation\")",
+    "kind": "output"
+  },
+  "account_explanation_back": {
+    "screen": "account_explanation",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "account_explanation_level": {
+    "screen": "account_explanation",
+    "element": "Risk level from the model, e.g. \"High risk\" (amber for High, Critical or flagged)",
+    "kind": "output"
+  },
+  "account_explanation_probability": {
+    "screen": "account_explanation",
+    "element": "\"Model probability NN%\"",
+    "kind": "output"
+  },
+  "account_explanation_reason_<index>": {
+    "screen": "account_explanation",
+    "element": "One \"What stands out\" reason: sentence, percentile and weight bar (index from 0)",
+    "kind": "output"
+  },
+  "account_explanation_reasons_empty": {
+    "screen": "account_explanation",
+    "element": "\"Nothing about this account stands out\" note",
+    "kind": "state"
+  },
+  "account_explanation_fact_model": {
+    "screen": "account_explanation",
+    "element": "\"Model\" fact value",
+    "kind": "output"
+  },
+  "account_explanation_fact_scored_at": {
+    "screen": "account_explanation",
+    "element": "\"Scored\" fact value (time of the last scoring run)",
+    "kind": "output"
+  },
+  "account_explanation_not_scored_title": {
+    "screen": "account_explanation",
+    "element": "\"The model hasn't scored this account\" message (no scored_at): title",
+    "kind": "state"
+  },
+  "account_explanation_not_scored_body": {
+    "screen": "account_explanation",
+    "element": "\"The model hasn't scored this account\" message: body",
+    "kind": "output"
+  },
+  "account_explanation_error_title": {
+    "screen": "account_explanation",
+    "element": "Load error message: title (\"The scoring service isn't answering\" for a 500)",
+    "kind": "output"
+  },
+  "account_explanation_error_body": {
+    "screen": "account_explanation",
+    "element": "Load error message: body",
+    "kind": "output"
+  },
+  "account_explanation_error_action": {
+    "screen": "account_explanation",
+    "element": "Load error message: \"Try again\" button",
+    "kind": "control"
+  },
+  "account_report_title": {
+    "screen": "account_report",
+    "element": "Page title (\"Investigation report\")",
+    "kind": "output"
+  },
+  "account_report_back": {
+    "screen": "account_report",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "account_report_score": {
+    "screen": "account_report",
+    "element": "\"<tier>, score N of 100\" next to the score ring (only when the server has a score)",
+    "kind": "output"
+  },
+  "account_report_not_scored": {
+    "screen": "account_report",
+    "element": "\"Not scored yet\" panel (no suspect score yet)",
+    "kind": "state"
+  },
+  "account_report_reason_<index>": {
+    "screen": "account_report",
+    "element": "One reason for the score, as the server gave it (index from 0)",
+    "kind": "output"
+  },
+  "account_report_reasons_empty": {
+    "screen": "account_report",
+    "element": "\"The server gave no reasons for this score.\" note",
+    "kind": "state"
+  },
+  "account_report_fact_received": {
+    "screen": "account_report",
+    "element": "\"Received\" fact value (\"₹X from N accounts\")",
+    "kind": "output"
+  },
+  "account_report_fact_paid_out": {
+    "screen": "account_report",
+    "element": "\"Paid out\" fact value (\"₹X to N accounts\")",
+    "kind": "output"
+  },
+  "account_report_fact_pass_through": {
+    "screen": "account_report",
+    "element": "\"Passed on\" fact value (\"N% of what came in\"; only when it received money)",
+    "kind": "output"
+  },
+  "account_report_fact_payments": {
+    "screen": "account_report",
+    "element": "\"Payments\" fact value",
+    "kind": "output"
+  },
+  "account_report_fact_first_payment": {
+    "screen": "account_report",
+    "element": "\"First payment\" fact value",
+    "kind": "output"
+  },
+  "account_report_fact_last_payment": {
+    "screen": "account_report",
+    "element": "\"Last payment\" fact value",
+    "kind": "output"
+  },
+  "account_report_payer_<accountId>": {
+    "screen": "account_report",
+    "element": "One of the 5 largest payers: account ID and amount",
+    "kind": "output"
+  },
+  "account_report_payers_empty": {
+    "screen": "account_report",
+    "element": "\"Nobody has paid this account.\" note",
+    "kind": "state"
+  },
+  "account_report_payee_<accountId>": {
+    "screen": "account_report",
+    "element": "One of the 5 largest payees: account ID and amount",
+    "kind": "output"
+  },
+  "account_report_payees_empty": {
+    "screen": "account_report",
+    "element": "\"This account has not paid anyone.\" note",
+    "kind": "state"
+  },
+  "account_report_generated": {
+    "screen": "account_report",
+    "element": "\"Generated <time> from the payments data\" and confidentiality footer",
+    "kind": "output"
+  },
+  "account_report_share": {
+    "screen": "account_report",
+    "element": "\"Share report\" button at the bottom (opens the Android share sheet)",
+    "kind": "control"
+  },
+  "evidence_check_title": {
+    "screen": "evidence_check",
+    "element": "Page title (\"Check a file\")",
+    "kind": "output"
+  },
+  "evidence_check_back": {
+    "screen": "evidence_check",
+    "element": "Back arrow",
+    "kind": "control"
+  },
+  "evidence_check_pick": {
+    "screen": "evidence_check",
+    "element": "\"Choose a file\" / \"Choose another file\" button at the bottom (opens the Android file picker)",
+    "kind": "control"
+  },
+  "evidence_check_status": {
+    "screen": "evidence_check",
+    "element": "Status headline: \"No file chosen\", \"Computing fingerprint…\", \"Checking…\", \"Matches registered evidence\" or \"No match\"",
+    "kind": "output"
+  },
+  "evidence_check_detail": {
+    "screen": "evidence_check",
+    "element": "Line under the status headline",
+    "kind": "output"
+  },
+  "evidence_check_file_name": {
+    "screen": "evidence_check",
+    "element": "\"File\" fact value (name of the chosen file)",
+    "kind": "output"
+  },
+  "evidence_check_sha256": {
+    "screen": "evidence_check",
+    "element": "\"SHA-256\" fact value (64 hex characters, worked out on the phone)",
+    "kind": "output"
+  },
+  "evidence_check_fact_evidence_id": {
+    "screen": "evidence_check",
+    "element": "\"Evidence ID\" fact value (match only)",
+    "kind": "output"
+  },
+  "evidence_check_fact_case": {
+    "screen": "evidence_check",
+    "element": "\"Case\" fact value: \"This case\", \"Another case (#n)\" or \"Not linked to a case\" (match only)",
+    "kind": "output"
+  },
+  "evidence_check_fact_file_type": {
+    "screen": "evidence_check",
+    "element": "\"File type\" fact value (match only)",
+    "kind": "output"
+  },
+  "evidence_check_fact_registered": {
+    "screen": "evidence_check",
+    "element": "\"Registered\" fact value (match only)",
+    "kind": "output"
+  },
+  "evidence_check_other_case": {
+    "screen": "evidence_check",
+    "element": "\"This file was registered for a different case.\" note",
+    "kind": "state"
+  },
+  "evidence_check_error_title": {
+    "screen": "evidence_check",
+    "element": "Error message: title (\"Couldn't read this file\" or a request error)",
+    "kind": "output"
+  },
+  "evidence_check_error_body": {
+    "screen": "evidence_check",
+    "element": "Error message: body",
+    "kind": "output"
+  },
+  "evidence_check_error_action": {
+    "screen": "evidence_check",
+    "element": "Error message: \"Try again\" button (request errors only)",
     "kind": "control"
   },
   "account_network_title": {
@@ -859,6 +1099,11 @@
     "element": "\"Investigate the suspect account\" button",
     "kind": "control"
   },
+  "case_details_check_evidence": {
+    "screen": "case_details",
+    "element": "\"Check a file against evidence\" button (opens evidence_check)",
+    "kind": "control"
+  },
   "case_details_not_found_title": {
     "screen": "case_details",
     "element": "\"Case not found\" message (404): title",
@@ -1059,6 +1304,11 @@
     "element": "\"See all activity\" row (opens activity)",
     "kind": "control"
   },
+  "profile_see_all_activity_value": {
+    "screen": "profile_settings",
+    "element": "\"See all activity\" value: total number of activity entries",
+    "kind": "output"
+  },
   "profile_lock_switch": {
     "screen": "profile_settings",
     "element": "\"Face or fingerprint unlock\" switch (toggled state exposed)",
@@ -1088,16 +1338,6 @@
     "screen": "profile_settings",
     "element": "\"Screen protection\" value: \"On\" or \"Off (dev)\"",
     "kind": "state"
-  },
-  "profile_auto_sign_out": {
-    "screen": "profile_settings",
-    "element": "\"Auto sign-out\" row",
-    "kind": "output"
-  },
-  "profile_auto_sign_out_value": {
-    "screen": "profile_settings",
-    "element": "\"Auto sign-out\" value (\"30 min\")",
-    "kind": "output"
   },
   "profile_reset_password": {
     "screen": "profile_settings",
@@ -1157,11 +1397,6 @@
   "profile_user_id": {
     "screen": "profile_settings",
     "element": "\"User ID\" fact value (first 8 characters)",
-    "kind": "output"
-  },
-  "profile_server": {
-    "screen": "profile_settings",
-    "element": "\"Server\" fact value (API base URL)",
     "kind": "output"
   },
   "profile_sign_out": {
