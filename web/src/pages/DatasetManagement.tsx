@@ -27,6 +27,15 @@ const DatasetManagement: React.FC = () => {
     }
   };
 
+  const injectRing = async () => {
+    try {
+      await axios.post(`${API_ORIGIN}/api/simulate/start`, { scenario: 'ring' }, { withCredentials: true });
+      setToast('A mule ring is being sent through the scoring pipeline. Watch Alerts.');
+    } catch {
+      setToast('Failed to connect to API.');
+    }
+  };
+
   return (
     <Box>
       <PageHeader title="Dataset management" description="Start or stop the stream of synthetic payments." />
@@ -69,6 +78,17 @@ const DatasetManagement: React.FC = () => {
               >
                 Stop Stream
               </Button>
+            </Box>
+          </Panel>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Panel sx={{ height: '100%' }}>
+            <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Mule ring demo</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+              Sends ten payers, a hub and a cash-out account through the same intake a bank would use. The scoring worker should raise an alert on the hub.
+            </Typography>
+            <Box sx={{ pt: 2.5, borderTop: `1px solid ${tokens.rule}` }}>
+              <Button data-testid="dataset-inject-ring" variant="outlined" fullWidth onClick={injectRing}>Inject a mule ring</Button>
             </Box>
           </Panel>
         </Grid>

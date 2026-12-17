@@ -14,6 +14,7 @@ const roleNames = {
 
 const caseReaders = ['investigator', 'supervisor', 'admin', 'auditor'];
 const caseWorkers = ['investigator', 'supervisor'];
+const simulatorUsers = ['investigator', 'supervisor', 'admin'];
 
 /// The signed-in person as GET /api/me describes them.
 class Profile {
@@ -36,6 +37,8 @@ class Profile {
   String? get roleName => roleNames[role];
   bool get canReadCases => active && caseReaders.contains(role);
   bool get canWorkCases => active && caseWorkers.contains(role);
+  bool get canSimulate => active && simulatorUsers.contains(role);
+  bool get isAdmin => active && role == 'admin';
 }
 
 enum AccessState { loading, ready, waiting, disabled, failed }
@@ -54,6 +57,8 @@ class MyAccess extends ChangeNotifier {
 
   bool get canReadCases => state == AccessState.ready && (profile?.canReadCases ?? false);
   bool get canWorkCases => state == AccessState.ready && (profile?.canWorkCases ?? false);
+  bool get canSimulate => state == AccessState.ready && (profile?.canSimulate ?? false);
+  bool get isAdmin => state == AccessState.ready && (profile?.isAdmin ?? false);
 
   Future<void> load() async {
     final generation = ++_generation;

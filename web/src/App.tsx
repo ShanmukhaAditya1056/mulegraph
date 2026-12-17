@@ -14,6 +14,9 @@ import Analytics from './pages/Analytics';
 import DatasetManagement from './pages/DatasetManagement';
 import Settings from './pages/Settings';
 import Admin from './pages/Admin';
+import CheckUpi from './pages/CheckUpi';
+import Alerts from './pages/Alerts';
+import Activity from './pages/Activity';
 import Layout from './components/Layout';
 import VerifyEmail from './pages/VerifyEmail';
 import { AuthProvider } from './contexts/AuthContext';
@@ -47,6 +50,9 @@ function App() {
               <Route path="investigations/:id" element={<AccountInvestigation />} />
               <Route path="reports" element={<Reports />} />
               <Route path="analytics" element={<Analytics />} />
+              <Route path="check-upi" element={<CheckUpi />} />
+              <Route path="alerts" element={<Alerts />} />
+              <Route path="activity" element={<Activity />} />
               <Route path="settings" element={<Settings />} />
 
               {/* Pages only some roles may open; the others go to the dashboard */}

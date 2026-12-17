@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
@@ -16,7 +15,6 @@ class CheckUpiScreen extends StatefulWidget {
 }
 
 class _CheckUpiScreenState extends State<CheckUpiScreen> {
-  static const _recentKey = 'recent_checks';
   static const _maxRecent = 8;
 
   final _query = TextEditingController();
@@ -27,9 +25,10 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => _recent = p.getStringList(_recentKey) ?? []);
-    });
+    // Recent checks live on the server (the audit log), so the web app shows the same list.
+    ApiService().fetchRecentChecks().then((r) {
+      if (mounted) setState(() => _recent = r);
+    }).catchError((_) {});
   }
 
   @override
@@ -67,16 +66,9 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
   }
 
   Future<void> _remember(String q) async {
+    // The server already logged this check (check_upi); show it at the top now.
     final next = [q, ..._recent.where((r) => r.toLowerCase() != q.toLowerCase())].take(_maxRecent).toList();
     setState(() => _recent = next);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_recentKey, next);
-  }
-
-  Future<void> _clearRecent() async {
-    setState(() => _recent = []);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_recentKey);
   }
 
   @override
@@ -132,11 +124,6 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
             Row(
               children: [
                 Expanded(child: Text('Recent checks', style: mgDisplay(19))),
-                testId('check_upi_clear', TextButton(
-                  onPressed: _clearRecent,
-                  style: TextButton.styleFrom(foregroundColor: MgColors.slate),
-                  child: const Text('Clear'),
-                )),
               ],
             ),
             const SizedBox(height: 8),

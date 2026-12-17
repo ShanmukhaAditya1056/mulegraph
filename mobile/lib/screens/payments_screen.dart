@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
@@ -84,6 +85,19 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     }
   }
 
+  /// Shares the payments on screen as CSV, same columns as the web Transactions export.
+  Future<void> _exportCsv() async {
+    final rows = _payments;
+    if (rows == null || rows.isEmpty) return;
+    String cell(Object? v) {
+      final t = (v ?? '').toString();
+      return t.contains(RegExp(r'[",\n]')) ? '"${t.replaceAll('"', '""')}"' : t;
+    }
+    const cols = ['transaction_id', 'timestamp', 'sender_id', 'receiver_id', 'amount', 'risk_level'];
+    final lines = [cols.join(','), for (final r in rows) cols.map((c) => cell(r[c])).join(',')];
+    await SharePlus.instance.share(ShareParams(text: lines.join('\n'), subject: 'payments.csv'));
+  }
+
   void _openAccount(String id) {
     Navigator.pop(context);
     Navigator.push(context, MaterialPageRoute(builder: (_) => AccountInvestigationScreen(accountId: id)));
@@ -166,7 +180,18 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         },
         decoration: authFieldDecoration(hint: 'Payment ID or account ID', icon: Icons.search),
       )),
-      body: _buildBody(p, searching),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (p != null && p.isNotEmpty)
+          Align(
+            alignment: Alignment.centerRight,
+            child: testId('payments_export', TextButton.icon(
+              onPressed: _exportCsv,
+              icon: const Icon(Icons.ios_share, size: 18),
+              label: const Text('Share as CSV'),
+            )),
+          ),
+        _buildBody(p, searching),
+      ]),
     );
   }
 
