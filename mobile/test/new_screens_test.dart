@@ -90,13 +90,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('amber only for High, Critical or flagged', (tester) async {
+    testWidgets('red only for High, Critical or flagged', (tester) async {
       Color? levelColor(String level) => tester.widget<Text>(find.text('$level risk')).style?.color;
       Map<String, dynamic> withLevel(String level, {bool flagged = false}) =>
           {..._scored, 'risk_level': level, 'flagged': flagged};
 
       await tester.pumpWidget(_app(AccountExplanationView(analysis: withLevel('Critical', flagged: true))));
-      expect(levelColor('Critical'), MgColors.signalText);
+      expect(levelColor('Critical'), MgColors.seal);
       await tester.pumpWidget(_app(AccountExplanationView(analysis: withLevel('Medium'))));
       expect(levelColor('Medium'), MgColors.ink);
       await tester.pumpWidget(_app(AccountExplanationView(analysis: withLevel('Low'))));

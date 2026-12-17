@@ -177,14 +177,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('Already have an account?',
-                      style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
+                      style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate)),
                   testId('create_account_sign_in', TextButton(
                     onPressed: () => Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (context) => const LoginScreen()),
                     ),
                     style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
-                    child: Text('Sign in', style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
+                    child: Text('Sign in', style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600)),
                   )),
                 ],
               ),

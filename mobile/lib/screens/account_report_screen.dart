@@ -131,7 +131,7 @@ class _Verdict extends StatelessWidget {
             Expanded(
               child: testId('account_report_score', Text(
                 '${tierLabel(tier)}, score ${d.score} of 100',
-                style: mgBody(16, tier == 'high' ? MgColors.signalText : MgColors.ink).copyWith(fontWeight: FontWeight.w700),
+                style: mgBody(16, tier == 'high' ? MgColors.seal : MgColors.ink).copyWith(fontWeight: FontWeight.w700),
               )),
             ),
           ],

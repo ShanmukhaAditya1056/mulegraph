@@ -48,7 +48,15 @@ class _AccountExplanationScreenState extends State<AccountExplanationScreen> {
   Widget _buildBody() {
     final a = _analysis;
     if (_error != null && a == null) {
-      // The API turns "the model hasn't run yet" and "the ML service is down" into a 500.
+      if (_error is ApiException && (_error as ApiException).statusCode == 404) {
+        return const MgMessage(
+          icon: Icons.search_off,
+          title: 'No such account',
+          body: 'Your organisation has no payments for this account ID.',
+          semanticsId: 'account_explanation_no_account',
+        );
+      }
+      // The API turns "the ML service is down" into a 500.
       if (_error is ApiException && (_error as ApiException).statusCode == 500) {
         return MgMessage(
           icon: Icons.cloud_off_outlined,
@@ -101,7 +109,7 @@ class AccountExplanationView extends StatelessWidget {
               children: [
                 testId('account_explanation_level', Text(
                   '$level risk',
-                  style: mgDisplay(22, alarming ? MgColors.signalText : MgColors.ink),
+                  style: mgDisplay(22, alarming ? MgColors.seal : MgColors.ink),
                 )),
                 const SizedBox(height: 4),
                 testId('account_explanation_probability', Text(
@@ -109,7 +117,7 @@ class AccountExplanationView extends StatelessWidget {
                   style: mgBody(15, MgColors.ink),
                 )),
                 const SizedBox(height: 12),
-                _Bar(fraction: probability, color: alarming ? MgColors.signal : MgColors.ink),
+                _Bar(fraction: probability, color: alarming ? MgColors.seal : MgColors.ink),
               ],
             ),
           ),
@@ -181,7 +189,7 @@ class _Bar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(1),
         child: SizedBox(
           height: 6,
           child: Stack(

@@ -21,11 +21,11 @@ void main() {
       expect(find.text('90'), findsOneWidget);
     });
 
-    testWidgets('only High risk is amber', (tester) async {
+    testWidgets('only High risk is red', (tester) async {
       Color? colorOf(int score) => tester.widget<Text>(find.text('$score')).style?.color;
 
       await tester.pumpWidget(_app(const MgScoreBadge(score: 90, tier: 'high')));
-      expect(colorOf(90), MgColors.signalText);
+      expect(colorOf(90), MgColors.seal);
       await tester.pumpWidget(_app(const MgScoreBadge(score: 50, tier: 'medium')));
       expect(colorOf(50), MgColors.ink);
       await tester.pumpWidget(_app(const MgScoreBadge(score: 10, tier: 'low')));

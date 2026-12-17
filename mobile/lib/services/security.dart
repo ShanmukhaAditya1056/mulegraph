@@ -7,6 +7,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../screens/login_screen.dart';
+import 'access.dart';
 import 'live_alerts.dart';
 import 'live_updates.dart';
 
@@ -152,6 +153,7 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
     await FirebaseAuth.instance.signOut();
     await LiveAlerts.instance.stop();
     LiveUpdates.instance.reset();
+    MyAccess.instance.clear();
     await _prefs.remove('recent_checks');
     locked = false;
     notifyListeners();

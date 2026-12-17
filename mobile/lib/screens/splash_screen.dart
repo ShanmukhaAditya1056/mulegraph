@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
+import '../widgets/auth_ui.dart' show authDisplay;
+import '../widgets/rosette.dart';
 import 'main_screen.dart';
 import 'onboarding_screen.dart';
 import 'verify_email_screen.dart';
@@ -59,34 +62,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.security,
-                  size: 80,
-                  color: Colors.white,
-                ),
-              ),
+              const Rosette(size: 120, color: AppTheme.threadOnInk, bands: 4),
               const SizedBox(height: 32),
+              Text('MuleGraph', style: authDisplay(34, Colors.white)),
+              const SizedBox(height: 10),
               Text(
-                'MuleGraph AI',
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  color: Colors.white,
-                  letterSpacing: -1,
-                  fontSize: 36,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'PRECISION FRAUD DETECTION',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.white.withOpacity(0.7),
-                  letterSpacing: 2.0,
-                ),
+                'Follow the money through UPI accounts',
+                style: GoogleFonts.ibmPlexSans(fontSize: 14, color: Colors.white.withValues(alpha: 0.66)),
               ),
             ],
           ),

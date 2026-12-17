@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/access.dart';
 import '../services/api_service.dart';
 import '../services/live_updates.dart';
+import '../theme.dart';
 import '../widgets/auth_ui.dart' show AuthColors, authDisplay;
 import '../widgets/mg_ui.dart';
+import '../widgets/rosette.dart';
 import 'account_investigation_screen.dart';
 import 'cases_screen.dart';
 import 'graph_screen.dart';
@@ -33,6 +36,7 @@ class _DashboardData {
     required this.recent,
     required this.openCases,
     required this.casesAreMine,
+    required this.showCases,
   });
 
   final int totalTransactions;
@@ -44,6 +48,7 @@ class _DashboardData {
   final List<Map<String, dynamic>> recent;
   final int openCases;
   final bool casesAreMine;
+  final bool showCases;
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
@@ -76,6 +81,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
     }
     final mine = FirebaseAuth.instance.currentUser != null;
+    // A bank analyst has no case access (the API would answer 403): leave cases out for them.
+    final showCases = MyAccess.instance.canReadCases;
     try {
       final results = await Future.wait([
         _api.fetchDashboardStats(),
@@ -83,7 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _api.searchAccounts(tier: 'high', limit: 5),
         _api.fetchRecentTransactions(),
         // Signed in: the investigator's own cases, the same ones the web app shows as "My cases"
-        _api.fetchIncidentsPage(mine: mine),
+        if (showCases) _api.fetchIncidentsPage(mine: mine) else Future.value(<String, dynamic>{}),
       ]);
       final kpis = (results[0] as Map<String, dynamic>)['kpis'] as Map<String, dynamic>? ?? {};
       final cases = ((results[4] as Map<String, dynamic>)['cases'] as List<dynamic>? ?? []);
@@ -99,6 +106,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           recent: (results[3] as List).cast<Map<String, dynamic>>(),
           openCases: cases.where((c) => (c['status'] ?? '').toString().toLowerCase() == 'open').length,
           casesAreMine: mine,
+          showCases: showCases,
         );
         _loading = false;
       });
@@ -128,10 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: AuthColors.paper,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                  ),
+                  color: AuthColors.paper,
                   padding: const EdgeInsets.fromLTRB(20, 28, 20, 112), // room for the FAB
                   child: _buildSheet(),
                 ),
@@ -158,7 +163,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Expanded(child: MgSectionTitle('High-risk accounts', 'Highest suspect scores first')),
             testId('dashboard_high_risk_see_all', TextButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GraphScreen())),
-              style: TextButton.styleFrom(foregroundColor: MgColors.ink, visualDensity: VisualDensity.compact),
+              style: TextButton.styleFrom(foregroundColor: MgColors.thread, visualDensity: VisualDensity.compact),
               child: const Text('See all'),
             )),
           ],
@@ -187,7 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Expanded(child: MgSectionTitle('Recent payments')),
             testId('dashboard_payments_see_all', TextButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsScreen())),
-              style: TextButton.styleFrom(foregroundColor: MgColors.ink, visualDensity: VisualDensity.compact),
+              style: TextButton.styleFrom(foregroundColor: MgColors.thread, visualDensity: VisualDensity.compact),
               child: const Text('See all'),
             )),
           ],
@@ -198,12 +203,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           MgPanel(children: [
             for (final t in data.recent) MgPaymentRow(tx: t, semanticsId: 'dashboard_payment_row_${t['transaction_id']}'),
           ]),
-        const SizedBox(height: 28),
-        testId('dashboard_cases_card', _CasesRow(
-          openCases: data.openCases,
-          mine: data.casesAreMine,
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CasesScreen())),
-        )),
+        if (data.showCases) ...[
+          const SizedBox(height: 28),
+          testId('dashboard_cases_card', _CasesRow(
+            openCases: data.openCases,
+            mine: data.casesAreMine,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CasesScreen())),
+          )),
+        ],
       ],
     );
   }
@@ -216,19 +223,14 @@ class _Header extends StatelessWidget {
   final _DashboardData? data;
   final bool loading;
 
-  String get _greeting {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final name = _firstName(user);
     final muted = Colors.white.withValues(alpha: 0.68);
     final d = data;
+    final profile = MyAccess.instance.profile;
+    // Who is looking, and at whose data: the role and organisation the API gave this person.
+    final scope = [?profile?.roleName, ?profile?.orgName].join(', ');
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 28),
@@ -237,14 +239,9 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  name == null ? _greeting : '$_greeting, $name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.hankenGrotesk(fontSize: 15, color: muted),
-                ),
-              ),
+              const Rosette(size: 24, color: AppTheme.threadOnInk),
+              const SizedBox(width: 10),
+              Expanded(child: Text('MuleGraph', style: authDisplay(18, Colors.white))),
               _Avatar(
                 user: user,
                 onTap: () =>
@@ -252,20 +249,23 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 28),
+          if (scope.isNotEmpty)
+            testId('dashboard_scope', Text(scope, style: GoogleFonts.ibmPlexSans(fontSize: 13, color: muted))),
+          const SizedBox(height: 6),
           if (d == null)
             _HeroSkeleton(animate: loading)
           else ...[
             testId('dashboard_hero_amount', Text(
               '${formatRupees(d.totalVolume)} moved across ${formatCount(d.totalTransactions)} payments',
-              style: authDisplay(28, Colors.white).copyWith(height: 1.15),
+              style: authDisplay(26, Colors.white).copyWith(height: 1.18),
             )),
             const SizedBox(height: 8),
             testId('dashboard_hero_count', Text(
               d.riskAccounts == null
                   ? '${formatCount(d.totalAccounts)} accounts in the network'
-                  : '${formatCount(d.totalAccounts)} accounts in the network, ${formatCount(d.riskAccounts!)} flagged as mules',
-              style: GoogleFonts.hankenGrotesk(fontSize: 14, color: muted, height: 1.4),
+                  : '${formatCount(d.totalAccounts)} accounts in the network, ${formatCount(d.riskAccounts!)} high-risk',
+              style: GoogleFonts.ibmPlexSans(fontSize: 14, color: muted, height: 1.4),
             )),
             if (d.weeks.isNotEmpty) ...[
               const SizedBox(height: 24),
@@ -275,12 +275,6 @@ class _Header extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String? _firstName(User? user) {
-    final display = user?.displayName?.trim();
-    if (display != null && display.isNotEmpty) return display.split(RegExp(r'\s+')).first;
-    return null;
   }
 }
 
@@ -310,21 +304,20 @@ class _Avatar extends StatelessWidget {
           height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: 0.1),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
           ),
           child: initials.isEmpty
               ? const Icon(Icons.person_outline, color: Colors.white, size: 20)
               : Text(initials,
-                  style: GoogleFonts.spaceGrotesk(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                  style: GoogleFonts.schibstedGrotesk(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
         ),
       ),
     );
   }
 }
 
-/// Weekly payment volume. The latest week is amber; the tallest week is labelled.
+/// Weekly payment volume. The latest week is highlighted.
 class _WeeklyBars extends StatelessWidget {
   const _WeeklyBars({required this.weeks});
   final List<Map<String, dynamic>> weeks;
@@ -334,7 +327,7 @@ class _WeeklyBars extends StatelessWidget {
     final amounts = weeks.map((w) => (w['amount'] as num).toDouble()).toList();
     final first = DateTime.parse(weeks.first['week'] as String);
     final last = DateTime.parse(weeks.last['week'] as String);
-    final label = GoogleFonts.hankenGrotesk(fontSize: 12, color: Colors.white.withValues(alpha: 0.55));
+    final label = GoogleFonts.ibmPlexSans(fontSize: 12, color: Colors.white.withValues(alpha: 0.55));
     return Semantics(
       label: 'Weekly payment volume from ${shortDate(first)} to ${shortDate(last)}. '
           'Latest week ${formatRupees(amounts.last)}.',
@@ -345,8 +338,8 @@ class _WeeklyBars extends StatelessWidget {
             children: [
               Expanded(child: Text('Weekly payments', style: label)),
               Text('This week ${formatRupees(amounts.last)}',
-                  style: GoogleFonts.hankenGrotesk(
-                      fontSize: 12, fontWeight: FontWeight.w600, color: AuthColors.signal)),
+                  style: GoogleFonts.ibmPlexSans(
+                      fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.threadOnInk)),
             ],
           ),
           const SizedBox(height: 10),
@@ -378,14 +371,14 @@ class _BarsPainter extends CustomPainter {
       final x = i * (w + gap);
       // Track so empty weeks still read as weeks
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - 3, w, 3), const Radius.circular(2)),
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - 2, w, 2), const Radius.circular(1)),
         Paint()..color = Colors.white.withValues(alpha: 0.08),
       );
       if (h <= 0) continue;
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - math.max(h, 3), w, math.max(h, 3)),
-            const Radius.circular(3)),
-        Paint()..color = isLast ? AuthColors.signal : Colors.white.withValues(alpha: 0.32),
+            const Radius.circular(1.5)),
+        Paint()..color = isLast ? AppTheme.threadOnInk : Colors.white.withValues(alpha: 0.28),
       );
     }
   }
@@ -446,10 +439,10 @@ class _CasesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AuthColors.ink,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(6),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
           child: Row(
@@ -462,11 +455,11 @@ class _CasesRow extends StatelessWidget {
                       openCases == 0
                           ? (mine ? 'You have no open cases' : 'No open cases')
                           : '${mine ? 'You have ' : ''}$openCases open case${openCases == 1 ? '' : 's'}',
-                      style: GoogleFonts.spaceGrotesk(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
+                      style: GoogleFonts.schibstedGrotesk(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
                     )),
                     const SizedBox(height: 2),
                     Text('View and update your investigations',
-                        style: GoogleFonts.hankenGrotesk(fontSize: 13, color: Colors.white.withValues(alpha: 0.65))),
+                        style: GoogleFonts.ibmPlexSans(fontSize: 13, color: Colors.white.withValues(alpha: 0.65))),
                   ],
                 ),
               ),
@@ -493,19 +486,19 @@ class _ErrorState extends StatelessWidget {
           const Icon(Icons.cloud_off_outlined, size: 32, color: AuthColors.slate),
           const SizedBox(height: 14),
           testId('dashboard_error_title', Text("Can't reach the MuleGraph server",
-              style: GoogleFonts.spaceGrotesk(fontSize: 19, fontWeight: FontWeight.w600, color: AuthColors.ink))),
+              style: GoogleFonts.schibstedGrotesk(fontSize: 19, fontWeight: FontWeight.w600, color: AuthColors.ink))),
           const SizedBox(height: 6),
           Text('Check that the API is running and your phone can reach it, then try again.',
-              style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate, height: 1.4)),
+              style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate, height: 1.4)),
           const SizedBox(height: 18),
           testId('dashboard_retry', FilledButton(
             onPressed: onRetry,
             style: FilledButton.styleFrom(
-              backgroundColor: AuthColors.ink,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              backgroundColor: AppTheme.thread,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
             ),
-            child: Text('Try again', style: GoogleFonts.spaceGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
+            child: Text('Try again', style: GoogleFonts.schibstedGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
           )),
         ],
       ),
@@ -525,7 +518,7 @@ class _HeroSkeleton extends StatelessWidget {
           width: w,
           height: h,
           margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(4)),
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

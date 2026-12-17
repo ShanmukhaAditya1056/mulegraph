@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/account_investigation_screen.dart';
 import '../screens/case_details_screen.dart';
 import '../widgets/mg_ui.dart' show formatRupees, toDouble;
+import 'access.dart';
 import 'live_updates.dart';
 import 'security.dart' show navigatorKey;
 
@@ -82,7 +83,8 @@ class LiveAlerts {
   Future<void> _onNewCase(String caseId) async {
     // The socket event can arrive before the API's reply to this phone's own request.
     await Future<void>.delayed(const Duration(seconds: 2));
-    if (_ownCases.remove(caseId) || !_ready || _subs.isEmpty) return;
+    // Roles that can't open cases (a bank analyst) get no case alerts: the tap would only be refused.
+    if (_ownCases.remove(caseId) || !_ready || _subs.isEmpty || !MyAccess.instance.canReadCases) return;
     await _show(
       id: 1000 + (caseId.hashCode & 0xffff),
       title: 'New case $caseId',
@@ -138,7 +140,7 @@ class LiveAlerts {
     final kind = payload.substring(0, i);
     final id = payload.substring(i + 1);
     final Widget? screen = switch (kind) {
-      'case' => CaseDetailsScreen(caseId: id),
+      'case' => MyAccess.instance.canReadCases ? CaseDetailsScreen(caseId: id) : null,
       'account' => AccountInvestigationScreen(accountId: id),
       _ => null,
     };

@@ -130,7 +130,7 @@ class _GraphScreenState extends State<GraphScreen> {
                   margin: const EdgeInsets.only(top: 7),
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(color: MgColors.signal, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: MgColors.sealOnInk, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -202,8 +202,9 @@ class _GraphScreenState extends State<GraphScreen> {
           const SizedBox(height: 20),
           Text(
             'How the score works: half comes from rules (many senders, paying out most of what comes in, '
-            'sending money on within an hour, bursts of payments) and half from a machine-learning model '
-            'trained on labelled mule cases. High is 70 or more. Scores update every 5 minutes.',
+            'sending money on within an hour, bursts of payments) and half from a Random Forest model '
+            'trained on synthetic data, so treat it as a lead, not a verdict. High is 70 or more. '
+            'Scores update every 5 minutes.',
             style: mgBody(13),
           ),
         ],

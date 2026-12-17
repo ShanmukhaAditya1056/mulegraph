@@ -110,12 +110,12 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Text(
               'Sign in',
-              style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink),
+              style: GoogleFonts.schibstedGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink),
             ),
             const SizedBox(height: 2),
             Text(
               'Use your analyst email and password.',
-              style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate),
+              style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate),
             ),
             const SizedBox(height: 18),
             const AuthFieldLabel('Email'),
@@ -186,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('New analyst?', style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
+                  Text('New analyst?', style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate)),
                   testId('login_create_account', TextButton(
                     onPressed: () => Navigator.pushReplacement(
                       context,
@@ -194,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
                     child: Text('Create an account',
-                        style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
+                        style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600)),
                   )),
                 ],
               ),

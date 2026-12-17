@@ -29,13 +29,13 @@ class OnboardingScreen extends StatelessWidget {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(color: AuthColors.signal, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: AuthColors.sealOnInk, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Collects from five accounts, pays out to one.',
-                        style: GoogleFonts.hankenGrotesk(fontSize: 14, color: muted),
+                        style: GoogleFonts.ibmPlexSans(fontSize: 14, color: muted),
                       ),
                     ),
                   ],
@@ -45,7 +45,7 @@ class OnboardingScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'See how money moves between UPI accounts and find the ones that collect it and cash it out.',
-                  style: GoogleFonts.hankenGrotesk(fontSize: 17, height: 1.45, color: muted),
+                  style: GoogleFonts.ibmPlexSans(fontSize: 17, height: 1.45, color: muted),
                 ),
                 const SizedBox(height: 40),
                 AuthPrimaryButton(
@@ -69,10 +69,10 @@ class OnboardingScreen extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     ),
                     child: Text('Create an account',
-                        style: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
+                        style: GoogleFonts.schibstedGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 )),
               ],

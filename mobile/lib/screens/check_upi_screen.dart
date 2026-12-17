@@ -105,7 +105,7 @@ class _CheckUpiScreenState extends State<CheckUpiScreen> {
                 backgroundColor: Colors.white,
                 foregroundColor: MgColors.ink,
                 disabledBackgroundColor: Colors.white.withValues(alpha: 0.6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               ),
               child: _checking
                   ? const SizedBox(

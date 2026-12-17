@@ -226,7 +226,7 @@
   },
   "dashboard_hero_count": {
     "screen": "dashboard",
-    "element": "\"<n> accounts in the network[, <m> flagged as mules]\" text",
+    "element": "\"<n> accounts in the network[, <m> high-risk]\" text",
     "kind": "output"
   },
   "dashboard_high_risk_see_all": {
@@ -1246,7 +1246,7 @@
   },
   "profile_pill_role": {
     "screen": "profile_settings",
-    "element": "Header pill \"Investigator\"",
+    "element": "Header pill with the signed-in role, e.g. \"Investigator\"",
     "kind": "output"
   },
   "profile_pill_verified": {
@@ -1428,5 +1428,50 @@
     "screen": "profile_settings",
     "element": "Load error message: \"Try again\" button",
     "kind": "control"
+  },
+  "access_title": {
+    "screen": "access_pending",
+    "element": "Heading of the waiting page (\"Waiting for an Admin\", \"Your account is disabled\" or \"We couldn't check your access\")",
+    "kind": "output"
+  },
+  "access_email": {
+    "screen": "access_pending",
+    "element": "\"Signed in as <email>\" text",
+    "kind": "output"
+  },
+  "access_message": {
+    "screen": "access_pending",
+    "element": "\"Nothing has changed yet.\" after Check again finds no role",
+    "kind": "state"
+  },
+  "access_check": {
+    "screen": "access_pending",
+    "element": "\"Check again\" button",
+    "kind": "control"
+  },
+  "access_sign_out": {
+    "screen": "access_pending",
+    "element": "\"Sign out and switch account\" button",
+    "kind": "control"
+  },
+  "dashboard_scope": {
+    "screen": "dashboard",
+    "element": "\"<Role>, <organisation>\" line above the summary",
+    "kind": "output"
+  },
+  "profile_organisation": {
+    "screen": "profile_settings",
+    "element": "Account row \"Organisation\" (value)",
+    "kind": "output"
+  },
+  "account_investigation_not_found": {
+    "screen": "account_investigation",
+    "element": "\"No such account\" message (another organisation's account answers 404)",
+    "kind": "state"
+  },
+  "account_explanation_no_account": {
+    "screen": "account_explanation",
+    "element": "\"No such account\" message",
+    "kind": "state"
   }
 }

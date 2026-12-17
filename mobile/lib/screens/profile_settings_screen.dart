@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/access.dart';
 import '../services/api_service.dart';
 import '../services/security.dart';
 import '../widgets/auth_ui.dart' show authFieldDecoration, authFieldText;
@@ -165,7 +166,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       backId: 'profile_back',
       subtitle: email,
       onRefresh: _load,
-      header: user == null ? null : _ProfileHeader(name: shownName, verified: user.emailVerified, google: _usesGoogle),
+      header: user == null
+          ? null
+          : _ProfileHeader(
+              name: shownName,
+              role: MyAccess.instance.profile?.roleName ?? 'No role yet',
+              verified: user.emailVerified,
+              google: _usesGoogle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -206,14 +213,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       const MgSectionTitle('Your work'),
       MgPanel(
         children: [
-          _SettingRow(
-            icon: Icons.folder_outlined,
-            title: 'Cases you opened',
-            detail: totalCases == 0 ? null : statusText,
-            value: formatCount(totalCases),
-            onTap: () => _push(const CasesScreen()),
-            semanticsId: 'profile_cases_opened',
-          ),
+          // A role without case access (a bank analyst) has no cases to show or open.
+          if (MyAccess.instance.canReadCases)
+            _SettingRow(
+              icon: Icons.folder_outlined,
+              title: 'Cases you opened',
+              detail: totalCases == 0 ? null : statusText,
+              value: formatCount(totalCases),
+              onTap: () => _push(const CasesScreen()),
+              semanticsId: 'profile_cases_opened',
+            ),
           _SettingRow(
               icon: Icons.ios_share,
               title: 'Reports shared',
@@ -324,7 +333,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               value: user.displayName,
               onTap: _editName,
               semanticsId: 'profile_name'),
-          MgFactRow('Role', 'Investigator', semanticsId: 'profile_role'),
+          MgFactRow('Role', MyAccess.instance.profile?.roleName ?? 'None yet', semanticsId: 'profile_role'),
+          if (MyAccess.instance.profile?.orgName != null)
+            MgFactRow('Organisation', MyAccess.instance.profile!.orgName!, semanticsId: 'profile_organisation'),
           MgFactRow('Signs in with', _usesGoogle ? 'Google' : 'Email and password', semanticsId: 'profile_signs_in_with'),
           if (created != null) MgFactRow('Member since', longDate(created), semanticsId: 'profile_member_since'),
           if (lastSignIn != null)
@@ -339,8 +350,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
 /// Initials and status pills on the ink header.
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.name, required this.verified, required this.google});
+  const _ProfileHeader({required this.name, required this.role, required this.verified, required this.google});
   final String name;
+  final String role;
   final bool verified;
   final bool google;
 
@@ -358,10 +370,13 @@ class _ProfileHeader extends StatelessWidget {
           width: 48,
           height: 48,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          ),
           child: Text(
             initials,
-            style: GoogleFonts.spaceGrotesk(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
+            style: GoogleFonts.schibstedGrotesk(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
           ),
         ),
         const SizedBox(width: 14),
@@ -370,7 +385,7 @@ class _ProfileHeader extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              const _HeaderPill('Investigator', semanticsId: 'profile_pill_role'),
+              _HeaderPill(role, semanticsId: 'profile_pill_role'),
               _HeaderPill(verified ? 'Email verified' : 'Email not verified',
                   warn: !verified, semanticsId: 'profile_pill_verified'),
               _HeaderPill(google ? 'Google' : 'Email sign-in', semanticsId: 'profile_pill_sign_in_method'),
@@ -392,15 +407,15 @@ class _HeaderPill extends StatelessWidget {
   Widget build(BuildContext context) => testId(semanticsId, Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: warn ? MgColors.signal.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(999),
+      color: warn ? MgColors.sealOnInk.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(3),
     ),
     child: Text(
       text,
-      style: GoogleFonts.hankenGrotesk(
+      style: GoogleFonts.ibmPlexSans(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: warn ? MgColors.signal : Colors.white,
+        color: warn ? MgColors.sealOnInk : Colors.white,
       ),
     ),
   ));
@@ -562,7 +577,7 @@ class _SwitchRow extends StatelessWidget {
             ),
           ),
           testId(switchId,
-              Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: MgColors.ink)),
+              Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: MgColors.thread)),
         ],
       ),
     ),

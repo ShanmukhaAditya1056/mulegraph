@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/access.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_explanation_screen.dart';
@@ -71,6 +72,15 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
 
   Widget _buildBody(AccountData? d) {
     if (_error != null && d == null) {
+      // Accounts of other organisations answer 404, the same as an ID that doesn't exist.
+      if (_error is ApiException && (_error as ApiException).statusCode == 404) {
+        return const MgMessage(
+          icon: Icons.search_off,
+          title: 'No such account',
+          body: 'Your organisation has no payments for this account ID.',
+          semanticsId: 'account_investigation_not_found',
+        );
+      }
       return MgMessage.error(_error!, onRetry: _load, semanticsId: 'account_investigation_error');
     }
     if (d == null) return const MgSkeleton(rows: 4);
@@ -88,18 +98,21 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
       children: [
         Row(
           children: [
-            Expanded(
-              child: MgButton(
-                label: 'Open a case',
-                semanticsId: 'account_investigation_open_case',
-                icon: Icons.add,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ReportIncidentScreen(suspectAccountId: widget.accountId)),
+            // Only roles that work cases (investigator, supervisor) can open one.
+            if (MyAccess.instance.canWorkCases) ...[
+              Expanded(
+                child: MgButton(
+                  label: 'Open a case',
+                  semanticsId: 'account_investigation_open_case',
+                  icon: Icons.add,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ReportIncidentScreen(suspectAccountId: widget.accountId)),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: MgButton(
                 label: 'Network',
@@ -337,7 +350,7 @@ class _Summary extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: d.tier == 'high' ? MgColors.signal : Colors.white.withValues(alpha: d.tier == 'medium' ? 0.8 : 0.4),
+                  color: d.tier == 'high' ? MgColors.sealOnInk : Colors.white.withValues(alpha: d.tier == 'medium' ? 0.8 : 0.4),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -345,7 +358,7 @@ class _Summary extends StatelessWidget {
               Flexible(
                 child: testId('account_investigation_risk', Text(
                   '${tierLabel(d.tier!)}, score ${d.score} of 100',
-                  style: mgBody(14, d.tier == 'high' ? MgColors.signal : Colors.white).copyWith(fontWeight: FontWeight.w700),
+                  style: mgBody(14, d.tier == 'high' ? MgColors.sealOnInk : Colors.white).copyWith(fontWeight: FontWeight.w700),
                 )),
               ),
             ],

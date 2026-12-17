@@ -237,8 +237,12 @@ Status key:
 
 ### 4.2 Android app (`mobile/lib/screens/`)
 
-The bottom tabs are **Home**, **Check UPI**, **Mule rings** and **Alerts** (`main_screen.dart:36-40`), plus an
-"Open a case" button.
+The bottom tabs are **Home**, **Check UPI**, **Mule rings** and **Alerts** (`main_screen.dart`), plus an
+"Open a case" button. After sign-in the app asks `GET /api/me` for the role (`services/access.dart`). With no role,
+a disabled account, or no answer, it shows the waiting page (`access_pending_screen.dart`) instead of the tabs.
+"Open a case" is shown only to investigators and supervisors; a bank analyst sees no cases or evidence, and no
+case notifications. Home shows the role and organisation. The look follows the web app's "security print" tokens
+(`theme.dart`): ink, security paper, ultramarine for actions, red only for the High tier.
 
 | Screen | What it does | API |
 |---|---|---|
@@ -373,7 +377,7 @@ A payment is visible if either side belongs to the organisation. Another organis
 | API | `cd api && npm test` (vitest + supertest on a separate `mulegraph_test` DB; Firebase and Neo4j faked, `api/vitest.config.mts`) | 122 |
 | API load | `cd api && npm run test:load` (autocannon) | 6 |
 | Web | `cd web && npm test` (vitest + Testing Library) | 46 |
-| Android | `cd mobile && flutter test` | 55 |
+| Android | `cd mobile && flutter test` | 65 |
 | ML | `cd ml && pytest` | 34 |
 | Whole set + Excel report | `ml/venv/Scripts/python.exe scripts/run_all_tests.py` → `scripts/build_report.py` (use the ML venv's Python: the system one lacks the ML and report packages) | 270, including 7 build, lint, model and audit checks |
 
@@ -464,7 +468,7 @@ not in this folder, so their results are **not verified here**.
    has no field for the person who reported it. Android shows the top payers of an account; web doesn't.
 2. **Neo4j down.** The API builds account networks from PostgreSQL instead. Account names are then not shown.
 3. **Live payments are not scored one by one.** Their risk label comes from the amount alone.
-4. **Android wording and access.** The Home screen still says accounts are "flagged as mules"; the number is now the High tier. A user with no role sees the API's error message until the Android app gets its own waiting screen.
+4. **Android has not been run against the Phase 1 API.** The unit tests pass (65), but the Appium suite was not re-run after the role gate and the redesign. Docker, Postgres and the emulator stack were not available when the changes were made.
 5. **No evidence upload.** Evidence can be checked, but only the API can register it.
 6. **An old database password is in the git history** of `data_generator/generate_data.py`. The code now reads
    `PG_PASSWORD`, but the password itself must be changed.

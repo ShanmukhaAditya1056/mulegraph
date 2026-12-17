@@ -6,13 +6,22 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 /// An API call that failed. [message] is safe to show to the investigator.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.code});
   final String message;
   final int? statusCode;
+
+  /// The API's machine-readable reason, e.g. `role_not_assigned`, when it sent one.
+  final String? code;
 
   @override
   String toString() => message;
 }
+
+/// Codes the API sends when the signed-in person has no role, lost it, or was disabled.
+const accessChangedCodes = ['role_not_assigned', 'role_not_allowed', 'account_disabled'];
+
+/// Set by [MyAccess] so a refused request reloads the person's role.
+void Function()? onAccessChanged;
 
 class ApiService {
   // Override with --dart-define=API_BASE_URL=... (e.g. http://localhost:5000/api for a
@@ -65,11 +74,16 @@ class ApiService {
     }
     if (response.statusCode != okStatus) {
       String? apiError;
+      String? code;
       try {
-        apiError = (json.decode(response.body) as Map<String, dynamic>)['error'] as String?;
+        final body = json.decode(response.body) as Map<String, dynamic>;
+        apiError = body['error'] as String?;
+        code = body['code'] as String?;
       } catch (_) {}
+      // An Admin changed this person's access while the app was open: look again.
+      if (response.statusCode == 403 && accessChangedCodes.contains(code)) onAccessChanged?.call();
       throw ApiException(apiError ?? 'Something went wrong (${response.statusCode}). Try again.',
-          statusCode: response.statusCode);
+          statusCode: response.statusCode, code: code);
     }
     return json.decode(response.body);
   }
@@ -154,6 +168,9 @@ class ApiService {
       await _send('POST', '/incidents', body: data, okStatus: 201) as Map<String, dynamic>;
 
   // ── Me ──
+  /// The signed-in person as the API knows them: role, organisation, active. Role is null until an Admin gives one.
+  Future<Map<String, dynamic>> fetchMe() async => await _getJson('/me') as Map<String, dynamic>;
+
   /// Cases by status, recently viewed accounts, reports shared and recent sign-ins.
   Future<Map<String, dynamic>> fetchMySummary() async => await _getJson('/me/summary') as Map<String, dynamic>;
 
