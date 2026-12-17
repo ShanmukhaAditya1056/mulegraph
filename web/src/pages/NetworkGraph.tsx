@@ -40,6 +40,7 @@ const NetworkGraph: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [networkData, setNetworkData] = useState<any[]>([]);
   const [selectedNode, setSelectedNode] = useState<any>(null);
+  const [nodeNote, setNodeNote] = useState(''); // why a tapped node has no details
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -47,11 +48,14 @@ const NetworkGraph: React.FC = () => {
   const fetchGraph = async (queryId: string) => {
     if (!queryId) return;
     setLoading(true);
+    setSelectedNode(null);
+    setNodeNote('');
     try {
       const netRes = await axios.get(`${API_ORIGIN}/api/accounts/${queryId}/network`, { withCredentials: true });
       setNetworkData(networkElements(netRes.data.edges ?? [], queryId));
     } catch (err) {
       console.error(err);
+      setNetworkData([]); // unknown, or another organisation's account
     } finally {
       setLoading(false);
     }
@@ -186,8 +190,10 @@ const NetworkGraph: React.FC = () => {
                       const accRes = await axios.get(`${API_ORIGIN}/api/accounts/${id}`, { withCredentials: true });
                       setSelectedNode(accRes.data);
                       setActiveTab(0);
-                    } catch (err) {
+                    } catch (err: any) {
                       console.error(err);
+                      setSelectedNode(null);
+                      setNodeNote(err?.response?.status === 404 ? `${id} belongs to another organisation, so its details are not available to you.` : `The details of ${id} couldn't be loaded. Try again.`);
                     }
                   }}
                 />
@@ -265,7 +271,7 @@ const NetworkGraph: React.FC = () => {
               </Box>
             ) : (
               <Box data-testid="networks-node-empty" sx={{ flexGrow: 1, display: 'grid', placeItems: 'center' }}>
-                <EmptyState title="No account selected" body="Click on a node in the graph to view details." />
+                <EmptyState title="No account selected" body={nodeNote || 'Click on a node in the graph to view details.'} />
               </Box>
             )}
           </Card>

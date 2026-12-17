@@ -15,6 +15,7 @@ export const ROUTES = {
   analytics: { path: '/analytics', ready: 'analytics-heading' },
   dataset: { path: '/dataset', ready: 'dataset-simulation-title' },
   settings: { path: '/settings', ready: 'settings-heading' },
+  admin: { path: '/admin', ready: 'admin-heading' },
 };
 
 export class AppPage extends BasePage {

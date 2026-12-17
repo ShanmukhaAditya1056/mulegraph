@@ -167,8 +167,8 @@ sequenceDiagram
 
 1. **Sign in.** Firebase email/password or Google, and the email must be verified (`web/src/pages/Login.tsx`,
    `mobile/lib/screens/login_screen.dart`).
-   - Every `/api` route except `/api/health` requires a signed-in, email-verified investigator
-     (`api/src/app.ts`).
+   - Every `/api` route except `/api/health` requires a signed-in, email-verified user (`api/src/app.ts`).
+   - A new user has **no role** and sees only "Waiting for an Admin" until an Admin gives one (§7.1).
    - The same Firebase account works on web and Android.
 2. **Dashboard.** Totals (payments, volume, accounts, High accounts, rings), the weekly payment trend, recent
    payments, the highest-risk accounts and live alerts (`api/src/routes/dashboard.ts`).
@@ -203,10 +203,10 @@ sequenceDiagram
 
 | Event | Sent by | Payload | Who reacts |
 |---|---|---|---|
-| `new_transaction` | `api/src/services/simulator.ts` | payment row + `risk_level` | Web Dashboard: payment list, trend, alerts. Android: High/Critical payment notifications, grouped, at most one every 30 s (`mobile/lib/services/live_alerts.dart`) |
-| `case_created` | `api/src/routes/incidents.ts` | `{ case_id }` only | Web and Android case lists refresh. Android notifies about cases opened by others |
+| `new_transaction` | `api/src/services/simulator.ts` | masked payment row + `risk_level`, sent only to the two accounts' organisations (and Admin, Auditor) | Web Dashboard: payment list, trend, alerts. Android: High/Critical payment notifications, grouped, at most one every 30 s (`mobile/lib/services/live_alerts.dart`) |
+| `case_created` | `api/src/routes/incidents.ts` | `{ case_id }` only | Sent only to the case's organisation (and Admin, Auditor). Web and Android case lists refresh. Android notifies about cases opened by others |
 
-The Socket.IO handshake requires a verified Firebase ID token (`api/src/realtime.ts:10-17`).
+The Socket.IO handshake requires a verified Firebase ID token, and a sender's role and organisation decide which rooms the socket joins (`api/src/realtime.ts`).
 
 ---
 
@@ -280,25 +280,27 @@ The bottom tabs are **Home**, **Check UPI**, **Mule rings** and **Alerts** (`mai
 | model | `GET /metrics` | The live model's stored test results, from the ML service's `GET /model` |
 | evidence | `POST /`, `GET /verify`, `GET /:id` | SHA-256 registry |
 | networks | `GET /:id` | Neo4j |
-| investigations, reports, alerts | `GET /`, `GET /:id` (+ `POST /reports`) | Plain table reads; not used by the current UIs |
+| admin | `GET /users`, `PATCH /users/:id`, `GET /organizations`, `POST /organizations` | Admin only. Gives roles and organisations, enables or disables users, audited |
 | simulate | `POST /api/simulate/start`, `/stop` | Live simulator |
 
 ---
 
 ## 5. Data model
 
-**PostgreSQL** (`api/db/schema.sql`, then migrations 002–006 in `api/db/migrations/`):
+**PostgreSQL** (`api/db/schema.sql`, then migrations 002–007 in `api/db/migrations/`):
 
 | Table | Holds |
 |---|---|
-| `users` | Investigators (Firebase UID, name, email) |
+| `organizations` | Banks and agencies: name, type, UPI handles; one default (migration 007) |
+| `accounts` | Account to organisation, matched by UPI handle, otherwise the default organisation (migration 007) |
+| `users` | People (Firebase UID, name, email, role, organisation, active). No role until an Admin gives one |
 | `transactions` | Payments: sender, receiver, amount, time, UPI ID |
-| `incidents` | Cases: `case_id`, suspect account (`user_id`), type, description, amount, status, `created_by` (migration 002, 006) |
+| `incidents` | Cases: `case_id`, suspect account (`user_id`), type, description, amount, status, `created_by`, `org_id` (migration 002, 006, 007) |
 | `evidence` | Registered evidence files by SHA-256, linked to a case |
 | `model_results` | ML probability per account and scoring run (migration 004) |
 | `account_risk` | Materialized view: rule score, ML probability, blended score, tier, reasons, money facts (migrations 003, 004) |
 | `audit_logs` | Every investigator action (migration 005) |
-| `ml_results`, `investigations`, `reports`, `alerts` | Defined but not used by the web or Android app (`reports` is written only by the unused `POST /api/reports`) |
+| `ml_results`, `investigations`, `reports`, `alerts` | Defined but not used. Their API routes were removed because they ignored organisations; the tables stay until Phase 3 |
 
 **Neo4j:** `(:Account {id, name, upi_id, is_mule, role})` nodes, connected by `[:TRANSFERRED_TO]` from the
 generator and `[:SENT]` from the simulator.
@@ -333,6 +335,22 @@ See **`ML_TRAINING_SUMMARY.md`** for the full audit.
 
 ## 7. Security
 
+### 7.1 Roles and organisations
+
+Roles: Investigator, Supervisor, Bank analyst, Admin, Auditor (`api/src/lib/roles.ts`). The database is read on every request, so a change of role or a disabled user takes effect at once (Firebase custom claims are only a mirror).
+
+| Role | Sees | Can do |
+|---|---|---|
+| No role | its own profile only | wait |
+| Investigator, Supervisor | own organisation's accounts, payments, cases | cases, evidence, simulation |
+| Bank analyst | own organisation's accounts and payments | read only; no cases or evidence |
+| Auditor | every organisation, names and UPI IDs masked | read only |
+| Admin | every organisation, masked | the above reads, simulation, and the `/admin` page (users, roles, organisations) |
+
+A payment is visible if either side belongs to the organisation. Another organisation's account or case answers 404. UPI IDs show as `ab****@bank` in lists, graphs and live events; the full ID appears only on the account page, and not for Admin or Auditor. The first Admin is made with `cd api && npx ts-node scripts/setRole.ts <email> admin`.
+
+### 7.2 Controls
+
 | Control | Where |
 |---|---|
 | Firebase ID token required on every `/api` route except health; email must be verified | `api/src/app.ts`, `api/src/middleware/user.ts` |
@@ -352,12 +370,12 @@ See **`ML_TRAINING_SUMMARY.md`** for the full audit.
 
 | Suite | Command | Count (latest saved run) |
 |---|---|---|
-| API | `cd api && npm test` (vitest + supertest on a separate `mulegraph_test` DB; Firebase and Neo4j faked, `api/vitest.config.mts`) | 85 |
+| API | `cd api && npm test` (vitest + supertest on a separate `mulegraph_test` DB; Firebase and Neo4j faked, `api/vitest.config.mts`) | 122 |
 | API load | `cd api && npm run test:load` (autocannon) | 6 |
-| Web | `cd web && npm test` (vitest + Testing Library) | 28 |
+| Web | `cd web && npm test` (vitest + Testing Library) | 46 |
 | Android | `cd mobile && flutter test` | 55 |
 | ML | `cd ml && pytest` | 34 |
-| Whole set + Excel report | `ml/venv/Scripts/python.exe scripts/run_all_tests.py` → `scripts/build_report.py` (use the ML venv's Python: the system one lacks the ML and report packages) | 215, including 7 build, lint, model and audit checks |
+| Whole set + Excel report | `ml/venv/Scripts/python.exe scripts/run_all_tests.py` → `scripts/build_report.py` (use the ML venv's Python: the system one lacks the ML and report packages) | 270, including 7 build, lint, model and audit checks |
 
 **End-to-end and specialist suites** (`automation/`, described in `automation/README.md`):
 
@@ -391,8 +409,8 @@ See **`ML_TRAINING_SUMMARY.md`** for the full audit.
 | Report | What it is | Date | Headline |
 |---|---|---|---|
 | `ML_TRAINING_SUMMARY.md` | Audit of all ML work | 2026-12-15 (re-checked 12-16) | Random Forest trained on synthetic data; F1 0.886. GraphSAGE / XGBoost / Isolation Forest not found |
-| `test-results/MuleGraph_test_results.xlsx` | Excel workbook of all unit, load, ML and security results | 2026-12-17 | 215 / 215 passed |
-| `test-results/csv/summary.csv` | The same summary as CSV | 2026-12-17 | API 85, mobile 55, load 6, web 28, ML 34: all pass. Typecheck, build, lint, analyze: pass |
+| `test-results/MuleGraph_test_results.xlsx` | Excel workbook of all unit, load, ML and security results | 2026-12-17 | 270 / 270 passed |
+| `test-results/csv/summary.csv` | The same summary as CSV | 2026-12-17 | API 122, mobile 55, load 6, web 46, ML 34: all pass. Typecheck, build, lint, analyze: pass |
 | `qa-results/security-review/executive-summary.md` | Backend QA and security review (also `security-review.md`, `findings.xlsx`, `remediation-guide.md`, `endpoint-inventory.xlsx`, `test-cases.xlsx`, `dependency-report.md`) | 2026-12-10 | 194 of 210 API security cases pass, 15 fail, 1 blocked. Findings: 3 Critical, 31 High, 53 Medium, 16 Low. The gate fails on Critical |
 | `qa-results/performance/performance-report.md` (+ `Performance_Analysis.xlsx`) | API performance baseline: 100 users for 60 s | 2026-12-10 | Pass. 5,790 requests, 96.7 req/s, p95 70.9 ms, 0% errors |
 | `automation/HANDOFF.md` | QA status handoff | 2026-12-11 | Web E2E in CI: 132 cases, 122 passed, 9 known failures, 1 blocked. Android E2E: emulator start-up problem at that time |
@@ -407,9 +425,9 @@ rather than treated as leaked passwords. Every Critical and High finding has a d
 
 | File | Contents | Result |
 |---|---|---|
-| `api-junit.xml` | API tests | 85 tests, 0 failures |
+| `api-junit.xml` | API tests | 122 tests, 0 failures |
 | `load-junit.xml`, `load_test.csv` | API load tests: 50 connections for 30 s per endpoint | 6 / 6 pass. 5,441 req/s (health), 482–756 req/s on data endpoints. The rate limit blocks the 301st request |
-| `web-junit.xml` | Web tests | 28 tests, 0 failures |
+| `web-junit.xml` | Web tests | 46 tests, 0 failures |
 | `mobile-tests.json` | Flutter test events | 55 pass |
 | `ml-junit.xml` | ML tests | 34 tests, 0 failures |
 | `checks-api.csv`, `checks-web.csv`, `checks-mobile.csv`, `checks-ml.csv` | Typecheck, build, lint, `flutter analyze`, model evaluation | All PASS |
@@ -424,10 +442,10 @@ read from the results files.
 
 | Folder | Suite | Date | Result |
 |---|---|---|---|
-| `selenium/` | Web E2E, full | 2026-12-17 | 99 passed, 2 failed, 32 blocked (need Neo4j). Both failures were test mistakes, fixed and passed on a recheck |
+| `selenium/` | Web E2E, full | 2026-12-17 | Phase 1: 104 passed, 3 failed, 32 blocked (need Neo4j). Two failures were test mistakes and one was a real bug (stale token after reload); all fixed and passed on rechecks |
 | `selenium-smoke/`, `selenium-recheck/` | Web E2E subsets | 2026-12-11 | 20 / 20 and 11 / 11 passed |
 | `report-selenium/`, `report-security/` | HTML dashboards (`dashboard.html`, `execution-report.html`) | 2026-12-11 | Report views of the runs above |
-| `security/` | Security API suite | 2026-12-17 | 177 passed, 10 failed (all known defects), 4 blocked (need Neo4j) |
+| `security/` | Security API suite | 2026-12-17 | 182 passed, 0 failed, 4 blocked (need Neo4j) |
 | `security-dev/`, `security-rl/`, `security-scan/` | Earlier and partial security runs | 2026-12-10 | 190 / 16 / 1; 3 / 3 rate-limit checks passed; scanner output |
 | `performance/`, `performance-smoke/` | API baseline | 2026-12-10 | 24 passed, 1 skipped; smoke 23 passed, 1 failed, 1 skipped |
 | `performance-local/` | Artillery and JMeter local runs | 2026-12-10 | Notes only (`artillery/summary.md`) |
@@ -446,15 +464,14 @@ not in this folder, so their results are **not verified here**.
    has no field for the person who reported it. Android shows the top payers of an account; web doesn't.
 2. **Neo4j down.** The API builds account networks from PostgreSQL instead. Account names are then not shown.
 3. **Live payments are not scored one by one.** Their risk label comes from the amount alone.
-4. **Android wording.** The Home screen still says accounts are "flagged as mules"; the number is now the High tier.
+4. **Android wording and access.** The Home screen still says accounts are "flagged as mules"; the number is now the High tier. A user with no role sees the API's error message until the Android app gets its own waiting screen.
 5. **No evidence upload.** Evidence can be checked, but only the API can register it.
 6. **An old database password is in the git history** of `data_generator/generate_data.py`. The code now reads
    `PG_PASSWORD`, but the password itself must be changed.
 7. **Notifications only while the app is open** (Android 15 freezes background apps). Background delivery would
    need Firebase Cloud Messaging.
 8. **ML caveats** (§6).
-9. **Saved reports are older than the latest work.** `test-results/` predates the 2026-12-15 Android screens
-   (55 Flutter tests now) and the 2026-12-17 web dashboard fix.
+9. **Graph cases are untested here.** 32 browser and 4 API cases need Neo4j in Docker and are reported as blocked.
 
 ---
 

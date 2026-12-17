@@ -8,6 +8,8 @@ import { PageHeader, RiskChip, Tag } from '../components/ui';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_ORIGIN, connectSocket } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
+import { CASE_WORKERS, hasRole } from '../lib/roles';
 
 const statusTone = (status: string): 'thread' | 'ochre' | 'verdigris' | 'ink' => {
   switch ((status || '').toLowerCase()) {
@@ -20,6 +22,7 @@ const statusTone = (status: string): 'thread' | 'ochre' | 'verdigris' | 'ink' =>
 
 const Cases: React.FC = () => {
   const navigate = useNavigate();
+  const canCreate = hasRole(useAuth().profile, CASE_WORKERS);
   
   const [cases, setCases] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -52,12 +55,13 @@ const Cases: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (searchInput === searchQuery) return;
     const timer = setTimeout(() => {
       setSearchQuery(searchInput);
       setPage(0);
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, searchQuery]);
 
   const fetchCases = async () => {
     setLoading(true);
@@ -108,7 +112,7 @@ const Cases: React.FC = () => {
       <PageHeader
         title="Incident cases"
         description="Fraud cases opened by investigators. The amount band comes from the reported amount, not the model."
-        actions={
+        actions={canCreate &&
           <Button data-testid="cases-create-button" variant="contained" color="primary" startIcon={<Plus size={18} />} onClick={() => setCreateOpen(true)}>
             Create Manual Case
           </Button>

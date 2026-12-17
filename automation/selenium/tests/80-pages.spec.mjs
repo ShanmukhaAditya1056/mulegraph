@@ -198,14 +198,16 @@ describe('explanation, reports, evidence, settings, analytics', function () {
   const st = { feature: 'WEB-SETTINGS', module: 'Settings', priority: 'P3', roles, fixtureRef: null };
   tc({
     ...st, id: 'WEB-SETTINGS-PROFILE-001', title: 'Settings shows the signed-in account from the API', tags: ['regression'],
-    steps: ['Open /settings', 'GET /api/me'], expected: 'Name and email equal the API response',
+    steps: ['Open /settings', 'GET /api/me'], expected: 'Name, email and organisation equal the API response; role Investigator',
   }, async (ctx) => {
     const me = await api(b.user, 'GET', '/api/me');
     const p = new AppPage(b.driver);
     await p.go('settings');
     await p.waitText('settings-email', me.email);
     assert.equal(await p.text('settings-name'), me.name);
-    ctx.actual = 'name and email match';
+    assert.equal(await p.text('settings-role'), 'Investigator');
+    assert.equal(await p.text('settings-org'), me.orgName);
+    ctx.actual = 'name, email, role and organisation match';
   });
 
   tc({

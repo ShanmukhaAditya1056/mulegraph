@@ -5,6 +5,8 @@ import { Box, Grid, Typography, Table, TableBody, TableCell, TableContainer, Tab
 import { Users, AlertTriangle, Network, Activity, Square } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { API_ORIGIN, connectSocket } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
+import { SIMULATOR_USERS, hasRole } from '../lib/roles';
 import { tokens, fonts, monoText } from '../theme';
 import { PageHeader, Panel, Stat, RiskChip, Tag } from '../components/ui';
 import { chart } from '../components/ui/chartTheme';
@@ -35,6 +37,7 @@ const slug = (title: string) => title.toLowerCase().replace(/ /g, '-');
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const canSimulate = hasRole(useAuth().profile, SIMULATOR_USERS);
 
   const [liveKpis, setLiveKpis] = useState(kpis);
   const [liveTransactions, setLiveTransactions] = useState<RecentTxn[]>([]);
@@ -173,7 +176,7 @@ const Dashboard: React.FC = () => {
       <PageHeader
         title="Overview"
         description="Payments coming in, accounts that look like mules, and alerts from the live stream."
-        actions={
+        actions={canSimulate &&
           <Button
             data-testid="dashboard-simulation-toggle"
             variant={simulating ? 'outlined' : 'contained'}

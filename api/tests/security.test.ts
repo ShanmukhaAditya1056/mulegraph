@@ -21,10 +21,12 @@ const PROTECTED: [method: 'get' | 'post', path: string][] = [
   ['get', '/api/incidents'],
   ['post', '/api/incidents'],
   ['get', '/api/incidents/CAS-1000'],
-  ['get', '/api/alerts'],
-  ['get', '/api/networks'],
-  ['get', '/api/reports'],
-  ['get', '/api/investigations'],
+  ['get', '/api/networks/1'],
+  ['get', '/api/evidence/1'],
+  ['post', '/api/evidence'],
+  ['get', '/api/admin/users'],
+  ['get', '/api/admin/organizations'],
+  ['post', '/api/admin/organizations'],
   ['post', '/api/simulate/start'],
   ['post', '/api/simulate/stop'],
 ];
@@ -61,14 +63,23 @@ describe('Sign-in is required', () => {
     expect(users.rowCount).toBe(0);
   });
 
-  it('a verified investigator is let in and stored once', async () => {
-    const first = await api().get('/api/me').set(as('sec-ok'));
-    const second = await api().get('/api/me').set(as('sec-ok'));
+  it('a verified user is let in and stored once, without a role', async () => {
+    const first = await api().get('/api/me').set(as('new-sec-ok'));
+    const second = await api().get('/api/me').set(as('new-sec-ok'));
     expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ uid: 'sec-ok', email: 'sec-ok@test.local', role: 'user' });
+    expect(first.body).toMatchObject({ uid: 'new-sec-ok', email: 'new-sec-ok@test.local', role: null, orgId: null, active: true });
     expect(second.body.id).toBe(first.body.id);
-    const users = await db('SELECT COUNT(*)::int AS n FROM users WHERE firebase_uid = $1', ['sec-ok']);
+    const users = await db('SELECT COUNT(*)::int AS n FROM users WHERE firebase_uid = $1', ['new-sec-ok']);
     expect(users.rows[0].n).toBe(1);
+  });
+
+  it('several first requests at once all succeed and store one user', async () => {
+    for (const round of [1, 2, 3, 4, 5]) {
+      const uid = `sec-parallel-${round}`;
+      const all = await Promise.all([1, 2, 3, 4, 5, 6].map(() => api().get('/api/me').set(as(uid))));
+      expect(all.map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 200]);
+      expect(new Set(all.map((r) => r.body.id)).size).toBe(1);
+    }
   });
 });
 

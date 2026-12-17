@@ -51,6 +51,7 @@ const AccountInvestigation: React.FC = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [networkData, setNetworkData] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState(id || '');
+  const [missing, setMissing] = useState(false);
 
   // Opening another /investigations/:id keeps this component mounted, so follow the address.
   useEffect(() => { if (id) setSearchQuery(id); }, [id]);
@@ -69,6 +70,7 @@ const AccountInvestigation: React.FC = () => {
         ]);
         if (stale) return;
 
+        setMissing(false);
         setAccount(accRes.data);
         setTransactions(txRes.data.timeline.map((tx: any) => ({
           id: tx.transaction_id,
@@ -81,8 +83,14 @@ const AccountInvestigation: React.FC = () => {
         })));
         
         setNetworkData(networkElements(netRes.data.edges ?? [], searchQuery));
-      } catch (err) {
+      } catch (err: any) {
         console.error("Failed to load account data", err);
+        if (stale) return;
+        // Never leave the previous account's numbers under another ID.
+        setAccount(null);
+        setTransactions([]);
+        setNetworkData([]);
+        setMissing(err?.response?.status === 404);
       }
     };
     fetchData();
@@ -156,7 +164,7 @@ const AccountInvestigation: React.FC = () => {
           <Panel title="Risk scores" description="0 to 100; the overall score blends the rule score and the model probability" sx={{ height: '100%' }}>
             {!risk ? (
               <Typography data-testid="investigation-not-scored" variant="body2" sx={{ color: 'text.secondary' }}>
-                {account ? 'This account has not been scored yet.' : 'Search for an account to see its scores.'}
+                {account ? 'This account has not been scored yet.' : missing ? 'No such account in your organisation.' : 'Search for an account to see its scores.'}
               </Typography>
             ) : (
               <>

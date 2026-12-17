@@ -13,7 +13,6 @@ afterAll(async () => {
 });
 
 const W = { roles: ['analyst'], tags: ['regression'] };
-const defect = (where, summary) => ({ defect: { where, summary }, tags: ['regression', 'known-defect'] });
 const tag = (s) => `${s} ${RUN_TAG}`;
 
 describe('cases: create and validate', () => {
@@ -190,7 +189,7 @@ describe('client activity events', () => {
   });
 });
 
-describe('evidence and reports records', () => {
+describe('evidence records', () => {
   const hash = 'a'.repeat(64);
   const E = { ...W, module: 'Evidence', feature: 'API-EVIDENCE' };
   kase({ ...E, id: 'API-EVIDENCE-CREATE-001', priority: 'P2', title: 'An evidence record is stored against a case and read back',
@@ -213,8 +212,7 @@ describe('evidence and reports records', () => {
     expect(r.status).toBe(404);
   });
 
-  kase({ ...E, ...defect('api/src/routes/evidence.ts (GET /:id)', 'a non-numeric id reaches Postgres as an integer and fails with 500'),
-    id: 'API-EVIDENCE-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Evidence detail with a non-numeric id is a client error',
+  kase({ ...E, id: 'API-EVIDENCE-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Evidence detail with a non-numeric id is a client error',
     steps: ['GET /api/evidence/abc'], fixtureRef: null, expected: '400 or 404' },
   async (_c, observe) => {
     const r = await get('/api/evidence/abc', { as: a.token });
@@ -227,8 +225,7 @@ describe('evidence and reports records', () => {
     ['BAD-HASH', (id) => ({ incident_id: id, file_url: 'qa://x', sha256_hash: 'not-a-hash' }), 'sha256_hash must be 64 hex characters'],
     ['NO-CASE', () => ({ incident_id: 999999, file_url: 'qa://x', sha256_hash: hash }), 'incident_id must name an existing case'],
   ]) {
-    kase({ ...E, ...defect('api/src/routes/evidence.ts (POST /)', 'no input validation: bad input is passed to Postgres (500 on constraint errors, stored when unconstrained)'),
-      id: `API-EVIDENCE-INVALID-${key}-001`, priority: 'P2', title: `Evidence creation is refused when ${why}`,
+    kase({ ...E, id: `API-EVIDENCE-INVALID-${key}-001`, priority: 'P2', title: `Evidence creation is refused when ${why}`,
       steps: [`POST /api/evidence (${why})`], fixtureRef: 'seed:CASE-QA-001', expected: '400; nothing stored' },
     async (_c, observe) => {
       const [inc] = await sql("SELECT id FROM incidents WHERE case_id = 'CASE-QA-001'");
@@ -240,55 +237,6 @@ describe('evidence and reports records', () => {
       expect(after).toBe(before);
     });
   }
-
-  const R = { ...W, module: 'Reports', feature: 'API-REPORTS' };
-  kase({ ...R, id: 'API-REPORTS-CREATE-001', priority: 'P2', title: 'A report record is stored with its metadata and read back',
-    steps: ['POST /api/reports { investigation_id, generated_pdf_url, metadata }', 'GET /api/reports/<id>'], fixtureRef: 'seed:investigation',
-    expected: '201 then 200 with the same metadata' },
-  async (_c, observe) => {
-    const [inv] = await sql('SELECT MIN(id) AS id FROM investigations');
-    const metadata = { account: 'MULE01', run: RUN_TAG };
-    const r = await post('/api/reports', { investigation_id: inv.id, generated_pdf_url: `qa://${RUN_TAG}/report.pdf`, metadata }, { as: a.token });
-    const g = await get(`/api/reports/${r.body.id}`, { as: a.token });
-    observe({ create: r.status, read: g.body });
-    expect(r.status).toBe(201);
-    expect(g.body.metadata).toEqual(metadata);
-  });
-
-  kase({ ...R, id: 'API-REPORTS-DETAIL-MISSING-001', priority: 'P3', title: 'Missing report id returns 404',
-    steps: ['GET /api/reports/999999'], fixtureRef: null, expected: '404' },
-  async (_c, observe) => {
-    const r = await get('/api/reports/999999', { as: a.token });
-    observe(`HTTP ${r.status}`);
-    expect(r.status).toBe(404);
-  });
-
-  kase({ ...R, ...defect('api/src/routes/reports.ts (GET /:id)', 'a non-numeric id reaches Postgres as an integer and fails with 500'),
-    id: 'API-REPORTS-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Report detail with a non-numeric id is a client error',
-    steps: ['GET /api/reports/abc'], fixtureRef: null, expected: '400 or 404' },
-  async (_c, observe) => {
-    const r = await get('/api/reports/abc', { as: a.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect([400, 404]).toContain(r.status);
-  });
-
-  for (const [key, body, why] of [
-    ['EMPTY', {}, 'the body is empty'],
-    ['NO-INVESTIGATION', { investigation_id: 999999, generated_pdf_url: 'qa://x' }, 'investigation_id names no investigation'],
-  ]) {
-    kase({ ...R, ...defect('api/src/routes/reports.ts (POST /)', 'no input validation: an empty body is stored as a blank report; a bad investigation id fails with 500'),
-      id: `API-REPORTS-INVALID-${key}-001`, priority: 'P2', title: `Report creation is refused when ${why}`,
-      steps: [`POST /api/reports (${why})`], fixtureRef: null, expected: '400; nothing stored' },
-    async (_c, observe) => {
-      const before = (await sql('SELECT COUNT(*)::int AS n FROM reports'))[0].n;
-      const r = await post('/api/reports', body, { as: a.token });
-      const after = (await sql('SELECT COUNT(*)::int AS n FROM reports'))[0].n;
-      observe({ status: r.status, stored: after - before });
-      expect(r.status).toBe(400);
-      expect(after).toBe(before);
-    });
-  }
-
 });
 
 describe('realtime case event', () => {

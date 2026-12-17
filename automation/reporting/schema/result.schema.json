@@ -81,7 +81,7 @@
         "title": { "type": "string", "minLength": 1 },
         "priority": { "enum": ["P1", "P2", "P3"] },
         "tags": { "type": "array", "items": { "enum": ["smoke", "regression", "critical", "security", "a11y", "perf", "offline", "static-ui", "known-defect"] } },
-        "roles": { "type": "array", "minItems": 1, "items": { "enum": ["guest", "unverified", "analyst"] } },
+        "roles": { "type": "array", "minItems": 1, "items": { "enum": ["guest", "unverified", "analyst", "waiting", "bank_analyst", "supervisor", "auditor", "admin"] } },
         "preconditions": { "type": ["string", "null"] },
         "steps": { "type": "array", "items": { "type": "string" } },
         "fixtureRef": { "type": ["string", "null"], "description": "Seed record or fixture used, e.g. seed:MULE01" },

@@ -1,0 +1,133 @@
+import { Router, Request, Response } from 'express';
+import { z } from 'zod';
+import { query } from '../db/postgres';
+import { recordActivity } from '../middleware/activity';
+import { ROLES, SEES_ALL } from '../lib/roles';
+import { mirrorToFirebase } from '../lib/claims';
+import { disconnectUser } from '../realtime';
+
+// Users, roles and organisations. Mounted behind requireRole(['admin']); every change is audited.
+const router = Router();
+
+const USERS = `
+  SELECT u.id, u.firebase_uid, u.name, u.email, u.role, u.org_id, o.name AS org_name, u.active, u.created_at
+  FROM users u LEFT JOIN organizations o ON o.id = u.org_id`;
+const toUser = (r: any) => ({
+  id: r.id, name: r.name, email: r.email, role: r.role, orgId: r.org_id, orgName: r.org_name, active: r.active, createdAt: r.created_at,
+});
+
+// GET /api/admin/users - people waiting for a role first
+router.get('/users', async (_req: Request, res: Response) => {
+  try {
+    const result = await query(`${USERS} ORDER BY (u.role IS NULL AND u.active) DESC, u.name, u.id`);
+    res.json({ users: result.rows.map(toUser) });
+  } catch (error) {
+    console.error('Admin users error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+const Change = z.strictObject({
+  role: z.enum(ROLES).nullable().optional(),
+  orgId: z.number().int().positive().nullable().optional(),
+  active: z.boolean().optional(),
+});
+
+// PATCH /api/admin/users/:id {role?, orgId?, active?}
+router.patch('/users/:id', async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  const parsed = Change.safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success || !Object.keys(parsed.data).length) {
+    return res.status(400).json({ error: 'Send a valid role, organisation or active state.' });
+  }
+  try {
+    const before = (await query(`${USERS} WHERE u.id = $1`, [id])).rows[0];
+    if (!before) return res.status(404).json({ error: 'Not found' });
+    const role = parsed.data.role === undefined ? before.role : parsed.data.role;
+    const orgId = parsed.data.orgId === undefined ? before.org_id : parsed.data.orgId;
+    const active = parsed.data.active ?? before.active;
+
+    // An Admin always remains: nobody can remove their own access.
+    if (id === req.investigator!.id && (role !== 'admin' || !active)) {
+      return res.status(409).json({ error: "You can't remove your own Admin role or disable yourself. Ask another Admin." });
+    }
+    if (role && !SEES_ALL.includes(role) && orgId === null) {
+      return res.status(400).json({ error: 'Choose an organisation for this role.' });
+    }
+    if (orgId !== null && !(await query('SELECT 1 FROM organizations WHERE id = $1', [orgId])).rows.length) {
+      return res.status(400).json({ error: 'No such organisation.' });
+    }
+
+    await query('UPDATE users SET role = $2, org_id = $3, active = $4, invited_by = COALESCE(invited_by, $5) WHERE id = $1', [
+      id, role, orgId, active, req.investigator!.id,
+    ]);
+    const after = (await query(`${USERS} WHERE u.id = $1`, [id])).rows[0];
+    const access = (r: any) => ({ role: r.role, org: r.org_name, active: r.active });
+    await recordActivity(req, 'set_access', before.email, { from: access(before), to: access(after) });
+    await mirrorToFirebase(before.firebase_uid, active ? role : null, orgId, !active);
+    disconnectUser(before.firebase_uid);
+    res.json(toUser(after));
+  } catch (error) {
+    console.error('Admin set access error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/admin/organizations
+router.get('/organizations', async (_req: Request, res: Response) => {
+  try {
+    const result = await query(
+      `SELECT o.*, (SELECT COUNT(*)::int FROM accounts a WHERE a.org_id = o.id) AS accounts,
+              (SELECT COUNT(*)::int FROM users u WHERE u.org_id = o.id) AS users
+       FROM organizations o ORDER BY o.is_default DESC, o.name`
+    );
+    res.json({
+      organizations: result.rows.map((r: any) => ({
+        id: r.id, name: r.name, type: r.type, upiHandles: r.upi_handles, isDefault: r.is_default, accounts: r.accounts, users: r.users,
+      })),
+    });
+  } catch (error) {
+    console.error('Admin organisations error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+const NewOrg = z.strictObject({
+  name: z.string().trim().min(1).max(255),
+  type: z.enum(['bank', 'agency']),
+  upiHandles: z.array(z.string().trim().toLowerCase().transform((h) => h.replace(/^@/, '')).pipe(z.string().regex(/^[a-z0-9.-]{2,50}$/))).max(50),
+});
+
+// POST /api/admin/organizations {name, type, upiHandles}
+// Accounts in the default organisation that send from one of the handles move to the new one.
+router.post('/organizations', async (req: Request, res: Response) => {
+  const parsed = NewOrg.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter a name, a type and UPI handles such as okaxis.' });
+  const { name, type, upiHandles } = parsed.data;
+  try {
+    // One statement, so the organisation and its accounts are saved together or not at all.
+    const result = await query(
+      `WITH org AS (
+         INSERT INTO organizations (name, type, upi_handles)
+         SELECT $1, $2, $3::text[] WHERE NOT EXISTS (SELECT 1 FROM organizations WHERE upi_handles && $3::text[])
+         ON CONFLICT (name) DO NOTHING RETURNING id
+       ), moved AS (
+         UPDATE accounts a SET org_id = org.id FROM org
+         WHERE a.org_id = (SELECT id FROM organizations WHERE is_default)
+           AND EXISTS (SELECT 1 FROM transactions t WHERE t.sender_id = a.account_id
+                       AND LOWER(SPLIT_PART(t.upi_id, '@', 2)) = ANY($3::text[]))
+         RETURNING 1
+       )
+       SELECT org.id, (SELECT COUNT(*)::int FROM moved) AS accounts FROM org`,
+      [name, type, upiHandles]
+    );
+    if (!result.rows.length) return res.status(409).json({ error: 'That name or one of the UPI handles is already in use.' });
+    await recordActivity(req, 'create_organisation', name, { type, upiHandles, accounts: result.rows[0].accounts });
+    res.status(201).json({ id: result.rows[0].id, name, type, upiHandles, isDefault: false, accounts: result.rows[0].accounts, users: 0 });
+  } catch (error) {
+    console.error('Admin create organisation error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+export default router;

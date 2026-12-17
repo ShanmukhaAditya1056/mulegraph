@@ -15,6 +15,8 @@ import { useSearchParams } from 'react-router-dom';
 import { API_ORIGIN } from '../lib/api';
 
 
+const NO_STATS = { avgHoldingTime: 'N/A', velocity: 'Normal', fanIn: 0, fanOut: 0, isBurst: false };
+
 const TemporalTimeline: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSearch = searchParams.get('account') ?? '';
@@ -23,7 +25,7 @@ const TemporalTimeline: React.FC = () => {
   const [targetAccount, setTargetAccount] = useState(initialSearch);
   const [timeline, setTimeline] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [stats, setStats] = useState({ avgHoldingTime: 'N/A', velocity: 'Normal', fanIn: 0, fanOut: 0, isBurst: false });
+  const [stats, setStats] = useState(NO_STATS);
 
   const fetchTimeline = async (accountId: string) => {
     if (!accountId) return;
@@ -70,6 +72,9 @@ const TemporalTimeline: React.FC = () => {
       setSearchParams({ account: accountId });
     } catch (error) {
       console.error(error);
+      // Unknown, or another organisation's account: never leave the previous account's payments under this name.
+      setTimeline([]);
+      setStats(NO_STATS);
     } finally {
       setLoading(false);
     }

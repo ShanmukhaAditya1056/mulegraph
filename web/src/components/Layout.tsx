@@ -16,16 +16,18 @@ import {
   ShieldCheck,
   LogOut,
   Menu,
+  Users,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { ADMINS, CASE_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
 import { tokens, fonts } from '../theme';
 import Rosette from './Guilloche';
 
 const drawerWidth = 248;
 
-type NavItem = { text: string; icon: React.ReactNode; path: string };
+type NavItem = { text: string; icon: React.ReactNode; path: string; roles?: readonly Role[] }; // no roles: everyone
 
 // Grouped by the investigator's workflow: watch, dig in, prove, feed the model.
 const groups: { name: string; items: NavItem[] }[] = [
@@ -40,7 +42,7 @@ const groups: { name: string; items: NavItem[] }[] = [
   {
     name: 'Investigate',
     items: [
-      { text: 'Cases', icon: <Briefcase size={18} />, path: '/cases' },
+      { text: 'Cases', icon: <Briefcase size={18} />, path: '/cases', roles: CASE_READERS },
       { text: 'Investigations', icon: <Search size={18} />, path: '/investigations' },
       { text: 'Networks', icon: <Network size={18} />, path: '/networks' },
       { text: 'Timeline', icon: <Clock size={18} />, path: '/timeline' },
@@ -50,11 +52,12 @@ const groups: { name: string; items: NavItem[] }[] = [
   {
     name: 'Evidence and reports',
     items: [
-      { text: 'Evidence', icon: <ShieldCheck size={18} />, path: '/evidence' },
+      { text: 'Evidence', icon: <ShieldCheck size={18} />, path: '/evidence', roles: CASE_READERS },
       { text: 'Reports', icon: <FileText size={18} />, path: '/reports' },
     ],
   },
-  { name: 'Data', items: [{ text: 'Dataset', icon: <Database size={18} />, path: '/dataset' }] },
+  { name: 'Data', items: [{ text: 'Dataset', icon: <Database size={18} />, path: '/dataset', roles: SIMULATOR_USERS }] },
+  { name: 'Administration', items: [{ text: 'Users and roles', icon: <Users size={18} />, path: '/admin', roles: ADMINS }] },
 ];
 
 const settingsItem: NavItem = { text: 'Settings', icon: <Settings size={18} />, path: '/settings' };
@@ -103,7 +106,10 @@ const Layout: React.FC = () => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const visibleGroups = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || hasRole(profile, i.roles)) }))
+    .filter((g) => g.items.length > 0);
 
   const go = (path: string) => {
     navigate(path);
@@ -134,7 +140,7 @@ const Layout: React.FC = () => {
       </Box>
 
       <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: 'auto', px: 1.5, pb: 2 }}>
-        {groups.map((g) => (
+        {visibleGroups.map((g) => (
           <Box key={g.name} sx={{ mt: 2 }}>
             <Typography sx={{ px: 1.5, mb: 0.75, fontSize: '0.75rem', fontWeight: 500, color: alpha(tokens.paper, 0.5) }}>{g.name}</Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>

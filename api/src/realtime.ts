@@ -1,13 +1,19 @@
 import { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import { adminAuth } from './config/firebase';
+import { loadInvestigator } from './middleware/user';
+import { CASE_READERS, SEES_ALL } from './lib/roles';
 
 let io: Server | null = null;
 
+// Rooms. The server puts each socket in its rooms; clients cannot join any themselves.
+const EVERYTHING = 'all';
+export const paymentRooms = (orgIds: number[]) => [`payments:${EVERYTHING}`, ...orgIds.map((id) => `payments:${id}`)];
+export const caseRooms = (orgId: number) => [`cases:${EVERYTHING}`, `cases:${orgId}`];
+
 /**
- * Starts Socket.IO on the HTTP server. Live updates only reach signed-in
- * investigators: the client sends its Firebase ID token in the handshake
- * (socket.handshake.auth.token).
+ * Starts Socket.IO on the HTTP server. Live updates only reach signed-in, active users with a
+ * role: the client sends its Firebase ID token in the handshake (socket.handshake.auth.token).
  */
 export const attachRealtime = (server: HttpServer, origin: string) => {
   io = new Server(server, { cors: { origin, methods: ['GET', 'POST'], credentials: true } });
@@ -15,19 +21,30 @@ export const attachRealtime = (server: HttpServer, origin: string) => {
     try {
       const decoded = await adminAuth.verifyIdToken(String(socket.handshake.auth?.token ?? ''));
       if (!decoded.email_verified) return next(new Error('email_not_verified'));
+      const me = await loadInvestigator(decoded);
+      if (!me.active) return next(new Error('account_disabled'));
+      if (!me.role) return next(new Error('role_not_assigned'));
+      const scope = SEES_ALL.includes(me.role) ? EVERYTHING : me.orgId;
+      socket.data.rooms = [`user:${me.uid}`, `payments:${scope}`, ...(CASE_READERS.includes(me.role) ? [`cases:${scope}`] : [])];
       next();
     } catch {
       next(new Error('unauthorized'));
     }
   });
   io.on('connection', (socket) => {
+    socket.join(socket.data.rooms);
     console.log('Client connected:', socket.id);
     socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
   });
   return io;
 };
 
-/** Sends an event to every connected client. Does nothing before attachRealtime. */
-export const emit = (event: string, data: unknown) => {
-  io?.emit(event, data);
+/** Sends an event to these rooms. Does nothing before attachRealtime. */
+export const emit = (event: string, data: unknown, rooms: string[]) => {
+  io?.to(rooms).emit(event, data);
+};
+
+/** Closes a user's live connections, so a changed role or a disabled account takes effect now. */
+export const disconnectUser = (uid: string) => {
+  io?.in(`user:${uid}`).disconnectSockets(true);
 };

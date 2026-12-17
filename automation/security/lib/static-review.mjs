@@ -204,7 +204,7 @@ function globalItems() {
     evidence: 'api/src/routes/auth.ts:7', detail: 'sessionLogin issues a cookie, but every route authenticates with the Bearer ID token; nothing reads the cookie.',
   });
   add('SOCKET-AUTH', 'Socket.IO connections require a verified ID token', /verifyIdToken/.test(realtime) && /email_verified/.test(realtime) ? 'pass' : 'finding', { evidence: at('api/src/realtime.ts', realtime, /verifyIdToken/), severity: 'High', cwe: 'CWE-306' });
-  add('SOCKET-PAYLOAD', 'Broadcast events carry identifiers only, not record data', /emit\('case_created', \{ case_id: [^}]+\}\)/.test(inc) ? 'pass' : 'finding', { evidence: at('api/src/routes/incidents.ts', inc, /emit\('case_created'/), severity: 'Medium', cwe: 'CWE-200' });
+  add('SOCKET-PAYLOAD', 'Case events carry identifiers only, and go only to the organisation that owns the case', /emit\('case_created', \{ case_id: [^}]+\}, caseRooms\(/.test(inc) ? 'pass' : 'finding', { evidence: at('api/src/routes/incidents.ts', inc, /emit\('case_created'/), severity: 'Medium', cwe: 'CWE-200' });
   const caseRandom = /Math\.floor\(1000 \+ Math\.random\(\) \* 9000\)/.test(inc);
   add('CASE-ID', 'Case numbers cannot collide', caseRandom ? 'finding' : 'pass', {
     evidence: at('api/src/routes/incidents.ts', inc, /Math\.random/), severity: 'Low', cwe: 'CWE-694',

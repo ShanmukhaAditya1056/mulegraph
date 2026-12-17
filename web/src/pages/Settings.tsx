@@ -4,8 +4,8 @@ import { Box, Typography } from '@mui/material';
 import { tokens } from '../theme';
 import { PageHeader, Panel } from '../components/ui';
 import { API_ORIGIN } from '../lib/api';
+import { ROLE_NAMES, type Profile } from '../lib/roles';
 
-type Me = { name: string; email: string; createdAt: string };
 type SignIn = { at: string; client: string | null; device: string | null };
 
 const Row: React.FC<{ label: string; testId?: string; children: React.ReactNode }> = ({ label, testId, children }) => (
@@ -16,7 +16,7 @@ const Row: React.FC<{ label: string; testId?: string; children: React.ReactNode 
 );
 
 const Settings: React.FC = () => {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Profile | null>(null);
   const [signIns, setSignIns] = useState<SignIn[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -39,6 +39,8 @@ const Settings: React.FC = () => {
       <Panel title="Profile" sx={{ mb: 2.5 }}>
         <Row label="Name" testId="settings-name">{me?.name ?? '—'}</Row>
         <Row label="Email" testId="settings-email">{me?.email ?? '—'}</Row>
+        <Row label="Role" testId="settings-role">{me?.role ? ROLE_NAMES[me.role] : '—'}</Row>
+        <Row label="Organisation" testId="settings-org">{me?.orgName ?? '—'}</Row>
         <Row label="Member since">{me ? new Date(me.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</Row>
       </Panel>
 

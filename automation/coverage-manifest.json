@@ -5,7 +5,12 @@
   "roles": {
     "guest": "Not signed in",
     "unverified": "Signed in, email not verified (API returns 403 email_not_verified)",
-    "analyst": "Signed in with a verified email. The only effective role: users.role exists but is not enforced."
+    "waiting": "Verified, but no Admin has given a role yet (API returns 403 role_not_assigned)",
+    "analyst": "An investigator of the default organisation: what every QA user is unless a case says otherwise",
+    "supervisor": "Same access as an investigator until Phase 3",
+    "bank_analyst": "Reads accounts and payments of the own organisation; no cases or evidence",
+    "admin": "Manages users, roles and organisations; sees every organisation with UPI IDs masked",
+    "auditor": "Reads every organisation with UPI IDs masked; changes nothing"
   },
   "statuses": {
     "implemented": "Implemented and runnable in automation",
@@ -231,48 +236,6 @@
       "testIds": []
     },
     {
-      "id": "API-REPORTS",
-      "surface": "api",
-      "module": "Reports",
-      "name": "Create and fetch report records",
-      "where": "POST /api/reports, GET /api/reports/:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
-      "id": "API-ALERTS",
-      "surface": "api",
-      "module": "Alerts",
-      "name": "Stored alerts list/detail",
-      "where": "GET /api/alerts, /api/alerts/:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
-      "id": "API-INVESTIGATIONS",
-      "surface": "api",
-      "module": "Investigations",
-      "name": "Investigations list/detail",
-      "where": "GET /api/investigations, /:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
       "id": "API-SIMULATION",
       "surface": "api",
       "module": "Simulation",
@@ -304,16 +267,33 @@
       "id": "API-ROLES",
       "surface": "api",
       "module": "Auth",
-      "name": "Role-based permissions (admin vs analyst)",
-      "where": "users.role column only",
+      "name": "Role and organisation checks, UPI masking",
+      "where": "api/src/middleware/user.ts (requireRole), api/src/lib/scope.ts, api/src/lib/mask.ts",
       "roles": [
-        "guest",
-        "unverified",
-        "analyst"
+        "waiting",
+        "analyst",
+        "supervisor",
+        "bank_analyst",
+        "admin",
+        "auditor"
       ],
-      "status": "absent",
+      "status": "implemented",
       "blocker": null,
-      "notes": "No role checks exist anywhere in api/src; every verified analyst has the same access",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ADMIN",
+      "surface": "api",
+      "module": "Admin",
+      "name": "Manage users, roles and organisations",
+      "where": "GET/PATCH /api/admin/users, GET/POST /api/admin/organizations",
+      "roles": [
+        "admin"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
       "testIds": []
     },
     {
@@ -566,6 +546,39 @@
       "where": "/settings",
       "roles": [
         "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-ROLES",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Waiting page, navigation and pages by role",
+      "where": "ProtectedRoute, AccessPending, Layout",
+      "roles": [
+        "waiting",
+        "analyst",
+        "supervisor",
+        "bank_analyst",
+        "admin",
+        "auditor"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-ADMIN",
+      "surface": "web",
+      "module": "Admin",
+      "name": "Give roles, disable users, create organisations",
+      "where": "/admin",
+      "roles": [
+        "admin"
       ],
       "status": "implemented",
       "blocker": null,

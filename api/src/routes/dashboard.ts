@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
 import { findRings } from '../lib/rings';
+import { accountInOrg, inOrg, orgOf, paymentInOrg } from '../lib/scope';
+import { maskPayment } from '../lib/mask';
 
 const router = Router();
 
@@ -9,14 +11,16 @@ const router = Router();
 // suspiciousNetworks: rings of suspect accounts (see lib/rings.ts).
 router.get('/stats', async (req: Request, res: Response) => {
   try {
+    const org = orgOf(req);
     const [tx, risk, rings] = await Promise.all([
       query(
         `SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS volume,
-                (SELECT COUNT(*) FROM (SELECT sender_id FROM transactions UNION SELECT receiver_id FROM transactions) a) AS accounts
-         FROM transactions`
+                (SELECT COUNT(*) FROM accounts a WHERE ${inOrg('a.org_id', '$1')}) AS accounts
+         FROM transactions t WHERE ${paymentInOrg('t', '$1')}`,
+        [org]
       ),
-      query(`SELECT COUNT(*) AS n FROM account_risk WHERE tier = 'high'`),
-      findRings(),
+      query(`SELECT COUNT(*) AS n FROM account_risk r WHERE r.tier = 'high' AND ${accountInOrg('r.account_id', '$1')}`, [org]),
+      findRings(org),
     ]);
 
     res.json({
@@ -39,10 +43,10 @@ router.get('/recent-transactions', async (req: Request, res: Response) => {
   try {
     const result = await query(
       `SELECT transaction_id, sender_id, receiver_id, amount, timestamp, upi_id 
-       FROM transactions ORDER BY timestamp DESC LIMIT 5`,
-      []
+       FROM transactions t WHERE ${paymentInOrg('t', '$1')} ORDER BY timestamp DESC LIMIT 5`,
+      [orgOf(req)]
     );
-    res.json(result.rows);
+    res.json(result.rows.map(maskPayment));
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -51,20 +55,22 @@ router.get('/recent-transactions', async (req: Request, res: Response) => {
 // GET /api/dashboard/weekly-volume
 // Payment count and amount per week (weeks start Monday) for up to the 16 most
 // recent weeks, including weeks with no payments.
-router.get('/weekly-volume', async (_req: Request, res: Response) => {
+router.get('/weekly-volume', async (req: Request, res: Response) => {
   try {
     const result = await query(
-      `WITH bounds AS (
+      `WITH visible AS (
+         SELECT t.timestamp, t.amount FROM transactions t WHERE ${paymentInOrg('t', '$1')}
+       ), bounds AS (
          SELECT GREATEST(date_trunc('week', MIN(timestamp)), date_trunc('week', MAX(timestamp)) - interval '15 weeks') AS first,
                 date_trunc('week', MAX(timestamp)) AS last
-         FROM transactions
+         FROM visible
        )
        SELECT to_char(w, 'YYYY-MM-DD') AS week, COALESCE(t.count, 0) AS count, COALESCE(t.amount, 0) AS amount
        FROM bounds, generate_series(bounds.first, bounds.last, interval '1 week') w
        LEFT JOIN (SELECT date_trunc('week', timestamp) AS week, COUNT(*) AS count, SUM(amount) AS amount
-                  FROM transactions GROUP BY 1) t ON t.week = w
+                  FROM visible GROUP BY 1) t ON t.week = w
        ORDER BY w`,
-      []
+      [orgOf(req)]
     );
     res.json(result.rows.map((r: any) => ({
       week: r.week,
@@ -95,9 +101,10 @@ router.get('/fan-in', async (req: Request, res: Response) => {
        SELECT i.account_id, i.senders, i.payments_in, i.received, i.last_seen,
               COALESCE(o.payments_out, 0) AS payments_out, COALESCE(o.sent, 0) AS sent
        FROM inbound i LEFT JOIN outbound o USING (account_id)
+       WHERE ${accountInOrg('i.account_id', '$2')}
        ORDER BY i.senders DESC, i.received DESC
        LIMIT $1`,
-      [limit]
+      [limit, orgOf(req)]
     );
     res.json(result.rows.map((r: any) => ({
       accountId: r.account_id,
@@ -118,8 +125,9 @@ router.get('/fan-in', async (req: Request, res: Response) => {
 // Signals computed from the payments table (there is no stored alerts table):
 //  - fast_cash_out: money leaves the account within an hour of arriving, at least 3 times
 //  - pass_through: collects from 5+ senders and pays out at least 80% of what it received
-router.get('/alerts', async (_req: Request, res: Response) => {
+router.get('/alerts', async (req: Request, res: Response) => {
   try {
+    const org = orgOf(req);
     const [fast, pass] = await Promise.all([
       query(
         `WITH hops AS (
@@ -127,7 +135,7 @@ router.get('/alerts', async (_req: Request, res: Response) => {
              (SELECT MIN(o.timestamp) FROM transactions o
               WHERE o.sender_id = i.receiver_id
                 AND o.timestamp >= i.timestamp AND o.timestamp <= i.timestamp + interval '60 minutes') AS t_out
-           FROM transactions i
+           FROM transactions i WHERE ${accountInOrg('i.receiver_id', '$1')}
          )
          SELECT account_id,
                 COUNT(*) FILTER (WHERE t_out IS NOT NULL) AS quick,
@@ -138,7 +146,8 @@ router.get('/alerts', async (_req: Request, res: Response) => {
                 MAX(t_in) AS last_seen
          FROM hops GROUP BY account_id
          HAVING COUNT(*) FILTER (WHERE t_out IS NOT NULL) >= 3
-         ORDER BY quick DESC LIMIT 15`
+         ORDER BY quick DESC LIMIT 15`,
+        [org]
       ),
       query(
         `WITH inbound AS (
@@ -150,8 +159,9 @@ router.get('/alerts', async (_req: Request, res: Response) => {
          )
          SELECT i.account_id, i.senders, i.received, o.sent, i.last_seen
          FROM inbound i JOIN outbound o USING (account_id)
-         WHERE i.senders >= 5 AND o.sent >= 0.8 * i.received
-         ORDER BY i.senders DESC, i.received DESC LIMIT 15`
+         WHERE i.senders >= 5 AND o.sent >= 0.8 * i.received AND ${accountInOrg('i.account_id', '$1')}
+         ORDER BY i.senders DESC, i.received DESC LIMIT 15`,
+        [org]
       ),
     ]);
     const alerts = [

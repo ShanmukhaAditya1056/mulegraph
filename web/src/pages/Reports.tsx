@@ -34,11 +34,14 @@ const Reports: React.FC = () => {
   const [reportTarget, setReportTarget] = React.useState(''); // the account the shown report is for
   const [generatedAt, setGeneratedAt] = React.useState<Date | null>(null);
 
+  const [error, setError] = React.useState('');
+
   const [includeGraph, setIncludeGraph] = React.useState(true);
   const [includeFindings, setIncludeFindings] = React.useState(true);
 
   const generateReport = async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await axios.get(`${API_ORIGIN}/api/accounts/${targetId}`, { withCredentials: true });
       const graphRes = await axios.get(`${API_ORIGIN}/api/accounts/${targetId}/network`, { withCredentials: true });
@@ -47,8 +50,9 @@ const Reports: React.FC = () => {
       setGraphData(graphRes.data.edges);
       setReportTarget(targetId);
       setGeneratedAt(new Date());
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to generate report', err);
+      setError(err?.response?.status === 404 ? 'No such account in your organisation.' : "Couldn't generate the report. Try again.");
     } finally {
       setLoading(false);
     }
@@ -104,6 +108,7 @@ const Reports: React.FC = () => {
             <Button data-testid="reports-generate" fullWidth variant="contained" color="primary" size="large" onClick={generateReport} disabled={loading || !targetId}>
               {loading ? <CircularProgress size={22} sx={{ color: tokens.white }} /> : 'Generate Report'}
             </Button>
+            {error && <Typography data-testid="reports-error" variant="body2" sx={{ color: tokens.seal, mt: 1.5 }}>{error}</Typography>}
           </Panel>
         </Grid>
 

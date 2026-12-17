@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Box, Button, LinearProgress, Typography } from '@mui/material';
-import { CloudOff, Hourglass } from 'lucide-react';
+import { CloudOff, Hourglass, SearchX } from 'lucide-react';
 import { tokens, monoText } from '../theme';
 import { EmptyState, Panel, RiskChip } from './ui';
 import { API_ORIGIN } from '../lib/api';
 
 type Reason = { feature: string; importance: number; percentile: number };
 type Analysis = { scored: boolean; risk_level?: string; overall_score?: number; model?: string; scored_at?: string; explanations: Reason[] };
-type Result = { id: string; data: Analysis | null }; // data null: the ML service did not answer
+type Result = { id: string; data: Analysis | null; missing?: boolean }; // data null: no such account, or the ML service did not answer
 
 /** What the trained model thinks of one account, and how the account differs from the others. */
 const ModelExplanation: React.FC<{ accountId: string }> = ({ accountId }) => {
@@ -20,12 +20,19 @@ const ModelExplanation: React.FC<{ accountId: string }> = ({ accountId }) => {
     axios
       .get(`${API_ORIGIN}/api/analysis/${encodeURIComponent(accountId)}`, { withCredentials: true })
       .then((res) => { if (!stale) setResult({ id: accountId, data: res.data }); })
-      .catch(() => { if (!stale) setResult({ id: accountId, data: null }); });
+      .catch((err) => { if (!stale) setResult({ id: accountId, data: null, missing: err?.response?.status === 404 }); });
     return () => { stale = true; };
   }, [accountId, attempt]);
 
   if (!result || result.id !== accountId) return <Panel title="Model result"><LinearProgress aria-label="Loading the model result" /></Panel>;
   const a = result.data;
+  if (result.missing) {
+    return (
+      <Panel title="Model result">
+        <EmptyState testId="explanation-no-account" icon={<SearchX size={36} />} title="No such account" body="Your organisation has no payments for this account ID." />
+      </Panel>
+    );
+  }
   if (!a) {
     return (
       <Panel title="Model result">

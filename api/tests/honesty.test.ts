@@ -31,6 +31,7 @@ describe('Dashboard figures', () => {
     } finally {
       await db(`DELETE FROM transactions WHERE source = 'ring-test'`);
       await db(`DELETE FROM model_results WHERE account_id IN ('R1', 'R2', 'R3')`);
+      await db(`DELETE FROM accounts WHERE account_id IN ('R1', 'R2', 'R3')`);
       await db('REFRESH MATERIALIZED VIEW account_risk');
     }
   });
@@ -61,7 +62,7 @@ describe('Model results', () => {
 
   it('give no score for an account that was not scored', async () => {
     mlAnswers(404, { detail: 'unknown' });
-    expect((await api().get('/api/analysis/NEW').set(me).expect(200)).body).toEqual({ id: 'NEW', scored: false, explanations: [] });
+    expect((await api().get('/api/analysis/N01').set(me).expect(200)).body).toEqual({ id: 'N01', scored: false, explanations: [] });
   });
 });
 
@@ -74,6 +75,9 @@ describe('Removed fakes', () => {
     ['post', '/api/incidents/1/evidence'],
     ['get', '/api/networks/1/money-flow'],
     ['post', '/api/transactions/analyze'],
+    ['get', '/api/alerts'],
+    ['get', '/api/reports'],
+    ['get', '/api/investigations'],
   ] as const)('%s %s is gone', async (method, path) => {
     await (api() as any)[method](path).set(me).send({}).expect(404);
   });

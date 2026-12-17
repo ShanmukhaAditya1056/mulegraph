@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
 import { logActivity } from '../middleware/activity';
 import { paging } from '../lib/paging';
+import { orgOf, paymentInOrg } from '../lib/scope';
+import { maskPayment } from '../lib/mask';
 
 const router = Router();
 
@@ -17,14 +19,14 @@ router.get('/', logActivity('search_payments', (req) => String(req.query.search 
         CASE WHEN t.amount > 100000 THEN 'High'
              WHEN t.amount > 50000 THEN 'Medium'
              ELSE 'Low' END as risk_level
-      FROM transactions t
+      FROM transactions t WHERE ${paymentInOrg('t', '$1')}
     `;
-    const params: any[] = [];
-    let countQueryStr = `SELECT COUNT(*) FROM transactions t`;
+    const params: any[] = [orgOf(req)];
+    let countQueryStr = `SELECT COUNT(*) FROM transactions t WHERE ${paymentInOrg('t', '$1')}`;
 
     if (search) {
-      queryStr += ` WHERE t.transaction_id ILIKE $1 OR t.sender_id ILIKE $1 OR t.receiver_id ILIKE $1`;
-      countQueryStr += ` WHERE t.transaction_id ILIKE $1 OR t.sender_id ILIKE $1 OR t.receiver_id ILIKE $1`;
+      queryStr += ` AND (t.transaction_id ILIKE $2 OR t.sender_id ILIKE $2 OR t.receiver_id ILIKE $2)`;
+      countQueryStr += ` AND (t.transaction_id ILIKE $2 OR t.sender_id ILIKE $2 OR t.receiver_id ILIKE $2)`;
       params.push(`%${search}%`);
     }
 
@@ -36,7 +38,7 @@ router.get('/', logActivity('search_payments', (req) => String(req.query.search 
     ]);
 
     res.json({
-      transactions: txResult.rows,
+      transactions: txResult.rows.map(maskPayment),
       total: parseInt(countResult.rows[0].count),
       page,
       limit,

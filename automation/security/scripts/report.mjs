@@ -96,7 +96,7 @@ Generated from the source on ${new Date().toISOString().slice(0, 10)} (automatio
 
 ## Roles
 
-Only one effective role exists: a signed-in investigator with a verified email ("analyst"). \`users.role\` is stored but not enforced by any route. Guests get 401; unverified accounts get 403 \`email_not_verified\`.
+Every route needs a verified email, and all but \`/api/me\` and \`/api/auth\` need a role given by an Admin; the Role Check column names the roles. Guests get 401; unverified accounts get 403 \`email_not_verified\`; users without a role get 403 \`role_not_assigned\`.
 
 ## Endpoints (${inventory.endpoints.length})
 

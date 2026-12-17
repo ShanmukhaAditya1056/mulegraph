@@ -127,7 +127,8 @@ their own database and sign-in emulator, never yours.
 ## Security
 
 - Secrets belong in `.env` files, which are not committed.
-- Every API route except the health check needs a signed-in user with a verified email.
+- Every API route except the health check needs a signed-in user with a verified email **and a role**. A new user waits until an Admin gives one.
+- Roles (Investigator, Supervisor, Bank analyst, Admin, Auditor) and organisations: each bank sees only its own accounts and cases; Admin and Auditor see all, with names and UPI IDs masked. Admins manage users on the `/admin` page. The first Admin: `cd api && npx ts-node scripts/setRole.ts <email> admin`.
 - Account views, searches and opened cases are written to an audit log.
 - [docs/security-triage.md](docs/security-triage.md) lists the scanner findings and what was decided for each.
 
@@ -135,7 +136,6 @@ their own database and sign-in emulator, never yours.
 
 Planned, **not built yet**. See [MULEGRAPH_2.0_PLAN.md](MULEGRAPH_2.0_PLAN.md).
 
-- Roles and organisations, so each bank sees only its own accounts and cases
 - Scoring each payment as it arrives
 - A full case workflow with approvals and a tamper-evident audit log
 - Graph neural networks, per-account explanations (SHAP) and evaluation on public datasets

@@ -3,15 +3,13 @@
 // Runs before 30-write.test.mjs, so the seed is unchanged here.
 import { describe, expect, beforeAll, afterAll } from 'vitest';
 import { kase, get, post, newAnalyst, closeAll, sql, leaksInternals, waitFor } from '../lib/qa.mjs';
-import { expected, accounts, transactions, incidents, alerts as seedAlerts } from '../../env/seed/data.mjs';
+import { expected, accounts, transactions, incidents } from '../../env/seed/data.mjs';
 
 let me;
 beforeAll(async () => { me = await newAnalyst('read'); });
 afterAll(closeAll);
 
 const A = { roles: ['analyst'], tags: ['regression'] };
-const defect = (where, summary) => ({ defect: { where, summary }, tags: ['regression', 'known-defect'] });
-
 describe('profile', () => {
   const P = { ...A, module: 'Profile', feature: 'API-ME' };
   kase({ ...P, id: 'API-ME-PROFILE-001', priority: 'P1', tags: ['smoke', 'regression', 'critical'], title: 'GET /api/me returns the signed-in investigator',
@@ -168,14 +166,12 @@ describe('accounts', () => {
     expect(r.body.risk).toBeTruthy();
   });
 
-  kase({ ...C, id: 'API-ACCOUNTS-DETAIL-UNKNOWN-001', priority: 'P3', title: 'An account with no payments returns zero totals, not an error',
-    steps: ['GET /api/accounts/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '200 with total_tx 0 and risk null' },
+  kase({ ...C, id: 'API-ACCOUNTS-DETAIL-UNKNOWN-001', priority: 'P3', title: 'An account with no payments returns 404',
+    steps: ['GET /api/accounts/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '404 without saying whether another organisation has it' },
   async (_c, observe) => {
     const r = await get('/api/accounts/NO-SUCH-ACCOUNT', { as: me.token });
-    observe({ status: r.status, stats: r.body?.stats, risk: r.body?.risk });
-    expect(r.status).toBe(200);
-    expect(r.body.stats.total_tx).toBe(0);
-    expect(r.body.risk).toBeNull();
+    observe(`HTTP ${r.status} ${r.text}`);
+    expect(r.status).toBe(404);
   });
 
   kase({ ...C, id: 'API-ACCOUNTS-NETWORK-001', priority: 'P1', tags: ['regression', 'critical'], title: 'Account network returns every payment link of the mule', needs: ['neo4j'],
@@ -211,12 +207,11 @@ describe('accounts', () => {
   });
 
   kase({ ...C, id: 'API-ACCOUNTS-ID-INJECTION-001', priority: 'P1', tags: ['security', 'critical', 'regression'], title: 'SQL injection text as an account ID is treated as data',
-    steps: ["GET /api/accounts/x' OR '1'='1/timeline"], fixtureRef: null, expected: '200 with an empty timeline; no SQL or stack text' },
+    steps: ["GET /api/accounts/x' OR '1'='1/timeline"], fixtureRef: null, expected: '404 (no such account); no SQL or stack text' },
   async (_c, observe) => {
     const r = await get(`/api/accounts/${encodeURIComponent("x' OR '1'='1")}/timeline`, { as: me.token });
-    observe({ status: r.status, rows: r.body?.timeline?.length, leaks: leaksInternals(r.text) });
-    expect(r.status).toBe(200);
-    expect(r.body.timeline).toEqual([]);
+    observe({ status: r.status, leaks: leaksInternals(r.text) });
+    expect(r.status).toBe(404);
     expect(leaksInternals(r.text)).toEqual([]);
   });
 });
@@ -396,50 +391,6 @@ describe('cases (read)', () => {
   });
 });
 
-describe('stored records: alerts and investigations', () => {
-  for (const [feature, module, path, table, seedCount] of [
-    ['API-ALERTS', 'Alerts', 'alerts', 'alerts', seedAlerts.length],
-    ['API-INVESTIGATIONS', 'Investigations', 'investigations', 'investigations', 1],
-  ]) {
-    const K = { ...A, module, feature };
-    const U = path.toUpperCase();
-    kase({ ...K, id: `API-${U}-LIST-001`, priority: 'P2', title: `${module} list returns the stored rows`,
-      steps: [`GET /api/${path}`], fixtureRef: `seed:${table}`, expected: `${seedCount} row(s)` },
-    async (_c, observe) => {
-      const r = await get(`/api/${path}`, { as: me.token });
-      observe(`${r.body[path]?.length} rows`);
-      expect(r.body[path]).toHaveLength(seedCount);
-    });
-
-    kase({ ...K, id: `API-${U}-DETAIL-001`, priority: 'P2', title: `${module} detail by numeric id`,
-      steps: [`GET /api/${path}/<first id>`], fixtureRef: `seed:${table}`, expected: '200 with that id' },
-    async (_c, observe) => {
-      const id = (await sql(`SELECT MIN(id) AS id FROM ${table}`))[0].id;
-      const r = await get(`/api/${path}/${id}`, { as: me.token });
-      observe(r.body);
-      expect(r.body.id).toBe(id);
-    });
-
-    kase({ ...K, id: `API-${U}-DETAIL-MISSING-001`, priority: 'P3', title: `${module} detail for a missing id returns 404`,
-      steps: [`GET /api/${path}/999999`], fixtureRef: null, expected: '404' },
-    async (_c, observe) => {
-      const r = await get(`/api/${path}/999999`, { as: me.token });
-      observe(`HTTP ${r.status}`);
-      expect(r.status).toBe(404);
-    });
-
-    kase({ ...K, ...defect(`api/src/routes/${path}.ts (GET /:id)`, 'a non-numeric id reaches Postgres as an integer and fails with 500'),
-      id: `API-${U}-DETAIL-TEXT-ID-001`, priority: 'P2',
-      title: `${module} detail with a non-numeric id is a client error, not a crash`,
-      steps: [`GET /api/${path}/abc`], fixtureRef: null, expected: '400 or 404 with a generic message' },
-    async (_c, observe) => {
-      const r = await get(`/api/${path}/abc`, { as: me.token });
-      observe(`HTTP ${r.status} ${r.text}`);
-      expect([400, 404]).toContain(r.status);
-    });
-  }
-});
-
 describe('networks', () => {
   const N = { ...A, module: 'Networks', feature: 'API-NETWORKS' };
   kase({ ...N, id: 'API-NETWORKS-UNKNOWN-001', priority: 'P3', title: 'Network lookup for an unknown element id reports zero nodes', needs: ['neo4j'],
@@ -477,12 +428,13 @@ describe('analysis (ML service)', () => {
     expect(Array.isArray(r.body.explanations)).toBe(true);
   });
 
-  kase({ ...M, id: 'API-ANALYSIS-GET-UNKNOWN-001', priority: 'P2', title: 'GET analysis gives no score for an account the model has not scored',
-    steps: ['GET /api/analysis/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '200 { scored: false, explanations: [] } and no score' },
+  kase({ ...M, id: 'API-ANALYSIS-GET-UNKNOWN-001', priority: 'P2', title: 'GET analysis gives no score for an unknown account',
+    steps: ['GET /api/analysis/NO-SUCH-ACCOUNT'], fixtureRef: null, expected: '404 and no score' },
   async (_c, observe) => {
     const r = await get('/api/analysis/NO-SUCH-ACCOUNT', { as: me.token });
-    observe(r.body);
-    expect(r.body).toEqual({ id: 'NO-SUCH-ACCOUNT', scored: false, explanations: [] });
+    observe(`HTTP ${r.status} ${r.text}`);
+    expect(r.status).toBe(404);
+    expect(r.text).not.toMatch(/score/);
   });
 
   kase({ ...M, id: 'API-MODEL-METRICS-001', feature: 'API-MODEL', priority: 'P2', title: 'Model metrics name the model that scores accounts',
@@ -497,14 +449,14 @@ describe('analysis (ML service)', () => {
     expect(r.body.comparison.length).toBeGreaterThan(0);
   });
 
-  kase({ ...A, module: 'Analysis', feature: 'API-ANALYSIS', id: 'API-REMOVED-FAKES-001', priority: 'P1', tags: ['regression', 'security'], title: 'Endpoints that returned made-up results are gone',
+  kase({ ...A, module: 'Analysis', feature: 'API-ANALYSIS', id: 'API-REMOVED-FAKES-001', priority: 'P1', tags: ['regression', 'security'], title: 'Endpoints that returned made-up results or skipped organisation checks are gone',
     steps: ['Call each removed endpoint'], fixtureRef: null, expected: '404 from all of them' },
   async (_c, observe) => {
     const status = {};
     for (const p of ['analysis/account', 'analysis/transaction', 'analysis/network', 'analysis/fast-scan', 'transactions/analyze', 'incidents/CASE-QA-001/evidence']) {
       status[p] = (await post(`/api/${p}`, {}, { as: me.token })).status;
     }
-    status['networks/x/money-flow'] = (await get('/api/networks/x/money-flow', { as: me.token })).status;
+    for (const p of ['networks/x/money-flow', 'alerts', 'reports/1', 'investigations']) status[p] = (await get(`/api/${p}`, { as: me.token })).status;
     observe(status);
     expect(new Set(Object.values(status))).toEqual(new Set([404]));
   });

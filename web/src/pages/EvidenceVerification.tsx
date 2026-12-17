@@ -12,7 +12,7 @@ import { API_ORIGIN } from '../lib/api';
 const STAMPS = {
   pending: { color: tokens.muted, Icon: Clock, title: 'Not checked yet', detail: 'Choose a file, then check whether its SHA-256 hash is registered as evidence. The file never leaves this browser.' },
   match: { color: tokens.verdigris, Icon: CheckCircle, title: 'Match', detail: 'This file is identical to one registered as evidence, so it has not changed since then. That does not prove its content is genuine.' },
-  'no-match': { color: tokens.seal, Icon: AlertCircle, title: 'No match', detail: 'No registered evidence has this SHA-256 hash. The file may have been altered, or it was never registered.' },
+  'no-match': { color: tokens.seal, Icon: AlertCircle, title: 'No match', detail: 'No evidence in your organisation has this SHA-256 hash. The file may have been altered, or it was never registered.' },
   error: { color: tokens.ochre, Icon: CloudOff, title: 'Could not check', detail: "The evidence store didn't answer, so this says nothing about the file. Try again." },
 };
 

@@ -20,12 +20,13 @@ const Transactions: React.FC = () => {
 
   // Debounce search input
   useEffect(() => {
+    if (searchInput === searchQuery) return;
     const timer = setTimeout(() => {
       setSearchQuery(searchInput);
       setPage(0); // Reset to first page on search
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, searchQuery]);
 
   const fetchTransactions = async () => {
     setLoading(true);

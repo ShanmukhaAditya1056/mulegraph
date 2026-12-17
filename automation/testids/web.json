@@ -1504,5 +1504,179 @@
     "route": "/",
     "element": "\"How a mule ring is found\" four-step list",
     "kind": "output"
+  },
+  "nav-admin": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Users and roles\" (navigates to /admin); Admins only",
+    "kind": "control"
+  },
+  "settings-role": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "Role name",
+    "kind": "output"
+  },
+  "settings-org": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "Organisation name",
+    "kind": "output"
+  },
+  "reports-error": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Error text when the report cannot be generated",
+    "kind": "output"
+  },
+  "explanation-no-account": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Shown when the organisation has no such account",
+    "kind": "output"
+  },
+  "access-{state}": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Page container; {state} = waiting, disabled or failed",
+    "kind": "output"
+  },
+  "access-title": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Page heading",
+    "kind": "output"
+  },
+  "access-email": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Signed-in email address",
+    "kind": "output"
+  },
+  "access-message": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Nothing has changed yet.\" after checking again",
+    "kind": "output"
+  },
+  "access-check": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Check again\" button",
+    "kind": "control"
+  },
+  "access-sign-out": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Sign out and switch account\" button",
+    "kind": "control"
+  },
+  "admin-heading": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Admin\" heading",
+    "kind": "output"
+  },
+  "admin-error": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Error text when loading or saving fails",
+    "kind": "output"
+  },
+  "admin-users-table": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Users table",
+    "kind": "output"
+  },
+  "admin-user-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "User row",
+    "kind": "output"
+  },
+  "admin-waiting-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Waiting\" tag of a user without a role",
+    "kind": "output"
+  },
+  "admin-role-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Role select",
+    "kind": "control"
+  },
+  "admin-org-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisation select",
+    "kind": "control"
+  },
+  "admin-active-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Access switch",
+    "kind": "control"
+  },
+  "admin-orgs-table": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisations table",
+    "kind": "output"
+  },
+  "admin-org-row-{id}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisation row",
+    "kind": "output"
+  },
+  "admin-org-create": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"New organisation\" button",
+    "kind": "control"
+  },
+  "admin-org-dialog": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "New organisation dialog",
+    "kind": "output"
+  },
+  "admin-org-error": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Error text in the dialog",
+    "kind": "output"
+  },
+  "admin-org-name": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Name field",
+    "kind": "control"
+  },
+  "admin-org-type": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Type select",
+    "kind": "control"
+  },
+  "admin-org-handles": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "UPI handles field",
+    "kind": "control"
+  },
+  "admin-org-cancel": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Cancel\" button",
+    "kind": "control"
+  },
+  "admin-org-submit": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Create organisation\" button",
+    "kind": "control"
   }
 }

@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { requireAccountInScope } from '../lib/scope';
 
 const router = Router();
 
@@ -6,7 +7,7 @@ const router = Router();
 const ML_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
 
 // GET /api/analysis/:id
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requireAccountInScope, async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
     const mlRes = await fetch(`${ML_URL}/analyze-account`, {
