@@ -395,24 +395,6 @@
     "element": "Status filter menu item \"All\"",
     "kind": "control"
   },
-  "cases-status-option-open": {
-    "page": "Cases",
-    "route": "/cases",
-    "element": "Status filter menu item \"Open\"",
-    "kind": "control"
-  },
-  "cases-status-option-in-progress": {
-    "page": "Cases",
-    "route": "/cases",
-    "element": "Status filter menu item \"In Progress\"",
-    "kind": "control"
-  },
-  "cases-status-option-closed": {
-    "page": "Cases",
-    "route": "/cases",
-    "element": "Status filter menu item \"Closed\"",
-    "kind": "control"
-  },
   "cases-risk-filter": {
     "page": "Cases",
     "route": "/cases",
@@ -452,7 +434,7 @@
   "cases-review-{id}": {
     "page": "Cases",
     "route": "/cases",
-    "element": "Row \"Review\" button; navigates to /investigations/<user_id>; {id} = case_id",
+    "element": "Row \"Open\" button; navigates to /cases/<case_id>; {id} = case_id",
     "kind": "control"
   },
   "cases-pagination": {
@@ -1677,6 +1659,390 @@
     "page": "Admin",
     "route": "/admin",
     "element": "\"Create organisation\" button",
+    "kind": "control"
+  },
+  "cases-status-option-new": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"new\"",
+    "kind": "control"
+  },
+  "cases-status-option-triage": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"triage\"",
+    "kind": "control"
+  },
+  "cases-status-option-investigating": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"investigating\"",
+    "kind": "control"
+  },
+  "cases-status-option-escalated": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"escalated\"",
+    "kind": "control"
+  },
+  "cases-status-option-action-pending": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"action_pending\"",
+    "kind": "control"
+  },
+  "cases-status-option-action-taken": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"action_taken\"",
+    "kind": "control"
+  },
+  "cases-status-option-closed": {
+    "page": "Cases",
+    "route": "/cases",
+    "element": "Status filter menu item \"closed\"",
+    "kind": "control"
+  },
+  "queue-action-error": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue action error",
+    "kind": "control"
+  },
+  "queue-assign-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue assign ${a.id",
+    "kind": "control"
+  },
+  "queue-case-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue case ${a.id",
+    "kind": "control"
+  },
+  "queue-dismiss-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue dismiss ${a.id",
+    "kind": "control"
+  },
+  "queue-dismiss-submit": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue dismiss submit",
+    "kind": "control"
+  },
+  "queue-error": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue error",
+    "kind": "control"
+  },
+  "queue-escalate-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue escalate ${a.id",
+    "kind": "control"
+  },
+  "queue-row-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue row ${a.id",
+    "kind": "control"
+  },
+  "queue-scope-all": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue scope all",
+    "kind": "control"
+  },
+  "queue-scope-mine": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue scope mine",
+    "kind": "control"
+  },
+  "queue-snooze-${a.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue snooze ${a.id",
+    "kind": "control"
+  },
+  "queue-snooze-submit": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue snooze submit",
+    "kind": "control"
+  },
+  "queue-tier-all": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue tier all",
+    "kind": "control"
+  },
+  "queue-tier-high": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue tier high",
+    "kind": "control"
+  },
+  "queue-tier-medium": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "queue tier medium",
+    "kind": "control"
+  },
+  "complaint-row-${c.ref": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaint row ${c.ref",
+    "kind": "control"
+  },
+  "complaint-trace-${c.ref": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaint trace ${c.ref",
+    "kind": "control"
+  },
+  "complaints-error": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints error",
+    "kind": "control"
+  },
+  "complaints-form-error": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints form error",
+    "kind": "control"
+  },
+  "complaints-new": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints new",
+    "kind": "control"
+  },
+  "complaints-notice": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints notice",
+    "kind": "control"
+  },
+  "complaints-submit": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints submit",
+    "kind": "control"
+  },
+  "complaints-table": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "complaints table",
+    "kind": "control"
+  },
+  "trace-row-${h.account_id": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "trace row ${h.account_id",
+    "kind": "control"
+  },
+  "trace-table": {
+    "page": "Complaints",
+    "route": "/complaints",
+    "element": "trace table",
+    "kind": "control"
+  },
+  "action-accept-${a.id": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "action accept ${a.id",
+    "kind": "control"
+  },
+  "action-approve-${a.id": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "action approve ${a.id",
+    "kind": "control"
+  },
+  "action-decline-${a.id": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "action decline ${a.id",
+    "kind": "control"
+  },
+  "action-reject-${a.id": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "action reject ${a.id",
+    "kind": "control"
+  },
+  "action-row-${a.id": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "action row ${a.id",
+    "kind": "control"
+  },
+  "actions-action-error": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "actions action error",
+    "kind": "control"
+  },
+  "actions-error": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "actions error",
+    "kind": "control"
+  },
+  "actions-filter-${s": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "actions filter ${s",
+    "kind": "control"
+  },
+  "actions-note-submit": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "actions note submit",
+    "kind": "control"
+  },
+  "action-submit": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "action submit",
+    "kind": "control"
+  },
+  "case-ask-action": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case ask action",
+    "kind": "control"
+  },
+  "case-close-submit": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case close submit",
+    "kind": "control"
+  },
+  "case-comment-submit": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case comment submit",
+    "kind": "control"
+  },
+  "case-disposition": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case disposition",
+    "kind": "control"
+  },
+  "case-error": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case error",
+    "kind": "control"
+  },
+  "case-event-${e.id": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case event ${e.id",
+    "kind": "control"
+  },
+  "case-missing": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case missing",
+    "kind": "control"
+  },
+  "case-move-${s": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case move ${s",
+    "kind": "control"
+  },
+  "case-sent": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case sent",
+    "kind": "control"
+  },
+  "case-sla": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case sla",
+    "kind": "control"
+  },
+  "nav-queue": {
+    "page": "Layout",
+    "route": "(all)",
+    "element": "Sidebar link \"Alert queue\"",
+    "kind": "control"
+  },
+  "nav-complaints": {
+    "page": "Layout",
+    "route": "(all)",
+    "element": "Sidebar link \"Complaints\"",
+    "kind": "control"
+  },
+  "nav-actions": {
+    "page": "Layout",
+    "route": "(all)",
+    "element": "Sidebar link \"Bank actions\"",
+    "kind": "control"
+  },
+  "workload-${p.id": {
+    "page": "Queue",
+    "route": "/queue",
+    "element": "workload ${p.id",
+    "kind": "control"
+  },
+  "case-evidence-link": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "case evidence link",
+    "kind": "control"
+  },
+  "evidence-case-empty": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence case empty",
+    "kind": "control"
+  },
+  "evidence-case-error": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence case error",
+    "kind": "control"
+  },
+  "evidence-item-${e.id": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence item ${e.id",
+    "kind": "control"
+  },
+  "evidence-item-dispute-${e.id": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence item dispute ${e.id",
+    "kind": "control"
+  },
+  "evidence-item-verify-${e.id": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence item verify ${e.id",
+    "kind": "control"
+  },
+  "evidence-register-button": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "evidence register button",
+    "kind": "control"
+  },
+  "id": {
+    "page": "Evidence",
+    "route": "/evidence",
+    "element": "id",
     "kind": "control"
   }
 }

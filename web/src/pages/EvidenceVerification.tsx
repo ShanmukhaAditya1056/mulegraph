@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  Box, Typography, Grid, Button, TextField, alpha,
+  Alert, Box, Typography, Grid, Button, TextField, alpha,
 } from '@mui/material';
 import { FileCheck, Download, Upload, AlertCircle, CheckCircle, Clock, CloudOff } from 'lucide-react';
 import { tokens, fonts, monoText } from '../theme';
@@ -8,6 +8,10 @@ import { PageHeader, Panel, Tag } from '../components/ui';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_ORIGIN } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
+import { CASE_WORKERS, hasRole } from '../lib/roles';
+
+type Registered = { id: number; file_url: string; sha256_hash: string; status: 'registered' | 'verified' | 'disputed'; uploaded_at: string; registered_by_name: string | null; verified_by_name: string | null; verified_at: string | null };
 
 const STAMPS = {
   pending: { color: tokens.muted, Icon: Clock, title: 'Not checked yet', detail: 'Choose a file, then check whether its SHA-256 hash is registered as evidence. The file never leaves this browser.' },
@@ -25,6 +29,28 @@ const EvidenceVerification: React.FC = () => {
   const [hash, setHash] = useState<string>('');
   const [checked, setChecked] = useState<{ hash: string; result: keyof typeof STAMPS } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // The case's own evidence: who registered each file and who checked it.
+  const canWork = hasRole(useAuth().profile, CASE_WORKERS);
+  const [caseKey, setCaseKey] = useState<number | null>(null);
+  const [items, setItems] = useState<Registered[]>([]);
+  const [caseError, setCaseError] = useState<string | null>(null);
+  const loadItems = useCallback(async () => {
+    if (!caseId) return;
+    try {
+      const c = await axios.get(`${API_ORIGIN}/api/incidents/${encodeURIComponent(caseId)}`, { withCredentials: true });
+      setCaseKey(c.data.id);
+      const list = await axios.get(`${API_ORIGIN}/api/evidence`, { params: { incident_id: c.data.id }, withCredentials: true });
+      setItems(list.data);
+      setCaseError(null);
+    } catch {
+      setCaseError('No such case in your organisation, or the evidence could not be loaded.');
+    }
+  }, [caseId]);
+  useEffect(() => { loadItems(); }, [loadItems]);
+  const custody = async (call: () => Promise<unknown>) => {
+    try { await call(); await loadItems(); setCaseError(null); } catch (e: any) { setCaseError(e?.response?.data?.error ?? 'That did not work. Try again.'); }
+  };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFile = event.target.files?.[0];
@@ -168,6 +194,38 @@ const EvidenceVerification: React.FC = () => {
           </Panel>
         </Grid>
       </Grid>
+
+      {caseId && (
+        <Panel title={`Evidence on ${caseId}`} description="A file is registered by one person and checked by another. A match proves the file is unchanged since registration, not that it is genuine." sx={{ mt: 2.5 }} bodySx={{ pt: 2 }}>
+          {caseError && <Alert data-testid="evidence-case-error" severity="error" sx={{ mb: 2 }}>{caseError}</Alert>}
+          {canWork && caseKey !== null && (
+            <Button data-testid="evidence-register-button" variant="contained" size="small" sx={{ mb: 2 }} disabled={!file || !/^[0-9a-f]{64}$/.test(hash)}
+              onClick={() => custody(() => axios.post(`${API_ORIGIN}/api/evidence`, { incident_id: caseKey, file_url: file!.name, file_type: file!.type || undefined, sha256_hash: hash }, { withCredentials: true }))}>
+              Register the chosen file to this case
+            </Button>
+          )}
+          {items.length === 0 && !caseError && <Typography data-testid="evidence-case-empty" variant="body2" color="text.secondary">Nothing registered on this case yet.</Typography>}
+          {items.map((e) => (
+            <Box key={e.id} data-testid={`evidence-item-${e.id}`} sx={{ display: 'flex', gap: 2, py: 1.25, borderTop: `1px solid ${tokens.rule}`, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Box sx={{ flex: 1, minWidth: 240 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{e.file_url}</Typography>
+                <Typography variant="caption" sx={{ ...monoText, color: 'text.secondary', wordBreak: 'break-all' }}>{e.sha256_hash}</Typography>
+                <Typography variant="caption" component="div" color="text.secondary">
+                  Registered by {e.registered_by_name ?? 'unknown'} on {new Date(e.uploaded_at).toLocaleString()}
+                  {e.verified_by_name ? `; ${e.status} by ${e.verified_by_name}` : ''}
+                </Typography>
+              </Box>
+              <Tag testId={`evidence-item-status-${e.id}`} tone={e.status === 'verified' ? 'verdigris' : e.status === 'disputed' ? 'seal' : 'ink'}>{e.status}</Tag>
+              {canWork && e.status === 'registered' && (
+                <>
+                  <Button size="small" variant="outlined" data-testid={`evidence-item-verify-${e.id}`} onClick={() => custody(() => axios.post(`${API_ORIGIN}/api/evidence/${e.id}/verify`, {}, { withCredentials: true }))}>Verify</Button>
+                  <Button size="small" variant="outlined" data-testid={`evidence-item-dispute-${e.id}`} onClick={() => custody(() => axios.post(`${API_ORIGIN}/api/evidence/${e.id}/dispute`, {}, { withCredentials: true }))}>Dispute</Button>
+                </>
+              )}
+            </Box>
+          ))}
+        </Panel>
+      )}
     </Box>
   );
 };

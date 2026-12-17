@@ -39,6 +39,8 @@ class Profile {
   bool get canWorkCases => active && caseWorkers.contains(role);
   bool get canSimulate => active && simulatorUsers.contains(role);
   bool get isAdmin => active && role == 'admin';
+  bool get isSupervisor => active && role == 'supervisor';
+  bool get isBankDesk => active && role == 'bank_analyst';
 }
 
 enum AccessState { loading, ready, waiting, disabled, failed }
@@ -59,6 +61,8 @@ class MyAccess extends ChangeNotifier {
   bool get canWorkCases => state == AccessState.ready && (profile?.canWorkCases ?? false);
   bool get canSimulate => state == AccessState.ready && (profile?.canSimulate ?? false);
   bool get isAdmin => state == AccessState.ready && (profile?.isAdmin ?? false);
+  bool get isSupervisor => state == AccessState.ready && (profile?.isSupervisor ?? false);
+  bool get isBankDesk => state == AccessState.ready && (profile?.isBankDesk ?? false);
 
   Future<void> load() async {
     final generation = ++_generation;

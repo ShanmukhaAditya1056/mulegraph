@@ -12,7 +12,7 @@ const D = 'case_details_';
 
 /** The row text the app builds (cases_screen.dart _CaseRow). */
 const rowText = (k, showOwner) => [
-  k.case_id, k.status ?? 'Open', ...(k.created_at ? [relativeTime(k.created_at)] : []),
+  k.case_id, k.status ?? 'new', ...(k.created_at ? [relativeTime(k.created_at)] : []),
   `${k.incident_type ?? 'Case'}, ${formatRupees(k.reported_amount)}`,
   [`Suspect ${k.user_id ?? 'not recorded'}`, ...(showOwner ? [k.created_by_name == null ? 'unassigned' : `opened by ${k.created_by_name}`] : [])].join(', '),
 ].join('\n');
@@ -252,7 +252,7 @@ describe('Android cases', function () {
       details: (await s.app.scrollTo(`${D}details`)).label,
     };
     ctx.actual = `${title}: ${Object.values(got).join(' / ')}`;
-    assert.deepEqual(got, { status: 'Open', suspect: 'MULE01', type: 'UPI fraud', amount: formatRupees(12500), openedBy: s.user.displayName ?? 'QA And cases', details: 'Appium QA case' });
+    assert.deepEqual(got, { status: 'new', suspect: 'MULE01', type: 'UPI fraud', amount: formatRupees(12500), openedBy: s.user.displayName ?? 'QA And cases', details: 'Appium QA case' });
   });
 
   rp('AND-REPORT-UNKNOWN-SUSPECT-001', 'A suspect unknown to the payments data is kept as typed', {

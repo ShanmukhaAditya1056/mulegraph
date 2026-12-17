@@ -13,9 +13,9 @@ import { CASE_WORKERS, hasRole } from '../lib/roles';
 
 const statusTone = (status: string): 'thread' | 'ochre' | 'verdigris' | 'ink' => {
   switch ((status || '').toLowerCase()) {
-    case 'open': return 'thread';
-    case 'in progress': return 'ochre';
-    case 'closed': return 'verdigris';
+    case 'new': case 'triage': return 'thread';
+    case 'investigating': case 'escalated': case 'action_pending': return 'ochre';
+    case 'action_taken': case 'closed': return 'verdigris';
     default: return 'ink';
   }
 };
@@ -158,8 +158,8 @@ const Cases: React.FC = () => {
             {statusFilter === 'All' ? 'Filter Status' : statusFilter}
           </Button>
           <Menu anchorEl={statusAnchor} open={Boolean(statusAnchor)} onClose={() => setStatusAnchor(null)}>
-            {['All', 'Open', 'In Progress', 'Closed'].map(st => (
-              <MenuItem key={st} selected={st === statusFilter} data-testid={`cases-status-option-${st.toLowerCase().replace(/ /g, '-')}`} onClick={() => { setStatusFilter(st); setStatusAnchor(null); setPage(0); }}>
+            {['All', 'new', 'triage', 'investigating', 'escalated', 'action_pending', 'action_taken', 'closed'].map(st => (
+              <MenuItem key={st} selected={st === statusFilter} data-testid={`cases-status-option-${st.replace(/_/g, '-')}`} onClick={() => { setStatusFilter(st); setStatusAnchor(null); setPage(0); }}>
                 {st}
               </MenuItem>
             ))}
@@ -192,7 +192,7 @@ const Cases: React.FC = () => {
                 <TableCell>Incident Type</TableCell>
                 <TableCell align="right">Reported Amount</TableCell>
                 <TableCell>Date Filed</TableCell>
-                <TableCell>Opened By</TableCell>
+                <TableCell>Owner</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Amount Band</TableCell>
                 <TableCell align="right" sx={{ pr: 2.5 }}>Actions</TableCell>
@@ -217,9 +217,9 @@ const Cases: React.FC = () => {
                     <TableCell data-testid={`cases-cell-type-${row.case_id}`}>{row.incident_type}</TableCell>
                     <TableCell data-testid={`cases-cell-amount-${row.case_id}`} align="right" sx={{ ...monoText, fontWeight: 600, whiteSpace: 'nowrap' }}>₹{parseFloat(row.reported_amount).toLocaleString()}</TableCell>
                     <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{new Date(row.created_at).toLocaleDateString()}</TableCell>
-                    <TableCell data-testid={`cases-cell-opened-by-${row.case_id}`} sx={{ color: row.created_by_name ? 'inherit' : 'text.secondary', fontStyle: row.created_by_name ? 'normal' : 'italic' }}>{row.created_by_name ?? 'Unassigned'}</TableCell>
+                    <TableCell data-testid={`cases-cell-opened-by-${row.case_id}`} sx={{ color: row.created_by_name ? 'inherit' : 'text.secondary', fontStyle: row.created_by_name ? 'normal' : 'italic' }}>{row.owner_name ?? row.created_by_name ?? 'Unassigned'}</TableCell>
                     <TableCell>
-                      <Tag testId={`cases-cell-status-${row.case_id}`} tone={statusTone(row.status)}>{row.status}</Tag>
+                      <Tag testId={`cases-cell-status-${row.case_id}`} tone={statusTone(row.status)}>{String(row.status).replace('_', ' ')}{row.sla_breached ? ' · late' : ''}</Tag>
                     </TableCell>
                     <TableCell>
                       <RiskChip testId={`cases-cell-risk-${row.case_id}`} level={row.risk_level} />
@@ -230,9 +230,9 @@ const Cases: React.FC = () => {
                         variant="outlined"
                         size="small"
                         startIcon={<Eye size={14} />}
-                        onClick={() => navigate(`/investigations/${row.user_id}`)}
+                        onClick={() => navigate(`/cases/${row.case_id}`)}
                       >
-                        Review
+                        Open
                       </Button>
                     </TableCell>
                   </TableRow>

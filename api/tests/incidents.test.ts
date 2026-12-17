@@ -13,7 +13,7 @@ describe('Opening a case', () => {
     expect(res.status).toBe(201);
     expect(res.body.case_id).toMatch(/^CAS-\d{4}$/);
     expect(res.body.created_by_name).toBe('Tester case-anna');
-    expect(res.body.status).toBe('Open');
+    expect(res.body.status).toBe('new');
     expect(emit).toHaveBeenCalledWith('case_created', { case_id: res.body.case_id }, realtime.caseRooms(res.body.org_id));
   });
 

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
+import '../services/access.dart';
 import 'account_investigation_screen.dart';
+import 'actions_view.dart';
+import 'queue_view.dart';
 import '../widgets/test_ids.dart';
 
 /// "Alerts" tab: mule signals computed from the payments data by the API.
@@ -16,7 +19,19 @@ class AlertListScreen extends StatefulWidget {
 
 enum _Filter { all, fastCashOut, passThrough }
 
+enum _View { queue, signals, actions }
+
 class _AlertListScreenState extends State<AlertListScreen> {
+  final _access = MyAccess.instance;
+  _View? _view;
+
+  // The bank desk has no alerts to read; it sees its approved requests. Everyone else starts on the queue.
+  List<_View> get _views => [
+        if (_access.canReadCases) _View.queue,
+        if (!_access.isBankDesk) _View.signals,
+        if (_access.isSupervisor || _access.isBankDesk) _View.actions,
+      ];
+
   List<Map<String, dynamic>>? _alerts;
   Object? _error;
   _Filter _filter = _Filter.all;
@@ -41,8 +56,31 @@ class _AlertListScreenState extends State<AlertListScreen> {
     }
   }
 
+
+  Widget _viewPicker(List<_View> views, _View current) => MgSegmented<_View>(
+        options: [
+          for (final v in views) (v, switch (v) { _View.queue => 'Queue', _View.signals => 'Signals', _View.actions => 'Bank actions' }),
+        ],
+        selected: current,
+        onChanged: (v) => setState(() => _view = v),
+        semanticsIdOf: (v) => 'alerts_view_${v.name}',
+      );
+
   @override
   Widget build(BuildContext context) {
+    final views = _views;
+    final view = views.contains(_view) ? _view! : views.first;
+    if (view != _View.signals) {
+      return MgPage(
+        title: 'Alerts',
+        subtitle: view == _View.queue ? 'One alert per account, highest priority first.' : 'Requests to hold or release money.',
+        body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _viewPicker(views, view),
+          const SizedBox(height: 20),
+          view == _View.queue ? const QueueView() : const ActionsView(),
+        ]),
+      );
+    }
     final alerts = _alerts;
     final shown = alerts?.where((a) => switch (_filter) {
           _Filter.all => true,
@@ -58,6 +96,7 @@ class _AlertListScreenState extends State<AlertListScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (views.length > 1) ...[_viewPicker(views, view), const SizedBox(height: 20)],
           MgSegmented<_Filter>(
             options: const [
               (_Filter.all, 'All'),

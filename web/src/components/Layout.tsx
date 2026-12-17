@@ -20,11 +20,14 @@ import {
   Bell,
   AtSign,
   History,
+  ListChecks,
+  Landmark,
+  Megaphone,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { ADMINS, CASE_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
+import { ADMINS, ALL_ROLES, CASE_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
 import { tokens, fonts } from '../theme';
 import Rosette from './Guilloche';
 
@@ -38,6 +41,7 @@ const groups: { name: string; items: NavItem[] }[] = [
     name: 'Monitor',
     items: [
       { text: 'Dashboard', icon: <LayoutDashboard size={18} />, path: '/dashboard' },
+      { text: 'Alert queue', icon: <ListChecks size={18} />, path: '/queue', roles: CASE_READERS },
       { text: 'Alerts', icon: <Bell size={18} />, path: '/alerts' },
       { text: 'Transactions', icon: <ArrowRightLeft size={18} />, path: '/transactions' },
       { text: 'Analytics', icon: <BarChart2 size={18} />, path: '/analytics' },
@@ -47,6 +51,8 @@ const groups: { name: string; items: NavItem[] }[] = [
     name: 'Investigate',
     items: [
       { text: 'Cases', icon: <Briefcase size={18} />, path: '/cases', roles: CASE_READERS },
+      { text: 'Complaints', icon: <Megaphone size={18} />, path: '/complaints', roles: CASE_READERS },
+      { text: 'Bank actions', icon: <Landmark size={18} />, path: '/actions', roles: ALL_ROLES },
       { text: 'Check UPI', icon: <AtSign size={18} />, path: '/check-upi' },
       { text: 'Investigations', icon: <Search size={18} />, path: '/investigations' },
       { text: 'Networks', icon: <Network size={18} />, path: '/networks' },
