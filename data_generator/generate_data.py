@@ -191,8 +191,8 @@ def load_neo4j(accounts, transactions):
                 """
                 MATCH (sender:Account {id: $sender_id})
                 MATCH (receiver:Account {id: $receiver_id})
-                MERGE (sender)-[r:TRANSFERRED_TO {tx_id: $tx_id}]->(receiver)
-                SET r.amount = $amount, r.timestamp = $timestamp
+                MERGE (sender)-[r:PAID {txn_id: $tx_id}]->(receiver)
+                SET r.amount = $amount, r.ts = $timestamp
                 """,
                 sender_id=txn['sender_id'], receiver_id=txn['receiver_id'],
                 tx_id=txn['transaction_id'], amount=txn['amount'], 

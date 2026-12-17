@@ -6,6 +6,7 @@ import { createApp, WEB_ORIGIN } from './app';
 import { attachRealtime } from './realtime';
 import { testConnection, query } from './db/postgres';
 import { testNeo4jConnection } from './db/neo4j';
+import { startRelay } from './services/relay';
 
 const port = process.env.PORT || 5000;
 const server = createServer(createApp());
@@ -20,6 +21,10 @@ const startServer = async () => {
     console.log(`Server is running on port ${port}`);
   });
 
+  // Push the worker's results (scored payments, alerts) to connected browsers and phones.
+  startRelay();
+
+  // The 5-minute refresh below is the reconciliation pass; live scores come from the worker.
   // Keep the suspect scores (db/migrations/004_account_risk_ml.sql) up to date.
   const refreshRisk = async () => {
     try {

@@ -1,0 +1,74 @@
+# Whole stack for the demo:   docker compose up --build
+# Needs api/.env (Firebase, ingest key). The settings below override its hosts so the containers
+# reach each other by name. The web app runs with `npm run dev` in web/.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-password}
+      POSTGRES_DB: mulegraph
+    ports: ['5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD', 'pg_isready', '-U', 'postgres'], interval: 5s, timeout: 5s, retries: 10 }
+
+  neo4j:
+    image: neo4j:5
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-password}
+    ports: ['7474:7474', '7687:7687']
+    volumes: ['neo4jdata:/data']
+
+  redis:
+    image: redis:7
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6379:6379']
+    volumes: ['redisdata:/data']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, timeout: 3s, retries: 10 }
+
+  ml:
+    build: ./ml
+    environment: &db
+      PG_HOST: postgres
+      PG_USER: postgres
+      PG_PASSWORD: ${PG_PASSWORD:-password}
+      PG_DATABASE: mulegraph
+    ports: ['8000:8000']
+    depends_on: { postgres: { condition: service_healthy } }
+
+  # Extra copies of the ML service that only answer /score for the worker (the batch runs once, in `ml`).
+  ml-score:
+    build: ./ml
+    environment:
+      <<: *db
+      RESCORE: '0'
+    command: ['uvicorn', 'main:app', '--host', '0.0.0.0', '--port', '8000', '--workers', '4']
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: ./api
+    env_file: ./api/.env
+    environment:
+      <<: *db
+      NEO4J_URI: bolt://neo4j:7687
+      REDIS_URL: redis://redis:6379
+      ML_URL: http://ml:8000
+    ports: ['5000:5000']
+    command: ['node', 'dist/index.js']
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+
+  worker:
+    build: ./api
+    env_file: ./api/.env
+    environment:
+      <<: *db
+      NEO4J_URI: bolt://neo4j:7687
+      REDIS_URL: redis://redis:6379
+      ML_URL: http://ml-score:8000
+    command: ['node', 'dist/worker/index.js']
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy }, ml-score: { condition: service_started } }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  neo4jdata:
+  redisdata:

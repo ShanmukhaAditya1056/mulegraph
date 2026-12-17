@@ -107,3 +107,46 @@ def test_model_serves_the_stored_test_results(client):
     assert body['test_metrics'] == main.INFO['test_metrics']
     assert any(r['model'] == main.INFO['model'] for r in body['comparison'])
     assert all(r['F1'] is None or 0 <= r['F1'] <= 1 for r in body['comparison'])
+
+
+PAYMENTS = [
+    {'sender_id': f'S{i}', 'receiver_id': 'M', 'amount': 5000, 'timestamp': f'2026-11-30T10:{i * 3:02d}:00'} for i in range(12)
+] + [
+    {'sender_id': 'M', 'receiver_id': 'X', 'amount': 4800, 'timestamp': f'2026-11-30T10:{i * 3 + 1:02d}:00'} for i in range(12)
+]
+
+
+def test_score_gives_a_probability_and_the_model_version(client):
+    r = client.post('/score', json={'account_id': 'M', 'payments': PAYMENTS})
+    assert r.status_code == 200
+    body = r.json()
+    assert 0 <= body['probability'] <= 1
+    assert body['model_version'] == main.MODEL_VERSION
+    assert body['flagged'] == (body['probability'] >= main.CUTOFF)
+
+
+def test_score_ranks_a_mule_above_an_ordinary_account(client):
+    ordinary = [{'sender_id': 'A', 'receiver_id': 'B', 'amount': 300, 'timestamp': '2026-11-30T09:00:00'}]
+    mule = client.post('/score', json={'account_id': 'M', 'payments': PAYMENTS}).json()['probability']
+    plain = client.post('/score', json={'account_id': 'B', 'payments': ordinary}).json()['probability']
+    assert mule > plain
+
+
+def test_score_matches_the_batch_features_for_the_same_payments(client):
+    df = pd.DataFrame(PAYMENTS)
+    batch = main.MODEL.predict_proba(build_features(df)[FEATURES])[:, 1]
+    expected = float(pd.Series(batch, index=build_features(df).index)['M'])
+    assert client.post('/score', json={'account_id': 'M', 'payments': PAYMENTS}).json()['probability'] == pytest.approx(expected, abs=1e-4)
+
+
+def test_score_refuses_an_unknown_account_and_empty_input(client):
+    assert client.post('/score', json={'account_id': 'ZZZ', 'payments': PAYMENTS}).status_code == 404
+    assert client.post('/score', json={'account_id': 'M', 'payments': []}).status_code == 422
+    assert client.post('/score', json={'account_id': 'M'}).status_code == 422
+
+
+def test_score_accepts_times_with_a_zone(client):
+    zoned = [{**p, 'timestamp': p['timestamp'] + 'Z'} for p in PAYMENTS]
+    a = client.post('/score', json={'account_id': 'M', 'payments': zoned}).json()['probability']
+    b = client.post('/score', json={'account_id': 'M', 'payments': PAYMENTS}).json()['probability']
+    assert a == pytest.approx(b, abs=1e-4)

@@ -118,3 +118,26 @@ def test_rule_score_matches_the_app_formula(mule_world):
     # SQL (api/db/migrations/004): 35*3/20 + 25*(97-50)/50 + 25*3/10 + 0 = 5.25 + 23.5 + 7.5 = 36.25
     assert rule_score(mule_world).loc['M'] == 36
     assert rule_score(mule_world).loc['N'] == 0
+
+
+def test_window_ignores_payments_outside_it():
+    rows = [
+        ('A', 'M', 1000, '2026-11-01 10:00'),   # 29 days before: outside a 7-day window
+        ('B', 'M', 1000, '2026-11-30 10:00'),
+        ('M', 'X', 900, '2026-11-30 10:10'),
+        ('C', 'M', 1000, '2026-12-05 10:00'),   # after as_of
+    ]
+    f = build_features(payments(rows), as_of='2026-11-30 12:00', window='7D')
+    assert f.loc['M', 'senders'] == 1 and f.loc['M', 'payments_in'] == 1
+    assert 'C' not in f.index and 'A' not in f.index
+
+
+def test_window_features_equal_batch_features_when_nothing_is_cut_off():
+    # The scoring worker sees the window; the batch sees everything. Same payments, same numbers.
+    rows = [
+        ('A', 'M', 1000, '2026-11-30 10:00'), ('B', 'M', 1500, '2026-11-30 10:10'),
+        ('M', 'X', 2300, '2026-11-30 10:30'), ('X', 'Y', 2000, '2026-11-30 11:00'),
+    ]
+    batch = build_features(payments(rows))
+    live = build_features(payments(rows), as_of='2026-11-30 12:00', window='7D')
+    pd.testing.assert_frame_equal(batch.sort_index(), live.sort_index(), rtol=1e-9)

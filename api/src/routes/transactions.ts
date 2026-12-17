@@ -15,11 +15,18 @@ router.get('/', logActivity('search_payments', (req) => String(req.query.search 
     const search = req.query.search as string || '';
 
     let queryStr = `
-      SELECT t.*, 
-        CASE WHEN t.amount > 100000 THEN 'High'
+      SELECT t.*,
+        COALESCE(sc.tier, CASE WHEN t.amount > 100000 THEN 'High'
              WHEN t.amount > 50000 THEN 'Medium'
-             ELSE 'Low' END as risk_level
-      FROM transactions t WHERE ${paymentInOrg('t', '$1')}
+             ELSE 'Low' END) as risk_level,
+        (sc.tier IS NOT NULL) AS scored
+      FROM transactions t
+      LEFT JOIN LATERAL (
+        -- the riskier of the payment's two scored accounts
+        SELECT (ARRAY_AGG(s.tier ORDER BY CASE s.tier WHEN 'High' THEN 0 WHEN 'Medium' THEN 1 ELSE 2 END))[1] AS tier
+        FROM transaction_scores s WHERE s.txn_id = t.transaction_id
+      ) sc ON true
+      WHERE ${paymentInOrg('t', '$1')}
     `;
     const params: any[] = [orgOf(req)];
     let countQueryStr = `SELECT COUNT(*) FROM transactions t WHERE ${paymentInOrg('t', '$1')}`;

@@ -2,7 +2,8 @@
 
 Scores every account in PostgreSQL with the trained mule model (train.py) every
 5 minutes, saves the probabilities to model_results and refreshes the app's
-suspect scores (account_risk), which blend them with the rule score.
+suspect scores (account_risk), which blend them with the rule score. That batch is the
+reconciliation pass: live scoring is POST /score, called by the API's scoring worker.
 
   uvicorn main:app --port 8000
 """
@@ -21,7 +22,7 @@ import pandas as pd
 import pg8000.native
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from features import FEATURES, build_features
 
@@ -32,6 +33,11 @@ RESCORE_SECONDS = 5 * 60
 MODEL = joblib.load(HERE / 'models' / 'mule_model.joblib')
 INFO = json.loads((HERE / 'models' / 'model_info.json').read_text())
 CUTOFF = INFO['cutoff']
+MODEL_VERSION = f"{INFO['model']}@{INFO['trained_at']}"
+# One account at a time: threads inside the forest cost more than they save, and /score
+# answers many requests at once.
+if hasattr(MODEL, 'n_jobs'):
+    MODEL.n_jobs = 1
 
 # Latest scoring run, kept for /analyze-account.
 state = {'features': None, 'prob': None, 'scored_at': None, 'error': None}
@@ -88,7 +94,9 @@ def rescore_forever():
 
 @asynccontextmanager
 async def lifespan(_app):
-    threading.Thread(target=rescore_forever, daemon=True).start()
+    # RESCORE=0 for extra copies that only answer /score (uvicorn --workers N): one copy does the batch.
+    if os.getenv('RESCORE', '1') != '0':
+        threading.Thread(target=rescore_forever, daemon=True).start()
     yield
 
 
@@ -149,11 +157,56 @@ def risk_level(p: float) -> str:
     return 'Critical' if p >= 0.9 else 'High' if p >= CUTOFF else 'Medium' if p >= 0.4 else 'Low'
 
 
+class Payment(BaseModel):
+    sender_id: str
+    receiver_id: str
+    amount: float
+    timestamp: datetime
+
+
+class ScoreInput(BaseModel):
+    account_id: str
+    # The recent payments of the account and of the accounts it deals with. The features are
+    # computed here, with the same code as training, so the worker has no copy of them.
+    payments: list[Payment] = Field(max_length=5000)
+    as_of: datetime | None = None
+    window_days: float = 7
+
+
+def naive_utc(times: pd.Series) -> pd.Series:
+    """Times with or without a zone -> UTC without one, the form the payments table uses."""
+    t = pd.to_datetime(times)
+    return t.dt.tz_convert('UTC').dt.tz_localize(None) if t.dt.tz is not None else t
+
+
+@app.post('/score')
+def score(req: ScoreInput):
+    """Mule probability of one account from its recent payments. Used by the scoring worker."""
+    tx = pd.DataFrame([p.model_dump() for p in req.payments], columns=['sender_id', 'receiver_id', 'amount', 'timestamp'])
+    if tx.empty:
+        raise HTTPException(status_code=422, detail='No payments given')
+    tx['timestamp'] = naive_utc(tx['timestamp'])
+    as_of = None if req.as_of is None else naive_utc(pd.Series([req.as_of]))[0]
+    feats = build_features(tx, as_of=as_of, window=pd.Timedelta(days=req.window_days))
+    if req.account_id not in feats.index:
+        raise HTTPException(status_code=404, detail='Account is not in the payments given')
+    p = float(MODEL.predict_proba(feats.loc[[req.account_id], FEATURES])[:, 1][0])
+    return {
+        'account_id': req.account_id,
+        'probability': round(p, 4),
+        'risk_level': risk_level(p),
+        'flagged': p >= CUTOFF,
+        'model_version': MODEL_VERSION,
+        'cutoff': CUTOFF,
+    }
+
+
 @app.get('/health')
 def health():
     return {
         'status': 'ok' if state['error'] is None else 'error',
         'model': INFO['model'],
+        'model_version': MODEL_VERSION,
         'trained_at': INFO['trained_at'],
         'cutoff': CUTOFF,
         'test_metrics': INFO['test_metrics'],
