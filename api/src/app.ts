@@ -13,6 +13,7 @@ import analysisRoutes from './routes/analysis';
 import networkRoutes from './routes/networks';
 import evidenceRoutes from './routes/evidence';
 import modelRoutes from './routes/model';
+import ingestRoutes from './routes/ingest';
 import meRoutes from './routes/me';
 import adminRoutes from './routes/admin';
 import { identifyInvestigator, requireInvestigator, requireRole } from './middleware/user';
@@ -39,6 +40,9 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
     res.json({ status: 'ok', service: 'MuleGraph API' });
   });
 
+  // Payment intake for services (a bank's switch, the simulator). Its own key, not a person's sign-in.
+  app.use('/api/ingest', ingestRoutes);
+
   // Every other /api route needs a signed-in investigator with a verified email
   // (the same Firebase account works on web and mobile).
   app.use('/api/', identifyInvestigator, requireInvestigator);
@@ -64,8 +68,9 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   // Simulation routes
   app.use('/api/simulate', requireRole(SIMULATOR_USERS));
   app.post('/api/simulate/start', (req: Request, res: Response) => {
-    startSimulation();
-    res.json({ message: 'Simulation started' });
+    const scenario = req.body?.scenario === 'ring' ? 'ring' : 'normal';
+    startSimulation(scenario);
+    res.json({ message: scenario === 'ring' ? 'Mule ring injected' : 'Simulation started' });
   });
 
   app.post('/api/simulate/stop', (req: Request, res: Response) => {

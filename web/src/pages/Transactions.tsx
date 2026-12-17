@@ -88,7 +88,7 @@ const Transactions: React.FC = () => {
     <Box>
       <PageHeader
         title="Transactions"
-        description="Every recorded payment, newest first. The band reflects the amount only, not a model score."
+        description="Every recorded payment, newest first. Payments scored as they arrived show the risk of the riskier account; older ones show a band by amount only, marked by amount."
         actions={
           <>
             <TextField
@@ -125,7 +125,7 @@ const Transactions: React.FC = () => {
                 <TableCell>Sender Account</TableCell>
                 <TableCell>Receiver Account</TableCell>
                 <TableCell align="right">Amount (INR)</TableCell>
-                <TableCell sx={{ pr: 2.5 }}>Amount Band</TableCell>
+                <TableCell sx={{ pr: 2.5 }}>Risk</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -145,7 +145,7 @@ const Transactions: React.FC = () => {
                     <TableCell data-testid={`transactions-cell-sender-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>{tx.sender_id}</TableCell>
                     <TableCell data-testid={`transactions-cell-receiver-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>{tx.receiver_id}</TableCell>
                     <TableCell data-testid={`transactions-cell-amount-${tx.transaction_id}`} align="right" sx={{ ...monoText, fontWeight: 600, whiteSpace: 'nowrap' }}>₹{parseFloat(tx.amount).toLocaleString()}</TableCell>
-                    <TableCell data-testid={`transactions-cell-risk-${tx.transaction_id}`} sx={{ pr: 2.5 }}>{getRiskChip(tx.risk_level)}</TableCell>
+                    <TableCell data-testid={`transactions-cell-risk-${tx.transaction_id}`} sx={{ pr: 2.5 }}>{getRiskChip(tx.risk_level)}{tx.scored === false && <Box component="span" sx={{ ml: 1, fontSize: '0.75rem', color: 'text.secondary' }}>by amount</Box>}</TableCell>
                   </TableRow>
                 ))
               )}

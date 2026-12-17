@@ -28,7 +28,9 @@ flowchart LR
   N4J[("Neo4j<br/>payment graph")]
   ML["ML service<br/>FastAPI + scikit-learn<br/>:8000"]
   GEN["Data generator<br/>data_generator/generate_data.py"]
-  SIM["Live simulator<br/>api/src/services/simulator.ts"]
+  SIM["Simulator / ingest client<br/>api/src/services/simulator.ts"]
+  RS[["Redis Streams<br/>txn.events, alerts.events"]]
+  WK["Scoring worker + graph writer<br/>api/src/worker/"]
 
   W -- "ID token" --> FB
   A -- "ID token" --> FB
@@ -41,8 +43,14 @@ flowchart LR
   ML -- "every 5 min: read payments,<br/>write model_results" --> PG
   GEN --> PG
   GEN --> N4J
-  SIM --> PG
-  SIM --> N4J
+  SIM -- "POST /api/ingest/transactions" --> API
+  API -- "save payment, publish" --> RS
+  RS --> WK
+  WK -- "/score, 300 ms timeout" --> ML
+  WK -- "transaction_scores, alerts" --> PG
+  WK -- "[:PAID] edges" --> N4J
+  WK -- "scored payments, alerts" --> RS
+  RS -- "relay to Socket.IO rooms" --> API
 ```
 
 | Part | Folder | Entry point | Default port |
@@ -52,7 +60,9 @@ flowchart LR
 | API | `api/` | `api/src/index.ts`, `api/src/app.ts` | 5000 (`api/src/index.ts:10`) |
 | ML service | `ml/` | `ml/main.py` (`uvicorn main:app --port 8000`) | 8000 |
 | PostgreSQL | none | schema in `api/db/schema.sql` and `api/db/migrations/` | 5432 |
-| Neo4j | none | written by `data_generator/generate_data.py` and the simulator | 7687 |
+| Neo4j | none | written by `data_generator/generate_data.py` and the graph writer | 7687 |
+| Redis | none | `docker compose up -d redis`; the payment stream (`api/src/lib/streams.ts`) | 6379 |
+| Scoring worker | `api/src/worker/` | `api/src/worker/index.ts` (`npm run worker`) | none |
 | Data generator | `data_generator/` | `generate_data.py` | none |
 
 **Configuration.** Variable names only; the values live in local `.env` files that are not committed.
@@ -60,6 +70,9 @@ flowchart LR
 - **`api/.env`:** `PORT`, `PG_HOST`, `PG_PORT`, `PG_DATABASE`, `PG_USER`, `PG_PASSWORD`, `NEO4J_URI`,
   `NEO4J_USER`, `NEO4J_PASSWORD`, `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS_PATH` or
   `FIREBASE_SERVICE_ACCOUNT_BASE64`.
+  - Real-time scoring: `INGEST_API_KEY` (the key services send as `X-Ingest-Key`; ingest answers 503 without it),
+    `REDIS_URL` (default `redis://localhost:6379`), `ML_URL` (the worker's ML service, default `http://localhost:8000`),
+    `WORKER_ROLES` (`score`, `graph`, or both: the default).
   - Optional: `WEB_ORIGIN` (default `http://localhost:5173`, `api/src/app.ts`), `ML_SERVICE_URL` (default
     `http://127.0.0.1:8000`, `api/src/routes/analysis.ts`), and `FIREBASE_AUTH_EMULATOR_HOST` for QA.
 - **`ml/main.py`:** reads `api/.env` for the database (`ml/main.py`, `load_dotenv(HERE.parent / 'api' / '.env')`).
@@ -94,14 +107,17 @@ The Reports page has no PDF generator: "Print / save as PDF" opens the browser's
    injects two "task scam" rings and one "investment scam" ring (`generate_data.py`).
    - Payments go to PostgreSQL `transactions` (`load_postgres`).
    - Accounts and payments go to Neo4j as `(:Account {id, name, upi_id, is_mule, role})` nodes and
-     `[:TRANSFERRED_TO]` relationships (`load_neo4j`).
+     `[:PAID {txn_id, amount, ts}]` relationships (`load_neo4j`).
    - Names and UPI IDs are fake (Faker).
-2. **Live payments.** On Start Live Simulation (web Dashboard or Dataset page), `POST /api/simulate/start` runs
-   `api/src/services/simulator.ts` every 3 seconds. Each run:
-   - inserts one payment into PostgreSQL;
-   - adds it to Neo4j as `[:SENT]`;
-   - gives it a risk level from the amount (above ₹80,000 High, above ₹40,000 Medium);
-   - broadcasts it as the Socket.IO event `new_transaction`.
+2. **Live payments.** A bank's payment switch (or the simulator) sends each payment to
+   `POST /api/ingest/transactions` with the service key. The API (`api/src/services/ingest.ts`):
+   - saves it in `transactions` once (`transaction_id` is unique, so a repeat is not stored twice);
+   - puts it on the Redis stream `mg:txn.events`.
+
+   The scoring worker and the graph writer take it from there (§3.2). On Start Live Simulation (web Dashboard
+   or Dataset page) `POST /api/simulate/start` makes `simulator.ts` send one random payment every 3 seconds
+   through the same endpoint code. `POST /api/simulate/start` with `{"scenario": "ring"}` injects one mule ring
+   (10 payers, a hub, a cash-out account) for a demo.
 3. **Training data for the ML model.** These are separate CSV "worlds" in `ml/data/`, made by `ml/simulate.py`
    and `ml/export_original_worlds.py`. They are used only for training and evaluation, not by the running app
    (`ML_TRAINING_SUMMARY.md` §3).
@@ -116,6 +132,46 @@ flowchart LR
   MR --> AR
   AR --> UI["Score, tier and reasons<br/>shown on web + Android"]
 ```
+
+**Two ways accounts get scored.** The path below is the 5-minute batch over all accounts. It now also serves as the
+reconciliation pass. New payments are scored one by one, as they arrive:
+
+```mermaid
+flowchart LR
+  I["POST /api/ingest/transactions"] --> TX[("transactions")]
+  I --> S[["mg:txn.events"]]
+  S --> W["scoring worker"]
+  W --> RW["Redis: 7-day window per account"]
+  W --> RULE["rule score (7 days)"]
+  W --> ML["ML /score, 300 ms"]
+  RULE --> B["blend + graph boost"]
+  ML --> B
+  B --> TS[("transaction_scores")]
+  B --> AL[("alerts: one per account")]
+  AL --> E[["mg:alerts.events"]] --> API["API relay to Socket.IO"]
+  S --> G["graph writer"] --> N["Neo4j [:PAID]"]
+```
+
+1. **Worker** (`api/src/worker/scorer.ts`). For each payment, and for each of its two accounts: keep the account's
+   last 7 days of payments in Redis (`state.ts`); compute the rule score over that window (`scoring.ts`, same
+   formula as the SQL view); ask the ML service for the mule probability; blend; save a `transaction_scores` row.
+2. **ML call** (`ml.ts`, `ml/main.py` `POST /score`). The worker sends the account's recent payments plus its
+   counterparties' (up to 10 accounts, 15 payments each, and the account's own newest 100); the service builds the 19 features with the same
+   `build_features` used for training and answers with a probability and the model version. 300 ms timeout; after 5
+   failures in a row the worker stops asking for 5 s. A timeout gives `score_source = 'rules_only'`.
+   An account with fewer than 3 payments in the window is not sent to the model (`little_history`): its features
+   would say little, and it saves most of the model calls.
+3. **Blend** (`scoring_config`, version 1): `(0.4 × rule + 0.6 × 100 × probability)`, or the rule score alone with
+   no probability. Add up to 15 points when the account's counterparties already have live alerts (3 or more: full
+   marks). **High ≥ 70, Medium ≥ 40.** These are the weights and thresholds of `scoring_config`, read every 30 s.
+4. **Alert.** High or Medium makes one `alerts` row per account; the next hit updates it (hit count, highest score,
+   tier up, amount received in 7 days, `priority = score × log10(1 + amount) `, without the plan's recency factor, which the
+   queue will apply when it is built in Phase 3).
+5. **Graph writer** (`graphWriter.ts`): its own consumer group, so it never slows scoring. If Neo4j is down it
+   keeps retrying, with no limit; scoring goes on.
+6. **Crashes.** A message is acknowledged only after handling. A message nobody acknowledged for 30 s is handed to a
+   running worker; after 10 failed tries the scorer moves it to `mg:txn.dead`. Every 60 s the worker also puts
+   payments older than 30 s that have no score back on the stream.
 
 - **Rule score** (`api/db/migrations/003_account_risk.sql:4-11`), out of 100:
   - many senders: up to 35;
@@ -203,7 +259,8 @@ sequenceDiagram
 
 | Event | Sent by | Payload | Who reacts |
 |---|---|---|---|
-| `new_transaction` | `api/src/services/simulator.ts` | masked payment row + `risk_level`, sent only to the two accounts' organisations (and Admin, Auditor) | Web Dashboard: payment list, trend, alerts. Android: High/Critical payment notifications, grouped, at most one every 30 s (`mobile/lib/services/live_alerts.dart`) |
+| `new_transaction` | `api/src/services/relay.ts`, from the worker's `txn.scored` event | masked payment row + `risk_level` (the worker's tier for the riskier account), sent only to the two accounts' organisations (and Admin, Auditor) | Web Dashboard: payment list, trend, alerts. Android: High/Critical payment notifications, grouped, at most one every 30 s (`mobile/lib/services/live_alerts.dart`) |
+| `alert_created`, `alert_updated` | `api/src/services/relay.ts`, from the worker | `{alert_id, org_id, account_id, tier, score, priority, hit_count, status}`, to the same rooms as cases (case readers of that organisation, Admin, Auditor) | Nothing yet: the alert queue screens come in Phase 3 |
 | `case_created` | `api/src/routes/incidents.ts` | `{ case_id }` only | Sent only to the case's organisation (and Admin, Auditor). Web and Android case lists refresh. Android notifies about cases opened by others |
 
 The Socket.IO handshake requires a verified Firebase ID token, and a sender's role and organisation decide which rooms the socket joins (`api/src/realtime.ts`).
@@ -222,7 +279,7 @@ Status key:
 |---|---|---|---|
 | Landing `/` | Public intro page with a Three.js 3D hero and scroll effects | none | Static |
 | Login `/login`, Verify email | Email/password and Google sign-in, sign-up, email verification | Firebase | Real |
-| Overview `/dashboard` | Totals, weekly payments, risk tiers, recent payments, live alerts, start/stop simulation | `/dashboard/*`, `/accounts/search` | Real. Payment labels are amount bands, not model scores |
+| Overview `/dashboard` | Totals, weekly payments, risk tiers, recent payments, live alerts, start/stop simulation | `/dashboard/*`, `/accounts/search` | Real. Payments that came through the ingest endpoint carry the worker's tier; older payments are labelled "by amount" on the Transactions page |
 | Transactions `/transactions` | Paged and searchable payments | `/transactions` | Real. Download saves the listed payments as CSV |
 | Cases `/cases` | All cases or "my cases", status and amount-band filters, create a case | `/incidents` | Real. The band comes from the reported amount, not the model |
 | Investigation `/investigations/:id` | Account facts, first seen, score, history, network graph and the model explanation | `/accounts/:id`, `/network`, `/timeline`, `/analysis/:id` | Real. An unscored account shows no score |
@@ -232,8 +289,11 @@ Status key:
 | Evidence `/evidence` | Hash a file in the browser and check it against registered evidence: Match, No match or Could not check | `/evidence/verify` | Real. There is no screen to register evidence yet |
 | Reports `/reports` | Printable account report: score, tier, reasons and network graph | `/accounts/:id`, `/network` | Real. Saved as PDF through the print dialog |
 | Analytics `/analytics` | The live model, its test results and the models it was compared with | `/model/metrics` | Real. The results are on synthetic data, and the page says so |
-| Dataset `/dataset` | Start/stop the live simulator | `/simulate/*` | Real |
-| Settings `/settings` | Signed-in profile and recent sign-ins | `/me`, `/me/summary` | Real |
+| Dataset `/dataset` | Start/stop the live simulator, inject a mule ring | `/simulate/*` | Real |
+| Settings `/settings` | Signed-in profile, recent sign-ins, your work (cases, reports, recently viewed accounts) | `/me`, `/me/summary` | Real |
+| Check UPI `/check-upi` | Look up a UPI or account ID; recent checks come from the server's audit log | `/accounts/lookup`, `/me/recent-checks` | Real. Same as the Android tab |
+| Alerts `/alerts` | Fast cash-out and fan-in signals with filters | `/dashboard/alerts` | Real |
+| Your activity `/activity` | Your own audit trail, paged | `/me/activity` | Real |
 
 ### 4.2 Android app (`mobile/lib/screens/`)
 
@@ -249,18 +309,21 @@ case notifications. Home shows the role and organisation. The look follows the w
 | Splash, Onboarding, Login, Create account, Forgot password, Verify email | Firebase sign-in and sign-up | Firebase |
 | Lock screen | Face, fingerprint or PIN check when the app opens or returns from the background | none (`local_auth`) |
 | Home (`dashboard_screen.dart`) | Volume, payment and account totals, weekly bars, high-risk accounts, recent payments, open cases | `/dashboard/*`, `/accounts/search`, `/incidents` |
-| Check UPI | Look up a UPI or account ID and open the account | `/accounts/lookup` |
+| Check UPI | Look up a UPI or account ID and open the account; recent checks come from the server | `/accounts/lookup`, `/me/recent-checks` |
 | Mule rings (`graph_screen.dart`) | Ranked suspects by tier, with search | `/accounts/search` |
 | Alerts | Fast cash-out and fan-in signals | `/dashboard/alerts` |
-| Payments | Paged payment list with search | `/transactions` |
+| Payments | Paged payment list with search; share the list as CSV | `/transactions` |
 | Account investigation | Score, reasons, money in and out, who paid it and who it paid, links to the screens below | `/accounts/:id`, `/network`, `/timeline` |
 | Account network / Account timeline | Graph and payment history of one account | `/accounts/:id/network`, `/timeline` |
 | AI explanation | Model probability and reasons; "not scored" when the model hasn't scored the account | `/analysis/:id` |
 | Investigation report | Full report on screen, shared through the phone's share sheet | uses already loaded data |
-| Cases / Case details | Case list and details | `/incidents` |
+| Cases / Case details | Case list with status and amount-band filters, and details | `/incidents` |
 | Report incident | Open a case | `/incidents` (POST) |
 | Evidence check | Pick a file, compute SHA-256 on the phone, check for a match | `/evidence/verify` |
 | Profile & settings, Activity | Own case counts and activity history, app lock timing | `/me/summary`, `/me/activity` |
+| Model analytics | The live model and its test results | `/model/metrics` |
+| Simulator (simulator users only) | Start/stop the simulator, inject a mule ring | `/simulate/*` |
+| Users and roles (admin only) | Change roles, organisation and active flag; create organisations | `/admin/users`, `/admin/organizations` |
 
 **Device features:**
 - private live notifications (`mobile/lib/services/live_alerts.dart`);
@@ -285,29 +348,35 @@ case notifications. Home shows the role and organisation. The look follows the w
 | evidence | `POST /`, `GET /verify`, `GET /:id` | SHA-256 registry |
 | networks | `GET /:id` | Neo4j |
 | admin | `GET /users`, `PATCH /users/:id`, `GET /organizations`, `POST /organizations` | Admin only. Gives roles and organisations, enables or disables users, audited |
-| simulate | `POST /api/simulate/start`, `/stop` | Live simulator |
+| ingest | `POST /api/ingest/transactions` | Payment intake for services. Not a person's sign-in: the `X-Ingest-Key` header. One payment or `{transactions: [...]}` up to 200. Answers 202 with counts, 503 if the stream is down (retry is safe) |
+| simulate | `POST /api/simulate/start` (optional `{"scenario": "ring"}`), `/stop` | Demo traffic through the ingest path |
 
 ---
 
 ## 5. Data model
 
-**PostgreSQL** (`api/db/schema.sql`, then migrations 002–007 in `api/db/migrations/`):
+**PostgreSQL** (`api/db/schema.sql`, then migrations 002–008 in `api/db/migrations/`):
 
 | Table | Holds |
 |---|---|
 | `organizations` | Banks and agencies: name, type, UPI handles; one default (migration 007) |
 | `accounts` | Account to organisation, matched by UPI handle, otherwise the default organisation (migration 007) |
 | `users` | People (Firebase UID, name, email, role, organisation, active). No role until an Admin gives one |
-| `transactions` | Payments: sender, receiver, amount, time, UPI ID |
+| `transactions` | Payments: sender, receiver, amount, time, UPI ID; `ingested_at` and `channel` for payments from the ingest endpoint (migration 008) |
+| `transaction_scores` | One row per payment and account: rule score, model probability, graph boost, blended score, tier, reasons, model version, `score_source` (`blend`, `rules_only`, `little_history`), `latency_ms` (migration 008) |
+| `scoring_config` | Blend weights, tier thresholds, graph boost; one active row (migration 008) |
+| `alerts` | One live alert per account: tier, score, amount at risk, priority, status, assignee, hit count. Filled by the worker; the queue, assign and dismiss routes come in Phase 3 (migration 008) |
 | `incidents` | Cases: `case_id`, suspect account (`user_id`), type, description, amount, status, `created_by`, `org_id` (migration 002, 006, 007) |
 | `evidence` | Registered evidence files by SHA-256, linked to a case |
 | `model_results` | ML probability per account and scoring run (migration 004) |
 | `account_risk` | Materialized view: rule score, ML probability, blended score, tier, reasons, money facts (migrations 003, 004) |
 | `audit_logs` | Every investigator action (migration 005) |
-| `ml_results`, `investigations`, `reports`, `alerts` | Defined but not used. Their API routes were removed because they ignored organisations; the tables stay until Phase 3 |
+| `ml_results`, `investigations`, `reports` | Defined but not used. Their API routes were removed because they ignored organisations; the tables stay until Phase 3 |
 
-**Neo4j:** `(:Account {id, name, upi_id, is_mule, role})` nodes, connected by `[:TRANSFERRED_TO]` from the
-generator and `[:SENT]` from the simulator.
+**Neo4j:** `(:Account {id, name, upi_id, is_mule, role})` nodes, connected by `[:PAID {txn_id, amount, ts}]`, written
+by the graph writer and the generator. A graph made before Phase 2 has `[:TRANSFERRED_TO]` and `[:SENT]` edges: run
+`cd api && npm run unify-graph` once to turn them into `[:PAID]`. `is_mule` and `role` are the generator's answer key
+and are still on the generated nodes.
 
 **ML features** (19, `ml/features.py:14`, listed in `ml/models/model_info.json`): `senders`, `receivers`,
 `payments_in`, `payments_out`, `log_received`, `log_sent`, `paid_out_ratio`, `quick_count`, `quick_ratio`,
@@ -425,6 +494,36 @@ Firebase security rules and API-key restrictions, not by secrecy, so they should
 rather than treated as leaked passwords. Every Critical and High finding has a decision in
 [docs/security-triage.md](docs/security-triage.md).
 
+### 9.1b Phase 2 load test (`test-results/phase2-load-test.txt`)
+
+20 payments per second for 5 minutes (6,001 payments, 12,002 scores) through `POST /api/ingest/transactions`, on one
+laptop with API, worker, 8 ML copies, Redis, PostgreSQL, Neo4j and k6 all running (`scripts/loadtest/`, run `final20c`):
+
+| Measure | Result |
+|---|---|
+| Payments lost (saved but never scored) | 0 of 6,001 |
+| HTTP answers other than 202 | 0 |
+| Payment accepted to score saved, p50 / p95 / p99 | 118 ms / 467 ms / 682 ms |
+| Payment accepted to alert event published (1,989 scores raised or updated an alert), p50 / p95 / p99 | 122 ms / 534 ms / 799 ms |
+| Scores that used the model | 6,715 of 8,101 that were eligible (83%) |
+| Scores that fell back to rules because the ML service took over 300 ms | 1,386 (17%) |
+| Scores with under 3 payments of history (rules only by design) | 3,901 |
+
+The target was p95 payment-to-alert under 2 s. **That is met, but the measurement stops before the Socket.IO hop**:
+the time to reach a browser or phone was not measured. Earlier runs on the same machine, before the fixes in
+the next paragraph, had the model answering in time for as little as 10% of eligible scores.
+
+What the run needed: several ML copies (`uvicorn --workers 8`, one thread each: `OMP_NUM_THREADS=1`, and only one
+copy listening on the port: a second copy left over from a test shared it and halved the throughput), a 5-second
+memo of the model's answer for busy accounts, and sending the model only the newest 100 payments of the account and
+the 10 latest of each of 10 counterparties. The model costs about 90 ms of CPU per call, mostly feature building (about
+50 ms) and the forest (about 27 ms), so it limits throughput. Stopping the ML service gave rules-only scores and
+alerts without errors (checked live and in `api/tests/worker.test.ts`). Stopping Neo4j was **not** tried live (the
+Neo4j here is the developer's own); the graph writer has its own consumer group and is tested to fail without
+touching scoring.
+
+Not measured: 50 payments per second, and a run with the web app connected.
+
 ### 9.2 Unit-test and check files (`test-results/`, all from 2026-12-17)
 
 | File | Contents | Result |
@@ -467,7 +566,7 @@ not in this folder, so their results are **not verified here**.
 1. **No victim or complainant details.** Victims exist in the data only as accounts that paid into a mule. A case
    has no field for the person who reported it. Android shows the top payers of an account; web doesn't.
 2. **Neo4j down.** The API builds account networks from PostgreSQL instead. Account names are then not shown.
-3. **Live payments are not scored one by one.** Their risk label comes from the amount alone.
+3. **Payments from before Phase 2 have no score.** They show an amount band marked "by amount". Only payments that came through the ingest endpoint are scored one by one.
 4. **Android has not been run against the Phase 1 API.** The unit tests pass (65), but the Appium suite was not re-run after the role gate and the redesign. Docker, Postgres and the emulator stack were not available when the changes were made.
 5. **No evidence upload.** Evidence can be checked, but only the API can register it.
 6. **An old database password is in the git history** of `data_generator/generate_data.py`. The code now reads
@@ -476,6 +575,15 @@ not in this folder, so their results are **not verified here**.
    need Firebase Cloud Messaging.
 8. **ML caveats** (§6).
 9. **Graph cases are untested here.** 32 browser and 4 API cases need Neo4j in Docker and are reported as blocked.
+10. **Phase 2 differs from the plan in these ways:** `POST /score` takes an account's recent payments and builds the
+    features itself (the plan said a feature vector), so there is one feature definition and no copy in Node;
+    `POST /explain` and SHAP wait for Phase 4; the alert has no 24-hour window or SLA yet (one live alert per account;
+    the queue, assign, snooze and dismiss routes are Phase 3); alert priority has no recency factor yet; the plan's
+    `rebuild-graph` script is replaced by `npm run unify-graph`, which converts the old edges and keeps the node
+    properties (the generator's `is_mule` and `role` are still on generated nodes); the web app has no Dockerfile
+    (it runs with `npm run dev`); the k6 latency check is not in GitHub Actions yet; the worker's Redis
+    tests run in CI against a Redis service but the load test does not.
+11. **Docker images and `docker compose up --build` were not run as a whole.** Only Redis was started from the compose file.
 
 ---
 
@@ -486,14 +594,19 @@ Start the pieces in this order:
 1. **PostgreSQL and Neo4j** (Neo4j Desktop). For a new, empty database run `cd api && npx ts-node scripts/initDB.ts`: it
    applies `api/db/schema.sql` and every migration. Never run it on a database with data.
 2. **Seed data (optional):** `cd data_generator && python generate_data.py`.
-3. **API:** `cd api && npm install && npm run dev` (port 5000).
-4. **ML service:** `cd ml && pip install -r requirements.txt && uvicorn main:app --port 8000`. It loads
-   `ml/models/mule_model.joblib` and scores accounts every 5 minutes.
-5. **Web:** `cd web && npm install && npm run dev`, then open http://localhost:5173.
-6. **Android, USB phone:**
+3. **Redis:** `docker compose up -d redis`.
+4. **API:** `cd api && npm install && npm run dev` (port 5000). Set `INGEST_API_KEY` in `api/.env` to turn on ingest.
+5. **Scoring worker:** `cd api && npm run worker`. Without it payments are saved but not scored.
+6. **ML service:** `cd ml && pip install -r requirements.txt && uvicorn main:app --port 8000`. It loads
+   `ml/models/mule_model.joblib` and scores accounts every 5 minutes. For live load run extra copies for the worker:
+   `RESCORE=0 OMP_NUM_THREADS=1 uvicorn main:app --port 8001 --workers 8` (one copy on that port only) and point `ML_URL` at it.
+7. **Web:** `cd web && npm install && npm run dev`, then open http://localhost:5173.
+8. **Android, USB phone:**
    1. `adb reverse tcp:5000 tcp:5000`
    2. `cd mobile && flutter run --dart-define=API_BASE_URL=http://localhost:5000/api`
-7. **Live data:** press **Start Live Simulation** on the web Overview page.
+9. **Live data:** press **Start Live Simulation** on the web Overview page, or `python scripts/send_ring.py --key <INGEST_API_KEY>` to send a mule ring.
+
+`docker compose up --build` starts PostgreSQL, Neo4j, Redis, the API, the worker and the ML service together (it does not run the migrations: run `initDB.ts` against it once).
 
 For tests in an isolated environment, which never touches your own databases, use `automation/env/qa-env.mjs`
 (see `automation/README.md`).

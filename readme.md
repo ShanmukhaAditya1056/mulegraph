@@ -16,6 +16,10 @@ There is a web app and an Android app. Both use the same API and the same sign-i
   bursts of payments), half from a Random Forest model. High is 70 and above, Medium 40 to 69.
 - **Reasons.** Each score lists what drove it, such as "9 senders" or "Pays out 96% of what it gets". The AI
   explanation page also shows which features stand out compared with other accounts.
+- **Scoring as payments arrive.** A payment sent to `POST /api/ingest/transactions` is saved, put on a Redis
+  stream and scored for both of its accounts by a worker: the rule score over the account's last 7 days, the model's
+  probability if the ML service answers within 300 ms (rules alone if not), and a small boost when the accounts it
+  deals with already have alerts. A High or Medium score raises one alert per account.
 - **Payment network.** An interactive graph of who paid an account and who it paid, with High and Medium accounts marked.
 - **Timeline.** Every payment of an account in order, with average holding time and bursts.
 - **Dashboard.** Totals, weekly volume, High accounts, rings of three or more linked suspects, and live payments.
@@ -31,12 +35,13 @@ There is a web app and an Android app. Both use the same API and the same sign-i
 |---|---|---|
 | `web/` | Web app | React, Vite, TypeScript, MUI, Recharts, Cytoscape.js |
 | `mobile/` | Android app | Flutter |
-| `api/` | API and live events | Node.js, Express, TypeScript, Socket.IO |
+| `api/` | API, live events, and the scoring worker (`api/src/worker/`) | Node.js, Express, TypeScript, Socket.IO, Redis Streams |
 | `ml/` | Scoring service | Python, FastAPI, scikit-learn |
 | `data_generator/` | Synthetic accounts and payments | Python |
 | `automation/` | Browser, Android, security and performance tests | Selenium, Appium, Vitest, k6 |
 
-PostgreSQL stores payments, cases and scores. Neo4j stores the payment graph; if it is down, the API builds the same
+PostgreSQL stores payments, cases and scores. Redis Streams carry each payment from the API to the scoring worker and
+the graph writer. Neo4j stores the payment graph; if it is down, the API builds the same
 one-step network from PostgreSQL. Firebase Authentication handles sign-in.
 
 [APPLICATION_OVERVIEW.md](APPLICATION_OVERVIEW.md) explains every part in detail, and
@@ -44,7 +49,7 @@ one-step network from PostgreSQL. Firebase Authentication handles sign-in.
 
 ## Run it locally
 
-You need Node.js 24 or later, Python 3.12 or later, PostgreSQL, Neo4j and a Firebase project with email and Google
+You need Node.js 24 or later, Python 3.12 or later, PostgreSQL, Neo4j, Redis (`docker compose up -d redis`) and a Firebase project with email and Google
 sign-in turned on.
 
 ### 1. API
@@ -63,6 +68,9 @@ NEO4J_USER=neo4j
 NEO4J_PASSWORD=your_password
 FIREBASE_PROJECT_ID=your_project_id
 FIREBASE_SERVICE_ACCOUNT_BASE64=your_service_account_json_in_base64
+INGEST_API_KEY=a_long_random_string     # the key a bank's payment switch sends as X-Ingest-Key
+REDIS_URL=redis://localhost:6379
+ML_URL=http://localhost:8000
 ```
 
 ```bash
@@ -72,7 +80,20 @@ npx ts-node scripts/initDB.ts   # a new, empty database only: creates the tables
 npm run dev
 ```
 
-Do not run `initDB.ts` on a database that already has data. One of the migrations recreates the audit log.
+Do not run `initDB.ts` on a database that already has data. One of the migrations recreates the audit log. To move an
+existing database to real-time scoring, run `api/db/migrations/008_realtime_scoring.sql` (it only adds tables and
+columns) and, for an existing Neo4j graph, `npm run unify-graph` once.
+
+In a second terminal start the scoring worker, which scores payments and writes them to Neo4j:
+
+```bash
+cd api
+npm run worker
+```
+
+`docker compose up --build` starts PostgreSQL, Neo4j, Redis, the API, the worker and the ML service together. The web
+app still runs with `npm run dev`. To see a mule ring become an alert, run
+`python scripts/send_ring.py --key <INGEST_API_KEY>`.
 
 ### 2. Synthetic data
 
@@ -136,7 +157,6 @@ their own database and sign-in emulator, never yours.
 
 Planned, **not built yet**. See [MULEGRAPH_2.0_PLAN.md](MULEGRAPH_2.0_PLAN.md).
 
-- Scoring each payment as it arrives
 - A full case workflow with approvals and a tamper-evident audit log
 - Graph neural networks, per-account explanations (SHAP) and evaluation on public datasets
 - A payee check before a payment is sent

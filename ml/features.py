@@ -5,6 +5,10 @@ so the model always sees accounts described the same way.
 
 Input: DataFrame with sender_id, receiver_id, amount, timestamp.
 Output: DataFrame indexed by account_id, one column per name in FEATURES.
+
+The batch rescoring, the training script and the live scoring worker (api/src/worker) all call
+build_features, so there is one definition of every feature. The worker passes the recent
+payments around one account and, optionally, the time window to look at (as_of, window).
 """
 import numpy as np
 import pandas as pd
@@ -21,10 +25,17 @@ FEATURES = [
 ]
 
 
-def build_features(tx: pd.DataFrame) -> pd.DataFrame:
+def build_features(tx: pd.DataFrame, as_of=None, window=None) -> pd.DataFrame:
+    """Features of every account in `tx`. With `as_of`, payments after that time are ignored; with
+    `window` (a timedelta or pandas offset string such as '7D') too, so are payments older than as_of - window."""
     tx = tx[['sender_id', 'receiver_id', 'amount', 'timestamp']].copy()
     tx['amount'] = tx['amount'].astype(float)
     tx['timestamp'] = pd.to_datetime(tx['timestamp'])
+    if as_of is not None:
+        as_of = pd.Timestamp(as_of)
+        tx = tx[tx['timestamp'] <= as_of]
+        if window is not None:
+            tx = tx[tx['timestamp'] >= as_of - pd.Timedelta(window)]
     tx = tx.sort_values('timestamp', kind='stable').reset_index(drop=True)
 
     accounts = pd.Index(pd.unique(pd.concat([tx['sender_id'], tx['receiver_id']])), name='account_id')
@@ -60,7 +71,7 @@ def build_features(tx: pd.DataFrame) -> pd.DataFrame:
     ])
     both['hour'] = both['timestamp'].dt.floor('h')
     f['peak_hour_payments'] = both.groupby(['account_id', 'hour']).size().groupby('account_id').max()
-    f['active_days'] = both.groupby('account_id')['timestamp'].apply(lambda s: s.dt.normalize().nunique())
+    f['active_days'] = both.assign(day=both['timestamp'].dt.normalize()).groupby('account_id')['day'].nunique()
     span = both.groupby('account_id')['timestamp'].agg(['min', 'max'])
     f['lifetime_hours'] = (span['max'] - span['min']).dt.total_seconds() / 3600
     f['night_share'] = both.assign(night=both['timestamp'].dt.hour < 5).groupby('account_id')['night'].mean()

@@ -82,7 +82,7 @@ const Dashboard: React.FC = () => {
       if (tx.risk_level === 'High' || tx.risk_level === 'Critical') {
         setLiveAlerts((prev) => {
           const newAlert = {
-            title: tx.risk_level === 'Critical' ? 'Very large payment' : 'Large payment',
+            title: 'High-risk payment',
             desc: `₹${parseFloat(tx.amount).toLocaleString()} • ${tx.sender_id || tx.upi_id}`,
             time: 'Just now',
             type: 'high',
@@ -264,7 +264,7 @@ const Dashboard: React.FC = () => {
           <Panel
             flush
             title="Recent transactions"
-            description="Newest payments; the band reflects the amount only"
+            description="Payments as they arrive, each with the risk the scoring worker gave the riskier of its two accounts"
             actions={
               <Button data-testid="dashboard-view-all-transactions" size="small" onClick={() => navigate('/transactions')}>
                 View all
@@ -280,7 +280,7 @@ const Dashboard: React.FC = () => {
                     <TableCell>Sender</TableCell>
                     <TableCell>Receiver</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell sx={{ pr: 3 }}>Amount band</TableCell>
+                    <TableCell sx={{ pr: 3 }}>Risk</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -314,7 +314,7 @@ const Dashboard: React.FC = () => {
         <Grid size={{ xs: 12, lg: 5 }}>
           <Panel
             title="Realtime alerts"
-            description="Large payments from the live stream"
+            description="Payments the worker scored High as they arrived"
             actions={simulating ? <Tag tone="seal">Live</Tag> : undefined}
             sx={{ height: '100%' }}
           >
@@ -322,7 +322,7 @@ const Dashboard: React.FC = () => {
               {liveAlerts.length === 0 && (
                 <Box component="li" data-testid="dashboard-alerts-empty" sx={{ py: 5, textAlign: 'center' }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 300, mx: 'auto' }}>
-                    Monitoring real-time stream. Large payments will appear here.
+                    Monitoring the live stream. High-risk payments will appear here.
                   </Typography>
                 </Box>
               )}

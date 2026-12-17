@@ -9,7 +9,12 @@ export default defineConfig({
     exclude: ['tests/load.test.ts'],
     globalSetup: ['tests/setup/database.ts'],
     setupFiles: ['tests/setup/mocks.ts'],
-    env: { PG_DATABASE: process.env.TEST_PG_DATABASE || 'mulegraph_test' },
+    env: {
+      PG_DATABASE: process.env.TEST_PG_DATABASE || 'mulegraph_test',
+      // Redis tests use database 15 and are skipped, with a note, when no Redis answers.
+      REDIS_URL: process.env.TEST_REDIS_URL || 'redis://localhost:6379/15',
+      INGEST_API_KEY: 'test-ingest-key',
+    },
     fileParallelism: false,
     testTimeout: 20000,
     onConsoleLog: () => false, // the API logs every query; keep test output readable
