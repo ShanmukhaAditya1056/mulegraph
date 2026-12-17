@@ -1,9 +1,10 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import '../services/access.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
+import 'account_explanation_screen.dart';
 import 'account_network_screen.dart';
+import 'account_report_screen.dart';
 import 'account_timeline_screen.dart';
 import 'report_incident_screen.dart';
 import '../widgets/test_ids.dart';
@@ -20,7 +21,7 @@ class AccountInvestigationScreen extends StatefulWidget {
 
 class _AccountInvestigationScreenState extends State<AccountInvestigationScreen> {
   final _api = ApiService();
-  _AccountData? _data;
+  AccountData? _data;
   Object? _error;
 
   @override
@@ -38,7 +39,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
         _api.fetchAccountTimeline(widget.accountId, limit: 8),
       ]);
       if (!mounted) return;
-      setState(() => _data = _AccountData.from(
+      setState(() => _data = AccountData.from(
             widget.accountId,
             results[0] as Map<String, dynamic>,
             (results[1] as List).cast<Map<String, dynamic>>(),
@@ -48,46 +49,6 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
       if (!mounted) return;
       setState(() => _error = e);
     }
-  }
-
-  Future<void> _shareReport(_AccountData d) async {
-    String people(List<_Counterparty> list) => list.isEmpty
-        ? '  none'
-        : list.take(3).map((c) => '  ${c.id}  ${formatRupees(c.total)}').join('\n');
-    final now = DateTime.now();
-    final user = FirebaseAuth.instance.currentUser;
-    final name = user?.displayName?.trim();
-    final sharedBy = [
-      if (name != null && name.isNotEmpty) name,
-      if (user?.email != null) (name != null && name.isNotEmpty) ? '(${user!.email})' : user!.email!,
-    ].join(' ');
-    final lines = [
-      'MuleGraph account report',
-      'Account: ${widget.accountId}',
-      if (d.upiId != null) 'UPI ID: ${d.upiId}',
-      '',
-      if (d.score != null) '${tierLabel(d.tier!)}: score ${d.score} of 100',
-      for (final r in d.reasons) '- $r',
-      if (d.score != null) '',
-      'Received: ${formatRupees(d.received)} from ${formatCount(d.uniqueSenders)} accounts',
-      'Paid out: ${formatRupees(d.sent)} to ${formatCount(d.uniqueReceivers)} accounts',
-      'Payments: ${formatCount(d.totalPayments)}',
-      if (d.firstSeen != null) 'First payment: ${dateTimeLabel(d.firstSeen!)}',
-      if (d.lastSeen != null) 'Last payment: ${dateTimeLabel(d.lastSeen!)}',
-      '',
-      'Largest payers:',
-      people(d.payers),
-      'Largest payees:',
-      people(d.payees),
-      '',
-      'Generated ${dateTimeLabel(now)} from the payments data.',
-      '',
-      'Shared by $sharedBy on ${dateTimeLabel(now)}.',
-      'Confidential: for fraud investigation only.',
-    ];
-    final result =
-        await SharePlus.instance.share(ShareParams(text: lines.join('\n'), subject: 'Account report: ${widget.accountId}'));
-    if (result.status != ShareResultStatus.dismissed) ApiService().logActivity('share_report', target: widget.accountId);
   }
 
   void _open(String accountId) {
@@ -109,8 +70,17 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
     );
   }
 
-  Widget _buildBody(_AccountData? d) {
+  Widget _buildBody(AccountData? d) {
     if (_error != null && d == null) {
+      // Accounts of other organisations answer 404, the same as an ID that doesn't exist.
+      if (_error is ApiException && (_error as ApiException).statusCode == 404) {
+        return const MgMessage(
+          icon: Icons.search_off,
+          title: 'No such account',
+          body: 'Your organisation has no payments for this account ID.',
+          semanticsId: 'account_investigation_not_found',
+        );
+      }
       return MgMessage.error(_error!, onRetry: _load, semanticsId: 'account_investigation_error');
     }
     if (d == null) return const MgSkeleton(rows: 4);
@@ -128,18 +98,21 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
       children: [
         Row(
           children: [
-            Expanded(
-              child: MgButton(
-                label: 'Open a case',
-                semanticsId: 'account_investigation_open_case',
-                icon: Icons.add,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ReportIncidentScreen(suspectAccountId: widget.accountId)),
+            // Only roles that work cases (investigator, supervisor) can open one.
+            if (MyAccess.instance.canWorkCases) ...[
+              Expanded(
+                child: MgButton(
+                  label: 'Open a case',
+                  semanticsId: 'account_investigation_open_case',
+                  icon: Icons.add,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ReportIncidentScreen(suspectAccountId: widget.accountId)),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: MgButton(
                 label: 'Network',
@@ -165,11 +138,29 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
               MaterialPageRoute(builder: (_) => AccountTimelineScreen(accountId: widget.accountId)),
             ),
           )),
+          testId('account_investigation_explanation', _LinkRow(
+            icon: Icons.psychology_outlined,
+            title: 'AI explanation',
+            detail: 'What the model noticed about this account',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AccountExplanationScreen(accountId: widget.accountId)),
+            ),
+          )),
+          testId('account_investigation_report', _LinkRow(
+            icon: Icons.description_outlined,
+            title: 'Investigation report',
+            detail: 'Score, reasons, money flow and top counterparties on one page',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AccountReportScreen(accountId: widget.accountId, data: d)),
+            ),
+          )),
           testId('account_investigation_share_report', _LinkRow(
             icon: Icons.ios_share,
             title: 'Share report',
             detail: 'Send a summary by WhatsApp, email and more',
-            onTap: () => _shareReport(d),
+            onTap: () => shareAccountReport(widget.accountId, d),
           )),
         ]),
         const SizedBox(height: 28),
@@ -213,8 +204,9 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
   }
 }
 
-class _AccountData {
-  _AccountData({
+/// What the investigation screen loaded for one account; the report screen reuses it.
+class AccountData {
+  AccountData({
     required this.upiId,
     required this.received,
     required this.sent,
@@ -231,7 +223,7 @@ class _AccountData {
     required this.reasons,
   });
 
-  factory _AccountData.from(
+  factory AccountData.from(
     String id,
     Map<String, dynamic> account,
     List<Map<String, dynamic>> edges,
@@ -239,14 +231,14 @@ class _AccountData {
   ) {
     final stats = (account['stats'] as Map<String, dynamic>?) ?? {};
     // Edges can be one per payment; add them up per counterparty.
-    final paidIn = <String, _Counterparty>{};
-    final paidOut = <String, _Counterparty>{};
-    void add(Map<String, _Counterparty> into, Map<String, dynamic> other, double total, int? payments) {
+    final paidIn = <String, Counterparty>{};
+    final paidOut = <String, Counterparty>{};
+    void add(Map<String, Counterparty> into, Map<String, dynamic> other, double total, int? payments) {
       final key = other['id'].toString();
       final prev = into[key];
       into[key] = prev == null
-          ? _Counterparty(key, other['label']?.toString(), total, payments)
-          : _Counterparty(
+          ? Counterparty(key, other['label']?.toString(), total, payments)
+          : Counterparty(
               key,
               prev.label ?? other['label']?.toString(),
               prev.total + total,
@@ -273,7 +265,7 @@ class _AccountData {
     payers.sort((a, b) => b.total.compareTo(a.total));
     payees.sort((a, b) => b.total.compareTo(a.total));
     final risk = account['risk'] as Map<String, dynamic>?;
-    return _AccountData(
+    return AccountData(
       upiId: account['upi_id'] as String?,
       received: toDouble(stats['total_inflow']),
       sent: toDouble(stats['total_outflow']),
@@ -299,8 +291,8 @@ class _AccountData {
   final int uniqueReceivers;
   final DateTime? firstSeen;
   final DateTime? lastSeen;
-  final List<_Counterparty> payers;
-  final List<_Counterparty> payees;
+  final List<Counterparty> payers;
+  final List<Counterparty> payees;
   final List<Map<String, dynamic>> timeline;
 
   /// Suspect score from the server (account_risk); null until the next refresh picks the account up.
@@ -311,8 +303,8 @@ class _AccountData {
   int get passThrough => passThroughPercent(received, sent);
 }
 
-class _Counterparty {
-  _Counterparty(this.id, this.label, this.total, this.payments);
+class Counterparty {
+  Counterparty(this.id, this.label, this.total, this.payments);
   final String id;
   final String? label;
   final double total;
@@ -322,7 +314,7 @@ class _Counterparty {
 /// Plain-language verdict plus the three figures it is based on.
 class _Summary extends StatelessWidget {
   const _Summary({required this.data});
-  final _AccountData data;
+  final AccountData data;
 
   @override
   Widget build(BuildContext context) {
@@ -358,7 +350,7 @@ class _Summary extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: d.tier == 'high' ? MgColors.signal : Colors.white.withValues(alpha: d.tier == 'medium' ? 0.8 : 0.4),
+                  color: d.tier == 'high' ? MgColors.sealOnInk : Colors.white.withValues(alpha: d.tier == 'medium' ? 0.8 : 0.4),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -366,7 +358,7 @@ class _Summary extends StatelessWidget {
               Flexible(
                 child: testId('account_investigation_risk', Text(
                   '${tierLabel(d.tier!)}, score ${d.score} of 100',
-                  style: mgBody(14, d.tier == 'high' ? MgColors.signal : Colors.white).copyWith(fontWeight: FontWeight.w700),
+                  style: mgBody(14, d.tier == 'high' ? MgColors.sealOnInk : Colors.white).copyWith(fontWeight: FontWeight.w700),
                 )),
               ),
             ],
@@ -394,7 +386,7 @@ class _Summary extends StatelessWidget {
 
 class _CounterpartyRow extends StatelessWidget {
   const _CounterpartyRow(this.c, {required this.onTap});
-  final _Counterparty c;
+  final Counterparty c;
   final VoidCallback onTap;
 
   @override

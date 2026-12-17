@@ -14,7 +14,7 @@ describe('Opening a case', () => {
     expect(res.body.case_id).toMatch(/^CAS-\d{4}$/);
     expect(res.body.created_by_name).toBe('Tester case-anna');
     expect(res.body.status).toBe('Open');
-    expect(emit).toHaveBeenCalledWith('case_created', { case_id: res.body.case_id });
+    expect(emit).toHaveBeenCalledWith('case_created', { case_id: res.body.case_id }, realtime.caseRooms(res.body.org_id));
   });
 
   it('accepts the web form sending the amount as text, or leaving it empty', async () => {

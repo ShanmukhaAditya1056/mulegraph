@@ -14,11 +14,13 @@ env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../api/.env'
 load_dotenv(dotenv_path=env_path)
 
 # Database Credentials
-PG_HOST = os.getenv('DB_HOST', 'localhost')
-PG_PORT = os.getenv('DB_PORT', '5432')
-PG_USER = os.getenv('DB_USER', 'postgres')
-PG_PASS = os.getenv('DB_PASS', 'shanuadi@1056')
-PG_NAME = os.getenv('DB_NAME', 'mulegraph')
+PG_HOST = os.getenv('PG_HOST', 'localhost')
+PG_PORT = os.getenv('PG_PORT', '5432')
+PG_USER = os.getenv('PG_USER', 'postgres')
+PG_PASS = os.getenv('PG_PASSWORD')
+PG_NAME = os.getenv('PG_DATABASE', 'mulegraph')
+if not PG_PASS:
+    sys.exit('PG_PASSWORD is not set. Add it to api/.env.')
 
 NEO4J_URI = os.getenv('NEO4J_URI', 'bolt://localhost:7687')
 NEO4J_USER = os.getenv('NEO4J_USER', 'neo4j')

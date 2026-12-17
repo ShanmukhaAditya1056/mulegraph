@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
-import { requireInvestigator } from '../middleware/user';
+import { requireRole } from '../middleware/user';
 import { logActivity, recordActivity } from '../middleware/activity';
 import { z } from 'zod';
-import { emit } from '../realtime';
+import { caseRooms, emit } from '../realtime';
 import { paging } from '../lib/paging';
+import { CASE_WORKERS } from '../lib/roles';
+import { inOrg, orgOf } from '../lib/scope';
 
 const router = Router();
 
@@ -22,7 +24,8 @@ const NewCase = z.object({
 
 // POST /api/incidents
 // user_id is the suspect/entity the case is about; created_by is the signed-in investigator.
-router.post('/', requireInvestigator, async (req: Request, res: Response) => {
+// The case belongs to the investigator's organisation.
+router.post('/', requireRole(CASE_WORKERS), async (req: Request, res: Response) => {
   const parsed = NewCase.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Enter the suspect account and the case type.', fields: parsed.error.issues.map((i) => i.path.join('.')) });
@@ -30,15 +33,15 @@ router.post('/', requireInvestigator, async (req: Request, res: Response) => {
   const { user_id, incident_type, description, reported_amount } = parsed.data;
   try {
     const result = await query(
-      `INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [`CAS-${Math.floor(1000 + Math.random() * 9000)}`, user_id, incident_type, description, reported_amount, req.investigator!.id]
+      `INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, created_by, org_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [`CAS-${Math.floor(1000 + Math.random() * 9000)}`, user_id, incident_type, description, reported_amount, req.investigator!.id, req.investigator!.orgId]
     );
     res.status(201).json({ ...result.rows[0], created_by_name: req.investigator!.name });
     recordActivity(req, 'open_case', result.rows[0].case_id, { suspect: user_id });
-    // Tell every open web and mobile client to refresh its case lists. Only the case
+    // Tell the organisation's open web and mobile clients to refresh their case lists. Only the case
     // number is sent; clients reload through the API, which applies the usual sign-in checks.
-    emit('case_created', { case_id: result.rows[0].case_id });
+    emit('case_created', { case_id: result.rows[0].case_id }, caseRooms(req.investigator!.orgId!));
   } catch (error) {
     res.status(500).json({ error: 'Failed to create incident' });
   }
@@ -53,10 +56,6 @@ router.get('/', async (req: Request, res: Response) => {
     const risk = req.query.risk as string || '';
     const mine = req.query.mine === 'true';
 
-    if (mine && !req.investigator) {
-      return res.status(401).json({ error: 'Sign in to see your cases.' });
-    }
-
     const baseCTE = `
       WITH RankedIncidents AS (
         SELECT i.*, u.name AS created_by_name,
@@ -66,12 +65,13 @@ router.get('/', async (req: Request, res: Response) => {
                ELSE 'Low' END as risk_level
         FROM incidents i
         LEFT JOIN users u ON u.id = i.created_by
+        WHERE ${inOrg('i.org_id', '$1')}
       )
     `;
 
     let queryStr = `${baseCTE} SELECT * FROM RankedIncidents WHERE 1=1`;
     let countQueryStr = `${baseCTE} SELECT COUNT(*) FROM RankedIncidents WHERE 1=1`;
-    const params: any[] = [];
+    const params: any[] = [orgOf(req)];
 
     if (mine) {
       params.push(req.investigator!.id);
@@ -122,20 +122,14 @@ router.get('/:id', logActivity('view_case', (req) => String(req.params.id)), asy
   try {
     const result = await query(
       `SELECT i.*, u.name AS created_by_name FROM incidents i
-       LEFT JOIN users u ON u.id = i.created_by WHERE i.case_id = $1`,
-      [req.params.id]
+       LEFT JOIN users u ON u.id = i.created_by WHERE i.case_id = $1 AND ${inOrg('i.org_id', '$2')}`,
+      [req.params.id, orgOf(req)]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json(result.rows[0]);
   } catch (error) {
     res.status(500).json({ error: 'Database error' });
   }
-});
-
-// POST /api/incidents/:id/evidence
-router.post('/:id/evidence', async (req: Request, res: Response) => {
-  // Mock endpoint for handling evidence hashing and storage
-  res.status(201).json({ status: 'evidence_uploaded', hash: 'e3b0c44298fc...' });
 });
 
 export default router;

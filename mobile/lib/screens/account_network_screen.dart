@@ -110,8 +110,8 @@ class _AccountNetworkScreenState extends State<AccountNetworkScreen> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            color: MgColors.sheet,
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(color: MgColors.line),
           ),
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -259,8 +259,8 @@ class _FlowPainter extends CustomPainter {
     }
 
     final dot = Paint()..color = MgColors.ink;
-    final label = GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600, color: MgColors.ink);
-    final amount = GoogleFonts.hankenGrotesk(fontSize: 11, color: MgColors.slate);
+    final label = GoogleFonts.ibmPlexMono(fontSize: 11, fontWeight: FontWeight.w600, color: MgColors.ink);
+    final amount = GoogleFonts.ibmPlexSans(fontSize: 11, color: MgColors.slate);
     void text(String s, TextStyle style, Offset anchor, {required bool alignRight, double maxWidth = 76}) {
       final tp = TextPainter(
         text: TextSpan(text: s, style: style),

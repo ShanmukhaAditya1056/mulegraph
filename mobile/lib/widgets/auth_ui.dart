@@ -43,7 +43,7 @@ class GoogleSignInSection extends StatelessWidget {
             const Expanded(child: Divider(color: AuthColors.line)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or', style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
+              child: Text('or', style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate)),
             ),
             const Expanded(child: Divider(color: AuthColors.line)),
           ],
@@ -58,7 +58,7 @@ class GoogleSignInSection extends StatelessWidget {
               backgroundColor: Colors.white,
               foregroundColor: AuthColors.ink,
               side: const BorderSide(color: AuthColors.line),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
             ),
             child: isLoading
                 ? const SizedBox(
@@ -69,7 +69,7 @@ class GoogleSignInSection extends StatelessWidget {
                       const SizedBox(width: 20, height: 20, child: CustomPaint(painter: _GoogleGPainter())),
                       const SizedBox(width: 12),
                       Text('Continue with Google',
-                          style: GoogleFonts.hankenGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
+                          style: GoogleFonts.ibmPlexSans(fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
                   ),
           ),
@@ -109,11 +109,12 @@ class _GoogleGPainter extends CustomPainter {
 
 /// Shared look for onboarding, sign-in and registration.
 class AuthColors {
-  static const ink = AppTheme.primary; // #0F1E36
-  static const paper = Color(0xFFF6F7FB);
+  static const ink = AppTheme.primary;
+  static const paper = AppTheme.background;
   static const slate = AppTheme.textSecondary;
-  static const line = Color(0xFFDCE3EE);
-  static const signal = Color(0xFFF2A93B); // flagged account
+  static const line = AppTheme.rule;
+  static const thread = AppTheme.thread; // buttons and links you can act on
+  static const sealOnInk = AppTheme.sealOnInk; // flagged account, on the ink header
 }
 
 /// One-page layout for sign-in and registration: the ink header takes whatever
@@ -154,13 +155,10 @@ class AuthPage extends StatelessWidget {
                     Expanded(
                       child: AuthHeader(title: title, subtitle: subtitle, onBack: onBack, backId: backId, showGraph: !keyboardOpen),
                     ),
-                    // Paper sheet rising out of the ink header
+                    // Paper sheet under the ink header
                     Container(
                       padding: EdgeInsets.fromLTRB(24, 26, 24, 8 + bottomInset),
-                      decoration: const BoxDecoration(
-                        color: AuthColors.paper,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                      ),
+                      color: AuthColors.paper,
                       child: Center(
                         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: form),
                       ),
@@ -224,7 +222,7 @@ class AuthHeader extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: GoogleFonts.hankenGrotesk(
+            style: GoogleFonts.ibmPlexSans(
               fontSize: 14,
               height: 1.4,
               color: Colors.white.withValues(alpha: 0.72),
@@ -236,7 +234,7 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
-TextStyle authDisplay(double size, Color color) => GoogleFonts.spaceGrotesk(
+TextStyle authDisplay(double size, Color color) => GoogleFonts.schibstedGrotesk(
       fontSize: size,
       fontWeight: FontWeight.w700,
       letterSpacing: -size * 0.02,
@@ -244,7 +242,7 @@ TextStyle authDisplay(double size, Color color) => GoogleFonts.spaceGrotesk(
       height: 1.1,
     );
 
-TextStyle get authFieldText => GoogleFonts.hankenGrotesk(fontSize: 16, color: AppTheme.textPrimary);
+TextStyle get authFieldText => GoogleFonts.ibmPlexSans(fontSize: 16, color: AppTheme.textPrimary);
 
 class AuthFieldLabel extends StatelessWidget {
   const AuthFieldLabel(this.text, {super.key, this.trailing});
@@ -258,7 +256,7 @@ class AuthFieldLabel extends StatelessWidget {
           children: [
             Expanded(
               child: Text(text,
-                  style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600, color: AuthColors.ink)),
+                  style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600, color: AuthColors.ink)),
             ),
             ?trailing,
           ],
@@ -277,32 +275,32 @@ class AuthTextLink extends StatelessWidget {
   Widget build(BuildContext context) => testId(semanticsId, TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: AuthColors.ink,
+          foregroundColor: AuthColors.thread,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           minimumSize: const Size(0, 32),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        child: Text(label, style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
+        child: Text(label, style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600)),
       ));
 }
 
 InputDecoration authFieldDecoration({String? hint, String? helper, Widget? suffix, IconData? icon}) {
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
         borderSide: BorderSide(color: c, width: w),
       );
   return InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.hankenGrotesk(fontSize: 16, color: AuthColors.slate.withValues(alpha: 0.6)),
+    hintStyle: GoogleFonts.ibmPlexSans(fontSize: 16, color: AuthColors.slate.withValues(alpha: 0.6)),
     helperText: helper,
-    helperStyle: GoogleFonts.hankenGrotesk(fontSize: 13, color: AuthColors.slate),
+    helperStyle: GoogleFonts.ibmPlexSans(fontSize: 13, color: AuthColors.slate),
     suffixIcon: suffix,
     prefixIcon: icon == null ? null : Icon(icon, size: 20, color: AuthColors.slate.withValues(alpha: 0.7)),
     filled: true,
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     enabledBorder: border(AuthColors.line),
-    focusedBorder: border(AuthColors.ink, 1.5),
+    focusedBorder: border(AuthColors.thread, 2),
     errorBorder: border(AppTheme.danger),
     focusedErrorBorder: border(AppTheme.danger, 1.5),
   );
@@ -317,9 +315,9 @@ class AuthErrorBox extends StatelessWidget {
   Widget build(BuildContext context) => testId(semanticsId, Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppTheme.dangerLight, borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: AppTheme.dangerLight, borderRadius: BorderRadius.circular(4)),
         child: Text(message,
-            style: GoogleFonts.hankenGrotesk(fontSize: 14, color: const Color(0xFF9F1239), height: 1.35)),
+            style: GoogleFonts.ibmPlexSans(fontSize: 14, color: const Color(0xFF8E2A20), height: 1.35)),
       ));
 }
 
@@ -341,7 +339,7 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = inverted ? Colors.white : AuthColors.ink;
+    final bg = inverted ? Colors.white : AuthColors.thread;
     final fg = inverted ? AuthColors.ink : Colors.white;
     return testId(semanticsId, SizedBox(
       width: double.infinity,
@@ -352,11 +350,11 @@ class AuthPrimaryButton extends StatelessWidget {
           backgroundColor: bg,
           disabledBackgroundColor: bg.withValues(alpha: 0.6),
           foregroundColor: fg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
         child: isLoading
             ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: fg, strokeWidth: 2))
-            : Text(label, style: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
+            : Text(label, style: GoogleFonts.schibstedGrotesk(fontSize: 16, fontWeight: FontWeight.w600)),
       ),
     ));
   }
@@ -450,18 +448,6 @@ class _MoneyFlowPainter extends CustomPainter {
     final inT = (t / 0.7).clamp(0.0, 1.0);
     final outT = ((t - 0.7) / 0.3).clamp(0.0, 1.0);
 
-    // Soft amber glow behind the flagged account
-    final glowRadius = size.shortestSide * 0.75;
-    canvas.drawCircle(
-      mule,
-      glowRadius,
-      Paint()
-        ..shader = RadialGradient(colors: [
-          AuthColors.signal.withValues(alpha: 0.13 * inT),
-          AuthColors.signal.withValues(alpha: 0),
-        ]).createShader(Rect.fromCircle(center: mule, radius: glowRadius)),
-    );
-
     // Distant accounts
     final far = Paint()..color = Colors.white.withValues(alpha: 0.10);
     for (final (o, r) in _distant) {
@@ -493,7 +479,7 @@ class _MoneyFlowPainter extends CustomPainter {
         mule,
         Offset.lerp(mule, cashOut, outT)!,
         Paint()
-          ..color = AuthColors.signal.withValues(alpha: 0.85)
+          ..color = AuthColors.sealOnInk.withValues(alpha: 0.85)
           ..strokeWidth = 2
           ..strokeCap = StrokeCap.round,
       );
@@ -522,8 +508,7 @@ class _MoneyFlowPainter extends CustomPainter {
       if (f > 0.62 && f < 0.95) {
         final k = Curves.easeInOut.transform((f - 0.62) / 0.33);
         final pos = Offset.lerp(mule, cashOut, k)!;
-        canvas.drawCircle(pos, 6, Paint()..color = AuthColors.signal.withValues(alpha: 0.25));
-        canvas.drawCircle(pos, 3.2, Paint()..color = AuthColors.signal);
+        canvas.drawCircle(pos, 3.2, Paint()..color = AuthColors.sealOnInk);
       }
     }
 
@@ -538,12 +523,16 @@ class _MoneyFlowPainter extends CustomPainter {
     canvas.drawCircle(cashOut, 5, Paint()..color = Colors.white.withValues(alpha: 0.3 + 0.55 * outT));
 
     // Flagged account
+    // A ring that swells as each payment lands, around a solid seal-coloured dot
     canvas.drawCircle(
       mule,
-      9 + 9 * inT + 5 * arrival,
-      Paint()..color = AuthColors.signal.withValues(alpha: 0.18 * inT + 0.08 * arrival),
+      11 + 8 * inT + 4 * arrival,
+      Paint()
+        ..color = AuthColors.sealOnInk.withValues(alpha: 0.5 * inT)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
     );
-    canvas.drawCircle(mule, 8, Paint()..color = AuthColors.signal);
+    canvas.drawCircle(mule, 7, Paint()..color = AuthColors.sealOnInk);
   }
 
   @override

@@ -6,6 +6,7 @@ suspect scores (account_risk), which blend them with the rule score.
 
   uvicorn main:app --port 8000
 """
+import csv
 import json
 import math
 import os
@@ -159,6 +160,21 @@ def health():
         'scored_at': state['scored_at'].isoformat(timespec='seconds') if state['scored_at'] else None,
         'accounts_scored': 0 if state['prob'] is None else len(state['prob']),
         'error': state['error'],
+    }
+
+
+@app.get('/model')
+def model():
+    """The live model and how it compared with the others on held-out data (evaluation_metrics.csv)."""
+    with open(HERE / 'evaluation_metrics.csv', newline='', encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    return {
+        **INFO,
+        'scored_at': state['scored_at'].isoformat(timespec='seconds') if state['scored_at'] else None,
+        'accounts_scored': 0 if state['prob'] is None else len(state['prob']),
+        'comparison': [
+            {'model': r.pop('Model'), **{k: float(v) if v else None for k, v in r.items()}} for r in rows
+        ],
     }
 
 

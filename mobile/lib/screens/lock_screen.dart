@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/security.dart';
+import '../theme.dart';
+import '../widgets/rosette.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/test_ids.dart';
 
@@ -81,27 +83,18 @@ class _LockScreenState extends State<LockScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(flex: 3),
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Icon(Icons.lock_outline, color: Colors.white, size: 30),
-              ),
+              const Rosette(size: 72, color: AppTheme.threadOnInk, bands: 3),
               const SizedBox(height: 24),
               testId('lock_screen_title', Text(
                 'MuleGraph is locked',
-                style: GoogleFonts.spaceGrotesk(fontSize: 28, fontWeight: FontWeight.w600, color: Colors.white),
+                style: GoogleFonts.schibstedGrotesk(fontSize: 28, fontWeight: FontWeight.w600, color: Colors.white),
               )),
               const SizedBox(height: 8),
               testId('lock_screen_message', Text(
                 _failed
                     ? 'Unlock didn\'t go through. Try again with your face, fingerprint or phone PIN.'
                     : 'Use your face, fingerprint or phone PIN to continue.',
-                style: GoogleFonts.hankenGrotesk(
+                style: GoogleFonts.ibmPlexSans(
                   fontSize: 16,
                   height: 1.4,
                   color: Colors.white.withValues(alpha: 0.72),
@@ -111,7 +104,7 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: 20),
                 testId('lock_screen_signed_in_as', Text(
                   'Signed in as $who',
-                  style: GoogleFonts.hankenGrotesk(fontSize: 14, color: Colors.white.withValues(alpha: 0.56)),
+                  style: GoogleFonts.ibmPlexSans(fontSize: 14, color: Colors.white.withValues(alpha: 0.56)),
                 )),
               ],
               const Spacer(flex: 4),
@@ -127,7 +120,7 @@ class _LockScreenState extends State<LockScreen> {
                 style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
                 child: Text(
                   'Sign out instead',
-                  style: GoogleFonts.hankenGrotesk(fontSize: 15, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.ibmPlexSans(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               )),
             ],

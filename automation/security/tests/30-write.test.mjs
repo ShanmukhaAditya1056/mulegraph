@@ -2,7 +2,7 @@
 // it creates carries RUN_TAG so it is recognisable. Nothing outside the QA database is touched.
 import { describe, expect, beforeAll, afterAll } from 'vitest';
 import { io } from 'socket.io-client';
-import { kase, get, post, newAnalyst, closeAll, sql, cypher, waitFor, leaksInternals, RUN_TAG, API } from '../lib/qa.mjs';
+import { kase, get, post, newAnalyst, closeAll, sql, waitFor, leaksInternals, RUN_TAG, API } from '../lib/qa.mjs';
 
 let a; // case creator
 let b; // second analyst, for isolation checks
@@ -13,7 +13,6 @@ afterAll(async () => {
 });
 
 const W = { roles: ['analyst'], tags: ['regression'] };
-const defect = (where, summary) => ({ defect: { where, summary }, tags: ['regression', 'known-defect'] });
 const tag = (s) => `${s} ${RUN_TAG}`;
 
 describe('cases: create and validate', () => {
@@ -129,11 +128,6 @@ describe('cases: create and validate', () => {
     expect(mineRow.firebase_uid).toBe(a.uid);
     expect(seed.status).toBe('Open');
   });
-
-  kase({ ...C, id: 'API-INCIDENT-EVIDENCE-STUB-001', feature: 'API-INCIDENT-EVIDENCE', priority: 'P3', tags: ['regression', 'static-ui'],
-    title: 'Attach evidence to a case', blocked: 'POST /api/incidents/:id/evidence is a product stub (fixed hash, nothing stored); there is no behaviour to verify',
-    steps: ['POST /api/incidents/CASE-QA-001/evidence'], fixtureRef: 'seed:CASE-QA-001', expected: 'Evidence stored against the case' },
-  async () => {});
 });
 
 describe('client activity events', () => {
@@ -195,7 +189,7 @@ describe('client activity events', () => {
   });
 });
 
-describe('evidence and reports records', () => {
+describe('evidence records', () => {
   const hash = 'a'.repeat(64);
   const E = { ...W, module: 'Evidence', feature: 'API-EVIDENCE' };
   kase({ ...E, id: 'API-EVIDENCE-CREATE-001', priority: 'P2', title: 'An evidence record is stored against a case and read back',
@@ -218,8 +212,7 @@ describe('evidence and reports records', () => {
     expect(r.status).toBe(404);
   });
 
-  kase({ ...E, ...defect('api/src/routes/evidence.ts (GET /:id)', 'a non-numeric id reaches Postgres as an integer and fails with 500'),
-    id: 'API-EVIDENCE-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Evidence detail with a non-numeric id is a client error',
+  kase({ ...E, id: 'API-EVIDENCE-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Evidence detail with a non-numeric id is a client error',
     steps: ['GET /api/evidence/abc'], fixtureRef: null, expected: '400 or 404' },
   async (_c, observe) => {
     const r = await get('/api/evidence/abc', { as: a.token });
@@ -232,8 +225,7 @@ describe('evidence and reports records', () => {
     ['BAD-HASH', (id) => ({ incident_id: id, file_url: 'qa://x', sha256_hash: 'not-a-hash' }), 'sha256_hash must be 64 hex characters'],
     ['NO-CASE', () => ({ incident_id: 999999, file_url: 'qa://x', sha256_hash: hash }), 'incident_id must name an existing case'],
   ]) {
-    kase({ ...E, ...defect('api/src/routes/evidence.ts (POST /)', 'no input validation: bad input is passed to Postgres (500 on constraint errors, stored when unconstrained)'),
-      id: `API-EVIDENCE-INVALID-${key}-001`, priority: 'P2', title: `Evidence creation is refused when ${why}`,
+    kase({ ...E, id: `API-EVIDENCE-INVALID-${key}-001`, priority: 'P2', title: `Evidence creation is refused when ${why}`,
       steps: [`POST /api/evidence (${why})`], fixtureRef: 'seed:CASE-QA-001', expected: '400; nothing stored' },
     async (_c, observe) => {
       const [inc] = await sql("SELECT id FROM incidents WHERE case_id = 'CASE-QA-001'");
@@ -241,91 +233,6 @@ describe('evidence and reports records', () => {
       const r = await post('/api/evidence', body(inc.id), { as: a.token });
       const after = (await sql('SELECT COUNT(*)::int AS n FROM evidence'))[0].n;
       observe({ status: r.status, stored: after - before, leaks: leaksInternals(r.text) });
-      expect(r.status).toBe(400);
-      expect(after).toBe(before);
-    });
-  }
-
-  const R = { ...W, module: 'Reports', feature: 'API-REPORTS' };
-  kase({ ...R, id: 'API-REPORTS-CREATE-001', priority: 'P2', title: 'A report record is stored with its metadata and read back',
-    steps: ['POST /api/reports { investigation_id, generated_pdf_url, metadata }', 'GET /api/reports/<id>'], fixtureRef: 'seed:investigation',
-    expected: '201 then 200 with the same metadata' },
-  async (_c, observe) => {
-    const [inv] = await sql('SELECT MIN(id) AS id FROM investigations');
-    const metadata = { account: 'MULE01', run: RUN_TAG };
-    const r = await post('/api/reports', { investigation_id: inv.id, generated_pdf_url: `qa://${RUN_TAG}/report.pdf`, metadata }, { as: a.token });
-    const g = await get(`/api/reports/${r.body.id}`, { as: a.token });
-    observe({ create: r.status, read: g.body });
-    expect(r.status).toBe(201);
-    expect(g.body.metadata).toEqual(metadata);
-  });
-
-  kase({ ...R, id: 'API-REPORTS-DETAIL-MISSING-001', priority: 'P3', title: 'Missing report id returns 404',
-    steps: ['GET /api/reports/999999'], fixtureRef: null, expected: '404' },
-  async (_c, observe) => {
-    const r = await get('/api/reports/999999', { as: a.token });
-    observe(`HTTP ${r.status}`);
-    expect(r.status).toBe(404);
-  });
-
-  kase({ ...R, ...defect('api/src/routes/reports.ts (GET /:id)', 'a non-numeric id reaches Postgres as an integer and fails with 500'),
-    id: 'API-REPORTS-DETAIL-TEXT-ID-001', priority: 'P2', title: 'Report detail with a non-numeric id is a client error',
-    steps: ['GET /api/reports/abc'], fixtureRef: null, expected: '400 or 404' },
-  async (_c, observe) => {
-    const r = await get('/api/reports/abc', { as: a.token });
-    observe(`HTTP ${r.status} ${r.text}`);
-    expect([400, 404]).toContain(r.status);
-  });
-
-  for (const [key, body, why] of [
-    ['EMPTY', {}, 'the body is empty'],
-    ['NO-INVESTIGATION', { investigation_id: 999999, generated_pdf_url: 'qa://x' }, 'investigation_id names no investigation'],
-  ]) {
-    kase({ ...R, ...defect('api/src/routes/reports.ts (POST /)', 'no input validation: an empty body is stored as a blank report; a bad investigation id fails with 500'),
-      id: `API-REPORTS-INVALID-${key}-001`, priority: 'P2', title: `Report creation is refused when ${why}`,
-      steps: [`POST /api/reports (${why})`], fixtureRef: null, expected: '400; nothing stored' },
-    async (_c, observe) => {
-      const before = (await sql('SELECT COUNT(*)::int AS n FROM reports'))[0].n;
-      const r = await post('/api/reports', body, { as: a.token });
-      const after = (await sql('SELECT COUNT(*)::int AS n FROM reports'))[0].n;
-      observe({ status: r.status, stored: after - before });
-      expect(r.status).toBe(400);
-      expect(after).toBe(before);
-    });
-  }
-
-});
-
-describe('payment ingest', () => {
-  const T = { ...W, module: 'Transactions', feature: 'API-TRANSACTIONS' };
-  kase({ ...T, id: 'API-TRANSACTIONS-ANALYZE-001', priority: 'P1', tags: ['regression', 'critical'], title: 'Ingesting a payment stores it in Postgres and the graph', needs: ['neo4j'],
-    steps: ['POST /api/transactions/analyze { sender_id, receiver_id, amount, upi_id }', 'Read Postgres and Neo4j'], fixtureRef: null,
-    expected: '200 analyzed; one transactions row; one SENT edge between the two accounts' },
-  async (_c, observe) => {
-    const s = `QS${RUN_TAG}`;
-    const rcv = `QR${RUN_TAG}`;
-    const r = await post('/api/transactions/analyze', { sender_id: s, receiver_id: rcv, amount: 1234, upi_id: `${s.toLowerCase()}@okqa` }, { as: a.token });
-    const rows = await sql('SELECT amount FROM transactions WHERE sender_id = $1 AND receiver_id = $2', [s, rcv]);
-    const edges = await cypher('MATCH (:Account {id: $s})-[r:SENT]->(:Account {id: $r}) RETURN r.amount AS amount', { s, r: rcv });
-    observe({ status: r.status, pg: rows.length, graph: edges.length });
-    expect(r.status).toBe(200);
-    expect(r.body.status).toBe('analyzed');
-    expect(rows).toHaveLength(1);
-    expect(edges).toHaveLength(1);
-  });
-
-  for (const [key, body, why] of [
-    ['MISSING-FIELDS', {}, 'sender, receiver and amount are missing'],
-    ['TEXT-AMOUNT', { sender_id: 'QA-X', receiver_id: 'QA-Y', amount: 'lots' }, 'the amount is not a number'],
-  ]) {
-    kase({ ...T, ...defect('api/src/routes/transactions.ts (POST /analyze)', 'no input validation: bad input reaches Postgres and fails with 500'),
-      id: `API-TRANSACTIONS-ANALYZE-INVALID-${key}-001`, priority: 'P2', title: `Payment ingest is refused when ${why}`,
-      steps: [`POST /api/transactions/analyze (${why})`], fixtureRef: null, expected: '400 naming the bad field; nothing stored' },
-    async (_c, observe) => {
-      const before = (await sql('SELECT COUNT(*)::int AS n FROM transactions'))[0].n;
-      const r = await post('/api/transactions/analyze', body, { as: a.token });
-      const after = (await sql('SELECT COUNT(*)::int AS n FROM transactions'))[0].n;
-      observe({ status: r.status, body: r.text, stored: after - before });
       expect(r.status).toBe(400);
       expect(after).toBe(before);
     });

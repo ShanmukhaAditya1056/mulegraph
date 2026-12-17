@@ -5,7 +5,12 @@
   "roles": {
     "guest": "Not signed in",
     "unverified": "Signed in, email not verified (API returns 403 email_not_verified)",
-    "analyst": "Signed in with a verified email. The only effective role: users.role exists but is not enforced."
+    "waiting": "Verified, but no Admin has given a role yet (API returns 403 role_not_assigned)",
+    "analyst": "An investigator of the default organisation: what every QA user is unless a case says otherwise",
+    "supervisor": "Same access as an investigator until Phase 3",
+    "bank_analyst": "Reads accounts and payments of the own organisation; no cases or evidence",
+    "admin": "Manages users, roles and organisations; sees every organisation with UPI IDs masked",
+    "auditor": "Reads every organisation with UPI IDs masked; changes nothing"
   },
   "statuses": {
     "implemented": "Implemented and runnable in automation",
@@ -150,14 +155,14 @@
       "id": "API-TRANSACTIONS",
       "surface": "api",
       "module": "Payments",
-      "name": "List/search payments; ingest payment",
-      "where": "GET /api/transactions; POST /api/transactions/analyze",
+      "name": "List/search payments",
+      "where": "GET /api/transactions",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "analyze has no input validation (known defect)",
+      "notes": null,
       "testIds": []
     },
     {
@@ -175,45 +180,45 @@
       "testIds": []
     },
     {
-      "id": "API-INCIDENT-EVIDENCE",
-      "surface": "api",
-      "module": "Cases",
-      "name": "Attach evidence to case",
-      "where": "POST /api/incidents/:id/evidence",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented_blocked",
-      "blocker": "Product stub, no real behaviour to verify beyond the stub contract",
-      "notes": "Stub: returns a fixed fake hash, stores nothing",
-      "testIds": []
-    },
-    {
       "id": "API-ANALYSIS",
       "surface": "api",
       "module": "ML analysis",
-      "name": "Account/transaction/network analysis, fast scan",
-      "where": "POST/GET /api/analysis/*",
+      "name": "Model result for one account",
+      "where": "GET /api/analysis/:id",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "transaction and network call ML endpoints that do not exist (known defect)",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-MODEL",
+      "surface": "api",
+      "module": "Analysis",
+      "name": "Live model and its test results",
+      "where": "GET /api/model/metrics",
+      "roles": [
+        "analyst"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
       "testIds": []
     },
     {
       "id": "API-NETWORKS",
       "surface": "api",
       "module": "Graph",
-      "name": "Network by element id; money flow",
-      "where": "GET /api/networks/:id, /:id/money-flow",
+      "name": "Network by element id",
+      "where": "GET /api/networks/:id",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "money-flow always returns [] (stub)",
+      "notes": null,
       "testIds": []
     },
     {
@@ -222,48 +227,6 @@
       "module": "Evidence",
       "name": "Create and fetch evidence records",
       "where": "POST /api/evidence, GET /api/evidence/:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
-      "id": "API-REPORTS",
-      "surface": "api",
-      "module": "Reports",
-      "name": "Create and fetch report records",
-      "where": "POST /api/reports, GET /api/reports/:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
-      "id": "API-ALERTS",
-      "surface": "api",
-      "module": "Alerts",
-      "name": "Stored alerts list/detail",
-      "where": "GET /api/alerts, /api/alerts/:id",
-      "roles": [
-        "analyst"
-      ],
-      "status": "implemented",
-      "blocker": null,
-      "notes": null,
-      "testIds": []
-    },
-    {
-      "id": "API-INVESTIGATIONS",
-      "surface": "api",
-      "module": "Investigations",
-      "name": "Investigations list/detail",
-      "where": "GET /api/investigations, /:id",
       "roles": [
         "analyst"
       ],
@@ -304,16 +267,33 @@
       "id": "API-ROLES",
       "surface": "api",
       "module": "Auth",
-      "name": "Role-based permissions (admin vs analyst)",
-      "where": "users.role column only",
+      "name": "Role and organisation checks, UPI masking",
+      "where": "api/src/middleware/user.ts (requireRole), api/src/lib/scope.ts, api/src/lib/mask.ts",
       "roles": [
-        "guest",
-        "unverified",
-        "analyst"
+        "waiting",
+        "analyst",
+        "supervisor",
+        "bank_analyst",
+        "admin",
+        "auditor"
       ],
-      "status": "absent",
+      "status": "implemented",
       "blocker": null,
-      "notes": "No role checks exist anywhere in api/src; every verified analyst has the same access",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "API-ADMIN",
+      "surface": "api",
+      "module": "Admin",
+      "name": "Manage users, roles and organisations",
+      "where": "GET/PATCH /api/admin/users, GET/POST /api/admin/organizations",
+      "roles": [
+        "admin"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
       "testIds": []
     },
     {
@@ -429,7 +409,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Trend %, pie data and some numbers are hard-coded",
+      "notes": null,
       "testIds": []
     },
     {
@@ -457,7 +437,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Filter and Download buttons are not wired",
+      "notes": null,
       "testIds": []
     },
     {
@@ -471,7 +451,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Score rings and account age are hard-coded",
+      "notes": null,
       "testIds": []
     },
     {
@@ -485,7 +465,7 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Several controls are not wired",
+      "notes": null,
       "testIds": []
     },
     {
@@ -520,14 +500,14 @@
       "id": "WEB-EVIDENCE",
       "surface": "web",
       "module": "Evidence",
-      "name": "Client-side SHA-256 of an uploaded file",
+      "name": "Check a file's SHA-256 against registered evidence",
       "where": "/evidence",
       "roles": [
         "analyst"
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Verify & Approve is a client mock; nothing is stored",
+      "notes": null,
       "testIds": []
     },
     {
@@ -555,35 +535,68 @@
       ],
       "status": "implemented",
       "blocker": null,
-      "notes": "Select File is not wired",
+      "notes": null,
       "testIds": []
     },
     {
       "id": "WEB-SETTINGS",
       "surface": "web",
       "module": "Settings",
-      "name": "Settings switches",
+      "name": "Signed-in profile and recent sign-ins",
       "where": "/settings",
       "roles": [
         "analyst"
       ],
-      "status": "static_ui",
+      "status": "implemented",
       "blocker": null,
-      "notes": "Not wired to any storage or API",
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-ROLES",
+      "surface": "web",
+      "module": "Auth",
+      "name": "Waiting page, navigation and pages by role",
+      "where": "ProtectedRoute, AccessPending, Layout",
+      "roles": [
+        "waiting",
+        "analyst",
+        "supervisor",
+        "bank_analyst",
+        "admin",
+        "auditor"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
+      "testIds": []
+    },
+    {
+      "id": "WEB-ADMIN",
+      "surface": "web",
+      "module": "Admin",
+      "name": "Give roles, disable users, create organisations",
+      "where": "/admin",
+      "roles": [
+        "admin"
+      ],
+      "status": "implemented",
+      "blocker": null,
+      "notes": null,
       "testIds": []
     },
     {
       "id": "WEB-ANALYTICS",
       "surface": "web",
       "module": "Analytics",
-      "name": "Model analytics charts",
+      "name": "Live model test results and comparison",
       "where": "/analytics",
       "roles": [
         "analyst"
       ],
-      "status": "static_ui",
+      "status": "implemented",
       "blocker": null,
-      "notes": "Static content; live latency points are random",
+      "notes": null,
       "testIds": []
     },
     {

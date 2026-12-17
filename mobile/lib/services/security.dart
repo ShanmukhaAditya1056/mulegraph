@@ -7,6 +7,8 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../screens/login_screen.dart';
+import 'access.dart';
+import 'live_alerts.dart';
 import 'live_updates.dart';
 
 /// Lets screens navigate from outside the widget tree (lock screen, inactivity sign-out).
@@ -145,11 +147,13 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Every sign-out goes through here: Firebase, the live socket, and the
+  /// Every sign-out goes through here: Firebase, live alerts, the live socket, and the
   /// on-device list of recently checked UPI IDs.
   Future<void> signOutEverywhereLocal() async {
     await FirebaseAuth.instance.signOut();
+    await LiveAlerts.instance.stop();
     LiveUpdates.instance.reset();
+    MyAccess.instance.clear();
     await _prefs.remove('recent_checks');
     locked = false;
     notifyListeners();

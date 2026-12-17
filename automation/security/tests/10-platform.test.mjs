@@ -95,11 +95,10 @@ describe('account state', () => {
   });
 
   kase({
-    ...base, id: 'API-AUTH-USER-FIRST-CONCURRENT-001', feature: 'API-AUTH', priority: 'P1', roles: ['analyst'], tags: ['regression', 'known-defect'],
+    ...base, id: 'API-AUTH-USER-FIRST-CONCURRENT-001', feature: 'API-AUTH', priority: 'P1', roles: ['analyst'], tags: ['regression'],
     title: 'A new user\'s first requests succeed when several arrive at once (as the mobile dashboard sends them)',
     steps: ['10 times: create a new verified user', 'Send 5 GET /api/dashboard/stats at the same moment with its token'],
     fixtureRef: 'emulator users race.<run>.<n>@qa.mulegraph.test', expected: 'Every response is 200',
-    defect: { where: 'api/src/middleware/user.ts', summary: 'The first-request users upsert handles a conflict on firebase_uid only; concurrent first requests for a new user hit the users_email_key unique index and get 500' },
     timeout: 60_000,
   }, async (_ctx, observe) => {
     const rounds = [];

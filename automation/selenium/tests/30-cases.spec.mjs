@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { tc } from '../utils/tc.mjs';
 import { useBrowser } from '../utils/browser.mjs';
 import { CasesPage } from '../pages/AppPages.mjs';
-import { freshUser, api, incidents, rupees } from '../fixtures/index.mjs';
+import { freshUser, api, accounts, incidents, rupees } from '../fixtures/index.mjs';
 
 const base = { feature: 'WEB-CASES', module: 'Cases', priority: 'P2', roles: ['analyst'], fixtureRef: 'automation/env/seed/data.mjs#incidents' };
 const riskOf = (amount) => (amount > 100000 ? 'Critical' : amount > 50000 ? 'High' : amount > 10000 ? 'Medium' : 'Low');
@@ -124,8 +124,9 @@ describe('cases', function () {
     await p.open();
     await p.click('cases-review-CASE-QA-001');
     await p.waitForPath('/investigations/MULE01');
-    await p.waitText('investigation-account-name', 'QA Mule One');
-    ctx.actual = 'investigation for QA Mule One';
+    const { upi } = accounts.find((a) => a.id === 'MULE01');
+    await p.waitText('investigation-account-id', upi); // the name comes only from Neo4j
+    ctx.actual = `investigation for ${upi}`;
   });
 
   tc({

@@ -2,27 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
 import 'auth_ui.dart' show AuthColors;
 import 'test_ids.dart';
 
-/// Shared look for every signed-in screen: an ink header with the page title,
-/// over a paper sheet holding the content. Amber (AuthColors.signal) is kept for
-/// accounts that look like mules, so it always means the same thing.
+/// Shared look for every signed-in screen (the web app's "security print"): an ink header with the
+/// page title, over a paper sheet holding the content. The seal red is kept for accounts that look
+/// like mules, so it always means the same thing; the thread blue marks what you can tap.
 class MgColors {
   static const ink = AuthColors.ink;
   static const paper = AuthColors.paper;
+  static const sheet = AppTheme.surface; // panels
   static const slate = AuthColors.slate;
   static const line = AuthColors.line;
-  static const signal = AuthColors.signal;
-  static const signalText = Color(0xFFB4690E); // amber that passes contrast on white
+  static const thread = AppTheme.thread;
+  static const seal = AppTheme.danger; // High tier, on paper
+  static const sealOnInk = AppTheme.sealOnInk;
+  static const ochre = AppTheme.warning; // Medium tier
+  static const verdigris = AppTheme.success; // verified, matched
 }
 
 TextStyle mgDisplay(double size, [Color color = MgColors.ink]) =>
-    GoogleFonts.spaceGrotesk(fontSize: size, fontWeight: FontWeight.w600, color: color, height: 1.15);
+    GoogleFonts.schibstedGrotesk(fontSize: size, fontWeight: FontWeight.w600, color: color, height: 1.15);
 TextStyle mgBody(double size, [Color color = MgColors.slate]) =>
-    GoogleFonts.hankenGrotesk(fontSize: size, color: color, height: 1.4);
-TextStyle mgMono(double size, [Color color = MgColors.ink]) =>
-    GoogleFonts.jetBrainsMono(fontSize: size, fontWeight: FontWeight.w600, color: color);
+    GoogleFonts.ibmPlexSans(fontSize: size, color: color, height: 1.4);
+TextStyle mgMono(double size, [Color color = MgColors.ink]) => GoogleFonts.ibmPlexMono(
+    fontSize: size, fontWeight: FontWeight.w500, color: color, fontFeatures: const [FontFeature.tabularFigures()]);
 
 /// Page scaffold. [header] sits under the title on the ink background; [body]
 /// goes on the paper sheet, which always reaches the bottom of the screen.
@@ -63,7 +68,7 @@ class MgPage extends StatelessWidget {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20, top + (canPop || actions.isNotEmpty ? 4 : 20), 20, 24),
+            padding: EdgeInsets.fromLTRB(20, top + (canPop || actions.isNotEmpty ? 4 : 20), 20, 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -84,7 +89,7 @@ class MgPage extends StatelessWidget {
                     ],
                   ),
                 if (canPop || actions.isNotEmpty) const SizedBox(height: 4),
-                testId(titleId, Text(title, style: mgDisplay(28, Colors.white))),
+                testId(titleId, Text(title, style: mgDisplay(26, Colors.white).copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5))),
                 if (subtitle != null) ...[
                   const SizedBox(height: 6),
                   Text(subtitle!, style: mgBody(14, muted)),
@@ -97,10 +102,7 @@ class MgPage extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: Container(
-            decoration: const BoxDecoration(
-              color: MgColors.paper,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
+            color: MgColors.paper,
             padding: EdgeInsets.fromLTRB(20, 24, 20, bottomPadding),
             child: body,
           ),
@@ -143,7 +145,7 @@ class MgSectionTitle extends StatelessWidget {
       );
 }
 
-/// White panel holding a list of rows separated by hairlines.
+/// Panel holding a list of rows separated by hairlines.
 class MgPanel extends StatelessWidget {
   const MgPanel({super.key, required this.children});
   final List<Widget> children;
@@ -151,15 +153,15 @@ class MgPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: MgColors.sheet,
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: MgColors.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: MgColors.line),
+              if (i > 0) const Divider(height: 1, thickness: 1, color: MgColors.line),
               children[i],
             ],
           ],
@@ -273,7 +275,7 @@ class MgSkeleton extends StatelessWidget {
           height: h,
           margin: const EdgeInsets.only(bottom: 12),
           decoration:
-              BoxDecoration(color: MgColors.ink.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
+              BoxDecoration(color: MgColors.ink.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(6)),
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,7 +287,7 @@ class MgSkeleton extends StatelessWidget {
   }
 }
 
-/// Primary (ink) or secondary (outlined) button.
+/// Primary (thread blue) or secondary (outlined) button.
 class MgButton extends StatelessWidget {
   const MgButton({
     super.key,
@@ -318,18 +320,18 @@ class MgButton extends StatelessWidget {
               Flexible(
                 child: Text(label,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.spaceGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
+                    style: GoogleFonts.schibstedGrotesk(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
             ],
           );
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
     const padding = EdgeInsets.symmetric(horizontal: 20);
     final button = secondary
         ? OutlinedButton(
             onPressed: loading ? null : onPressed,
             style: OutlinedButton.styleFrom(
               foregroundColor: MgColors.ink,
-              backgroundColor: Colors.white,
+              backgroundColor: MgColors.sheet,
               side: const BorderSide(color: MgColors.line),
               shape: shape,
               padding: padding,
@@ -339,9 +341,9 @@ class MgButton extends StatelessWidget {
         : FilledButton(
             onPressed: loading ? null : onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: MgColors.ink,
+              backgroundColor: MgColors.thread,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: MgColors.ink.withValues(alpha: 0.4),
+              disabledBackgroundColor: MgColors.thread.withValues(alpha: 0.4),
               disabledForegroundColor: Colors.white,
               shape: shape,
               padding: padding,
@@ -372,16 +374,18 @@ class MgSegmented<T> extends StatelessWidget {
               selected: value == selected,
               button: true,
               child: Material(
-                color: value == selected ? MgColors.ink : Colors.white,
-                shape: StadiumBorder(side: BorderSide(color: value == selected ? MgColors.ink : MgColors.line)),
+                color: value == selected ? MgColors.ink : MgColors.sheet,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                    side: BorderSide(color: value == selected ? MgColors.ink : MgColors.line)),
                 child: InkWell(
-                  customBorder: const StadiumBorder(),
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   onTap: () => onChanged(value),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                     child: Text(
                       label,
-                      style: GoogleFonts.hankenGrotesk(
+                      style: GoogleFonts.ibmPlexSans(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: value == selected ? Colors.white : MgColors.ink,
@@ -395,7 +399,7 @@ class MgSegmented<T> extends StatelessWidget {
       );
 }
 
-/// Small status label. [flagged] uses the amber that marks suspected mules.
+/// Small status label. [flagged] uses the seal red that marks suspected mules.
 class MgPill extends StatelessWidget {
   const MgPill(this.text, {super.key, this.flagged = false, this.semanticsId});
   final String text;
@@ -406,41 +410,54 @@ class MgPill extends StatelessWidget {
   Widget build(BuildContext context) => testId(semanticsId, Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: flagged ? MgColors.signal.withValues(alpha: 0.16) : MgColors.ink.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(999),
+          color: flagged ? MgColors.seal.withValues(alpha: 0.1) : MgColors.ink.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(3),
         ),
         child: Text(
           text,
-          style: GoogleFonts.hankenGrotesk(
+          style: GoogleFonts.ibmPlexSans(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: flagged ? MgColors.signalText : MgColors.ink,
+            color: flagged ? MgColors.seal : MgColors.ink,
           ),
         ),
       ));
 }
 
-/// Suspect score (0-100) from the server. Only the High tier uses amber.
+/// Colour of a risk tier: seal red for High, ochre for Medium, a neutral grey-green for the rest, so
+/// the red stays rare enough to mean something.
+Color tierColor(String? tier) => switch (tier) {
+      'high' => MgColors.seal,
+      'medium' => MgColors.ochre,
+      _ => MgColors.slate,
+    };
+
+/// Suspect score (0-100) from the server, stamped in a square outlined in its tier colour. The
+/// number is the badge's only text, so screen readers hear just the score.
 class MgScoreBadge extends StatelessWidget {
-  const MgScoreBadge({super.key, required this.score, required this.tier, this.size = 44});
+  const MgScoreBadge({super.key, required this.score, required this.tier, this.size = 48});
   final int score;
   final String tier;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final color = tierColor(tier);
     final high = tier == 'high';
-    final medium = tier == 'medium';
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: high ? MgColors.signal.withValues(alpha: 0.18) : MgColors.ink.withValues(alpha: medium ? 0.08 : 0.04),
-        borderRadius: BorderRadius.circular(12),
-        border: high ? Border.all(color: MgColors.signal, width: 1.4) : null,
+        color: high ? color.withValues(alpha: 0.08) : Colors.transparent,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color.withValues(alpha: tier == 'low' ? 0.45 : 1), width: high ? 1.6 : 1.2),
       ),
-      child: Text('$score', style: mgDisplay(size * 0.4, high ? MgColors.signalText : MgColors.ink)),
+      child: Text(
+        '$score',
+        style: mgDisplay(size * 0.4, high ? color : MgColors.ink)
+            .copyWith(height: 1, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
     );
   }
 }
@@ -509,7 +526,7 @@ class _FlowMarkerPainter extends CustomPainter {
     canvas.drawLine(Offset(x, 6), Offset(x, size.height - 6), Paint()
       ..color = color
       ..strokeWidth = 1.2);
-    canvas.drawCircle(Offset(x, 4), 3.2, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(x, 4), 3.2, Paint()..color = MgColors.sheet);
     canvas.drawCircle(
         Offset(x, 4),
         3.2,
@@ -524,7 +541,7 @@ class _FlowMarkerPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Accounts paying out at least this share of what they receive are marked amber.
+/// Accounts paying out at least this share of what they receive are marked in red.
 const passThroughFlag = 80;
 
 int passThroughPercent(double received, double sent) => received <= 0 ? 0 : (sent / received * 100).round();

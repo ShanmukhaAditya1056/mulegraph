@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
+import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import AccountInvestigation from './pages/AccountInvestigation';
 import Transactions from './pages/Transactions';
@@ -12,19 +13,22 @@ import EvidenceVerification from './pages/EvidenceVerification';
 import Analytics from './pages/Analytics';
 import DatasetManagement from './pages/DatasetManagement';
 import Settings from './pages/Settings';
+import Admin from './pages/Admin';
 import Layout from './components/Layout';
 import VerifyEmail from './pages/VerifyEmail';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestGuard from './components/GuestGuard';
+import { ADMINS, CASE_READERS, SIMULATOR_USERS } from './lib/roles';
 
 function App() {
   return (
     <AuthProvider>
       <Router>
         <Routes>
-          {/* Guest Routes */}
+          {/* Guest Routes: signed-in, verified users are sent on to /dashboard */}
           <Route element={<GuestGuard />}>
+            <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
           </Route>
           
@@ -32,26 +36,34 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           
           {/* Protected Routes */}
-          <Route path="/" element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
-              <Route path="cases" element={<Cases />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="networks" element={<NetworkGraph />} />
               <Route path="timeline" element={<TemporalTimeline />} />
               <Route path="explanation" element={<AIExplanation />} />
-              <Route path="evidence" element={<EvidenceVerification />} />
               <Route path="investigations" element={<AccountInvestigation />} />
               <Route path="investigations/:id" element={<AccountInvestigation />} />
               <Route path="reports" element={<Reports />} />
               <Route path="analytics" element={<Analytics />} />
-              <Route path="dataset" element={<DatasetManagement />} />
               <Route path="settings" element={<Settings />} />
+
+              {/* Pages only some roles may open; the others go to the dashboard */}
+              <Route element={<ProtectedRoute roles={CASE_READERS} />}>
+                <Route path="cases" element={<Cases />} />
+                <Route path="evidence" element={<EvidenceVerification />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={SIMULATOR_USERS} />}>
+                <Route path="dataset" element={<DatasetManagement />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={ADMINS} />}>
+                <Route path="admin" element={<Admin />} />
+              </Route>
             </Route>
           </Route>
 
-          {/* Unknown addresses go to the dashboard (or to login for guests) */}
+          {/* Unknown addresses go to / (the landing page, or the dashboard when signed in) */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>

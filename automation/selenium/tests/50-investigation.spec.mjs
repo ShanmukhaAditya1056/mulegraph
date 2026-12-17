@@ -5,7 +5,7 @@ import { useBrowser } from '../utils/browser.mjs';
 import { AppPage } from '../pages/AppPages.mjs';
 import { freshUser, api, expected, rupees, accounts } from '../fixtures/index.mjs';
 
-const base = { feature: 'WEB-INVESTIGATION', module: 'Investigation', priority: 'P2', roles: ['analyst'], requires: ['neo4j'], fixtureRef: 'automation/env/seed/data.mjs#expected.mule' };
+const base = { feature: 'WEB-INVESTIGATION', module: 'Investigation', priority: 'P2', roles: ['analyst'], requires: ['neo4j', 'ml'], fixtureRef: 'automation/env/seed/data.mjs#expected.mule' };
 const mule = expected.mule;
 const muleAccount = accounts.find((a) => a.id === mule.id);
 
@@ -20,7 +20,7 @@ describe('investigation', function () {
   const b = useBrowser({ user: () => freshUser('inv') });
 
   tc({
-    ...base, id: 'WEB-INV-OVERVIEW-001', title: 'A mule account opens with its UPI handle, name and mule flag', priority: 'P1', tags: ['smoke', 'critical'],
+    ...base, id: 'WEB-INV-OVERVIEW-001', title: 'A mule account opens with its UPI handle, name and High-tier flag', priority: 'P1', tags: ['smoke', 'critical'],
     steps: [`Open /investigations/${mule.id}`], expected: `Header ${mule.upi}, name ${muleAccount.name}, "Potential Mule" chip`,
   }, async (ctx) => {
     const p = await openAccount(b.driver, mule.id);
@@ -84,13 +84,16 @@ describe('investigation', function () {
   });
 
   tc({
-    ...base, id: 'WEB-INV-EXPLANATION-TAB-001', title: 'The Explanation tab shows its placeholder', priority: 'P3', tags: ['regression', 'static-ui'],
-    steps: ['Click Explanation'], expected: '"AI Explanation details will be shown here."',
+    ...base, id: 'WEB-INV-EXPLANATION-TAB-001', title: 'The Explanation tab shows the model result for the account', tags: ['regression'],
+    steps: ['Click Explanation', 'GET /api/analysis/MULE01'], expected: 'Chip "<risk_level> Risk (<overall_score as %>)" from the API response',
   }, async (ctx) => {
+    const a = await api(b.user, 'GET', `/api/analysis/${mule.id}`);
     const p = await openAccount(b.driver, mule.id);
+    await p.waitText('investigation-stat-total-transactions', String(mule.payments));
     await p.click('investigation-tab-explanation');
-    assert.equal(await p.text('investigation-explanation-placeholder'), 'AI Explanation details will be shown here.');
-    ctx.actual = 'placeholder shown';
+    const want = `${a.risk_level} Risk (${Math.round(a.overall_score * 100)}%)`;
+    await p.waitText('explanation-risk-chip', want);
+    ctx.actual = want;
   });
 
   tc({

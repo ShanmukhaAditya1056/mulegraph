@@ -581,12 +581,6 @@
     "element": "Search input (TXN ID or accounts; 500ms debounce)",
     "kind": "control"
   },
-  "transactions-filter-button": {
-    "page": "Transactions",
-    "route": "/transactions",
-    "element": "Filter icon button (no action yet)",
-    "kind": "control"
-  },
   "transactions-download-button": {
     "page": "Transactions",
     "route": "/transactions",
@@ -686,7 +680,7 @@
   "investigation-mule-chip": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "\"Potential Mule\" chip (only when is_mule)",
+    "element": "\"Potential Mule\" chip (High tier only)",
     "kind": "output"
   },
   "investigation-stat-total-transactions": {
@@ -707,10 +701,10 @@
     "element": "Stat value \"Unique Receivers\"",
     "kind": "output"
   },
-  "investigation-stat-account-age": {
+  "investigation-stat-first-seen": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "Stat value \"Account Age\"",
+    "element": "Stat value \"First Seen\"",
     "kind": "output"
   },
   "investigation-stat-total-inflow": {
@@ -725,23 +719,29 @@
     "element": "Stat value \"Total Outflow\"",
     "kind": "output"
   },
-  "investigation-score-behavior-risk": {
+  "investigation-score-rule-score": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "Score ring value \"Behavior Risk\"",
+    "element": "Score ring value \"Rule Score\"",
     "kind": "output"
   },
-  "investigation-score-network-risk": {
+  "investigation-score-sender-count": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "Score ring value \"Network Risk\"",
+    "element": "Score ring value \"Sender Count\"",
     "kind": "output"
   },
-  "investigation-score-anomaly-score": {
+  "investigation-score-model-probability": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "Score ring value \"Anomaly Score\"",
+    "element": "Score ring value \"Model Probability\" (absent if the model has not scored the account)",
     "kind": "output"
+  },
+  "investigation-not-scored": {
+    "page": "AccountInvestigation",
+    "route": "/investigations, /investigations/:id",
+    "element": "Text in place of the scores for an unscored account",
+    "kind": "state"
   },
   "investigation-overall-risk": {
     "page": "AccountInvestigation",
@@ -827,10 +827,10 @@
     "element": "Graph placeholder while no network data",
     "kind": "state"
   },
-  "investigation-explanation-placeholder": {
+  "investigation-explanation": {
     "page": "AccountInvestigation",
     "route": "/investigations, /investigations/:id",
-    "element": "Explanation tab placeholder",
+    "element": "Explanation tab content (the explanation-* model result)",
     "kind": "state"
   },
   "networks-kpi-total-nodes-value": {
@@ -845,10 +845,10 @@
     "element": "KPI \"Total Transactions\" value",
     "kind": "output"
   },
-  "networks-kpi-suspicious-accounts-value": {
+  "networks-kpi-high-risk-counterparties-value": {
     "page": "NetworkGraph",
     "route": "/networks",
-    "element": "KPI \"Suspicious Accounts\" value",
+    "element": "KPI \"High-risk Counterparties\" value",
     "kind": "output"
   },
   "networks-kpi-total-amount-inr-value": {
@@ -983,12 +983,6 @@
     "element": "Selected node heading (account_id)",
     "kind": "output"
   },
-  "networks-node-target-chip": {
-    "page": "NetworkGraph",
-    "route": "/networks",
-    "element": "\"Target Account\" chip (only when is_mule)",
-    "kind": "output"
-  },
   "networks-node-risk-score": {
     "page": "NetworkGraph",
     "route": "/networks",
@@ -1013,17 +1007,17 @@
     "element": "Node detail \"UPI ID\" value",
     "kind": "output"
   },
-  "networks-node-account-type": {
-    "page": "NetworkGraph",
-    "route": "/networks",
-    "element": "Node detail \"Account Type\" value",
-    "kind": "output"
-  },
   "networks-node-first-seen": {
     "page": "NetworkGraph",
     "route": "/networks",
     "element": "Node detail \"First Seen\" value",
     "kind": "output"
+  },
+  "networks-node-not-scored": {
+    "page": "NetworkGraph",
+    "route": "/networks",
+    "element": "\"Not scored yet\" in place of the score",
+    "kind": "state"
   },
   "networks-node-total-transactions": {
     "page": "NetworkGraph",
@@ -1041,12 +1035,6 @@
     "page": "NetworkGraph",
     "route": "/networks",
     "element": "Node detail \"Total Sent\" value",
-    "kind": "output"
-  },
-  "networks-node-current-balance": {
-    "page": "NetworkGraph",
-    "route": "/networks",
-    "element": "Node detail \"Current Balance\" value",
     "kind": "output"
   },
   "timeline-search": {
@@ -1067,10 +1055,10 @@
     "element": "Derived \"Avg Holding Time\"",
     "kind": "output"
   },
-  "timeline-stat-account-age": {
+  "timeline-stat-first-seen": {
     "page": "TemporalTimeline",
     "route": "/timeline",
-    "element": "\"Account Age\" value",
+    "element": "\"First Seen\" value",
     "kind": "output"
   },
   "timeline-stat-fan-in-out": {
@@ -1145,6 +1133,12 @@
     "element": "Account ID in subtitle",
     "kind": "output"
   },
+  "explanation-search": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Account ID search input (Enter to open)",
+    "kind": "control"
+  },
   "explanation-risk-chip": {
     "page": "AIExplanation",
     "route": "/explanation",
@@ -1154,7 +1148,7 @@
   "explanation-feature-row-{id}": {
     "page": "AIExplanation",
     "route": "/explanation",
-    "element": "SHAP feature row; {id} = zero-based index",
+    "element": "Model reason row; {id} = zero-based index",
     "kind": "output"
   },
   "explanation-feature-name-{id}": {
@@ -1172,25 +1166,43 @@
   "explanation-graph": {
     "page": "AIExplanation",
     "route": "/explanation",
-    "element": "Supporting subgraph container",
+    "element": "One-hop payment network of the account",
     "kind": "output"
+  },
+  "explanation-empty": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Empty state before an account is chosen",
+    "kind": "state"
+  },
+  "explanation-unavailable": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "State shown when the ML service does not answer",
+    "kind": "state"
+  },
+  "explanation-not-scored": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "State shown when the model has not scored the account",
+    "kind": "state"
+  },
+  "explanation-no-reasons": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Text shown when nothing stands out",
+    "kind": "state"
   },
   "explanation-direct-neighbors": {
     "page": "AIExplanation",
     "route": "/explanation",
-    "element": "\"Direct Neighbors\" value",
-    "kind": "output"
-  },
-  "explanation-suspicious-2hop": {
-    "page": "AIExplanation",
-    "route": "/explanation",
-    "element": "\"Suspicious 2-Hop Connections\" value",
+    "element": "Number of accounts that paid it or were paid by it",
     "kind": "output"
   },
   "evidence-case-chip": {
     "page": "EvidenceVerification",
     "route": "/evidence",
-    "element": "Case chip (\"Case: <id>\")",
+    "element": "Case chip (\"Case: <id>\"), only when the address has ?case=",
     "kind": "output"
   },
   "evidence-file-input": {
@@ -1208,19 +1220,13 @@
   "evidence-download-button": {
     "page": "EvidenceVerification",
     "route": "/evidence",
-    "element": "\"Download Original\" button (after upload)",
-    "kind": "control"
-  },
-  "evidence-reject-button": {
-    "page": "EvidenceVerification",
-    "route": "/evidence",
-    "element": "\"Reject Evidence\" button",
+    "element": "\"Open original\" button (after upload)",
     "kind": "control"
   },
   "evidence-verify-button": {
     "page": "EvidenceVerification",
     "route": "/evidence",
-    "element": "\"Verify & Approve\" button",
+    "element": "\"Check file\" button (enabled once the file is hashed)",
     "kind": "control"
   },
   "evidence-image-area": {
@@ -1238,7 +1244,7 @@
   "evidence-status": {
     "page": "EvidenceVerification",
     "route": "/evidence",
-    "element": "Status heading: \"Pending Verification\" / \"Signature Valid\" / \"Tampering Detected\"",
+    "element": "Result: \"Not checked yet\" / \"Match\" / \"No match\" / \"Could not check\"",
     "kind": "output"
   },
   "evidence-status-detail": {
@@ -1268,7 +1274,7 @@
   "evidence-reported-date": {
     "page": "EvidenceVerification",
     "route": "/evidence",
-    "element": "Reported date value",
+    "element": "File last-modified date",
     "kind": "output"
   },
   "evidence-image-empty": {
@@ -1280,7 +1286,7 @@
   "reports-download-pdf": {
     "page": "Reports",
     "route": "/reports",
-    "element": "\"Download PDF\" button (window.print; disabled until a report exists)",
+    "element": "\"Print / save as PDF\" button (window.print; disabled until a report exists)",
     "kind": "control"
   },
   "reports-target-id": {
@@ -1299,30 +1305,6 @@
     "page": "Reports",
     "route": "/reports",
     "element": "\"Include Explanation\" checkbox (native input)",
-    "kind": "control"
-  },
-  "reports-format-select": {
-    "page": "Reports",
-    "route": "/reports",
-    "element": "Report format select root",
-    "kind": "control"
-  },
-  "reports-format-pdf": {
-    "page": "Reports",
-    "route": "/reports",
-    "element": "Format menu item \"PDF\"",
-    "kind": "control"
-  },
-  "reports-format-csv": {
-    "page": "Reports",
-    "route": "/reports",
-    "element": "Format menu item \"CSV Export\"",
-    "kind": "control"
-  },
-  "reports-format-json": {
-    "page": "Reports",
-    "route": "/reports",
-    "element": "Format menu item \"JSON Data\"",
     "kind": "control"
   },
   "reports-generate": {
@@ -1394,14 +1376,8 @@
   "reports-graph-empty": {
     "page": "Reports",
     "route": "/reports",
-    "element": "Graph placeholder (\"[ Network Graph Export ]\")",
+    "element": "Graph placeholder text",
     "kind": "state"
-  },
-  "dataset-select-file": {
-    "page": "DatasetManagement",
-    "route": "/dataset",
-    "element": "\"Select File\" button (no action yet)",
-    "kind": "control"
   },
   "dataset-start-simulation": {
     "page": "DatasetManagement",
@@ -1436,37 +1412,271 @@
   "settings-heading": {
     "page": "Settings",
     "route": "/settings",
-    "element": "\"System Settings\" heading",
+    "element": "\"Settings\" heading",
     "kind": "output"
   },
-  "settings-hybrid-fusion": {
+  "settings-name": {
     "page": "Settings",
     "route": "/settings",
-    "element": "\"Enable Hybrid Fusion Model\" switch (native checkbox input)",
-    "kind": "control"
+    "element": "Profile name",
+    "kind": "output"
   },
-  "settings-email-alerts": {
+  "settings-email": {
     "page": "Settings",
     "route": "/settings",
-    "element": "\"Email alerts for Critical Risk incidents\" switch (native checkbox input)",
-    "kind": "control"
+    "element": "Profile email",
+    "kind": "output"
   },
-  "settings-auto-assignment": {
+  "settings-error": {
     "page": "Settings",
     "route": "/settings",
-    "element": "\"Automated analyst assignment\" switch (native checkbox input)",
-    "kind": "control"
-  },
-  "settings-save": {
-    "page": "Settings",
-    "route": "/settings",
-    "element": "\"Save Changes\" button (no action yet)",
-    "kind": "control"
+    "element": "Error text when the profile cannot be loaded",
+    "kind": "state"
   },
   "analytics-heading": {
     "page": "Analytics",
     "route": "/analytics",
     "element": "Analytics page heading",
     "kind": "output"
+  },
+  "analytics-synthetic-note": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Note that the results are on synthetic data",
+    "kind": "output"
+  },
+  "analytics-model": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Live model name",
+    "kind": "output"
+  },
+  "analytics-precision": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Test precision",
+    "kind": "output"
+  },
+  "analytics-recall": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Test recall",
+    "kind": "output"
+  },
+  "analytics-pr-auc": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Test PR-AUC",
+    "kind": "output"
+  },
+  "analytics-comparison-table": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "Model comparison table",
+    "kind": "output"
+  },
+  "analytics-unavailable": {
+    "page": "Analytics",
+    "route": "/analytics",
+    "element": "State shown when the ML service does not answer",
+    "kind": "state"
+  },
+  "landing-heading": {
+    "page": "Landing",
+    "route": "/",
+    "element": "Landing headline: \"Follow the money to the mule.\"",
+    "kind": "output"
+  },
+  "landing-sign-in": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"Sign in\" button, opens /login",
+    "kind": "control"
+  },
+  "landing-create-account": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"Create an account\" button, opens /login?mode=signup",
+    "kind": "control"
+  },
+  "landing-steps": {
+    "page": "Landing",
+    "route": "/",
+    "element": "\"How a mule ring is found\" four-step list",
+    "kind": "output"
+  },
+  "nav-admin": {
+    "page": "Layout",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Users and roles\" (navigates to /admin); Admins only",
+    "kind": "control"
+  },
+  "settings-role": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "Role name",
+    "kind": "output"
+  },
+  "settings-org": {
+    "page": "Settings",
+    "route": "/settings",
+    "element": "Organisation name",
+    "kind": "output"
+  },
+  "reports-error": {
+    "page": "Reports",
+    "route": "/reports",
+    "element": "Error text when the report cannot be generated",
+    "kind": "output"
+  },
+  "explanation-no-account": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "Shown when the organisation has no such account",
+    "kind": "output"
+  },
+  "access-{state}": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Page container; {state} = waiting, disabled or failed",
+    "kind": "output"
+  },
+  "access-title": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Page heading",
+    "kind": "output"
+  },
+  "access-email": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "Signed-in email address",
+    "kind": "output"
+  },
+  "access-message": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Nothing has changed yet.\" after checking again",
+    "kind": "output"
+  },
+  "access-check": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Check again\" button",
+    "kind": "control"
+  },
+  "access-sign-out": {
+    "page": "AccessPending",
+    "route": "/* (signed-in pages, without access)",
+    "element": "\"Sign out and switch account\" button",
+    "kind": "control"
+  },
+  "admin-heading": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Admin\" heading",
+    "kind": "output"
+  },
+  "admin-error": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Error text when loading or saving fails",
+    "kind": "output"
+  },
+  "admin-users-table": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Users table",
+    "kind": "output"
+  },
+  "admin-user-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "User row",
+    "kind": "output"
+  },
+  "admin-waiting-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Waiting\" tag of a user without a role",
+    "kind": "output"
+  },
+  "admin-role-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Role select",
+    "kind": "control"
+  },
+  "admin-org-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisation select",
+    "kind": "control"
+  },
+  "admin-active-{email}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Access switch",
+    "kind": "control"
+  },
+  "admin-orgs-table": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisations table",
+    "kind": "output"
+  },
+  "admin-org-row-{id}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Organisation row",
+    "kind": "output"
+  },
+  "admin-org-create": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"New organisation\" button",
+    "kind": "control"
+  },
+  "admin-org-dialog": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "New organisation dialog",
+    "kind": "output"
+  },
+  "admin-org-error": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Error text in the dialog",
+    "kind": "output"
+  },
+  "admin-org-name": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Name field",
+    "kind": "control"
+  },
+  "admin-org-type": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "Type select",
+    "kind": "control"
+  },
+  "admin-org-handles": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "UPI handles field",
+    "kind": "control"
+  },
+  "admin-org-cancel": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Cancel\" button",
+    "kind": "control"
+  },
+  "admin-org-submit": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "\"Create organisation\" button",
+    "kind": "control"
   }
 }

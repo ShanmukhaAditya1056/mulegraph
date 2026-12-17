@@ -1,128 +1,54 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Box, 
-  Grid, 
-  Card, 
-  CardContent, 
-  Typography, 
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon,
-  useTheme,
-  Button
-} from '@mui/material';
-import { 
-  ArrowUpRight, 
-  ArrowDownRight, 
-  Users, 
-  AlertTriangle, 
-  Network, 
-  Activity,
-  ShieldAlert,
-  Smartphone
-} from 'lucide-react';
-import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import { Box, Grid, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Button, alpha } from '@mui/material';
+import { Users, AlertTriangle, Network, Activity, Square } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { API_ORIGIN, connectSocket } from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
+import { SIMULATOR_USERS, hasRole } from '../lib/roles';
+import { tokens, fonts, monoText } from '../theme';
+import { PageHeader, Panel, Stat, RiskChip, Tag } from '../components/ui';
+import { chart } from '../components/ui/chartTheme';
 
-const kpis = [
-  { title: 'Total Transactions', value: '48,291', trend: '+12.3%', up: true, icon: <Activity /> },
-  { title: 'Accounts Analyzed', value: '8,492', trend: '+8.1%', up: true, icon: <Users /> },
-  { title: 'Potential Risk Accounts', value: '382', trend: '-15%', up: false, icon: <AlertTriangle color="#E05252" /> },
-  { title: 'Suspicious Networks', value: '47', trend: '-6%', up: false, icon: <Network color="#D99621" /> },
+type Kpi = { title: string; value: string; hint: string; icon: React.ReactNode; tone?: 'seal' | 'ochre' };
+
+// Same numbers the Android app shows, from /api/dashboard/stats. "—" means not loaded, or the
+// graph database (Neo4j) is down; never a made-up figure.
+const NONE = '—';
+const count = (n: number | null | undefined) => (typeof n === 'number' ? n.toLocaleString('en-US') : NONE);
+
+const kpiList = (v: { tx: string; accounts: string; risk: string; networks: string }): Kpi[] => [
+  { title: 'Total Transactions', value: v.tx, hint: 'payments recorded', icon: <Activity size={16} /> },
+  { title: 'Accounts Analyzed', value: v.accounts, hint: 'accounts in the network', icon: <Users size={16} /> },
+  { title: 'Potential Risk Accounts', value: v.risk, hint: 'High suspect score', icon: <AlertTriangle size={16} />, tone: 'seal' },
+  { title: 'Suspicious Networks', value: v.networks, hint: 'rings of 3+ suspects, last 7 days of payments', icon: <Network size={16} />, tone: 'ochre' },
 ];
 
-const trendData = [
-  { name: 'Sep 20', normal: 4000, suspicious: 240 },
-  { name: 'Sep 21', normal: 3000, suspicious: 139 },
-  { name: 'Sep 22', normal: 2000, suspicious: 980 },
-  { name: 'Sep 23', normal: 2780, suspicious: 390 },
-  { name: 'Sep 24', normal: 1890, suspicious: 480 },
-  { name: 'Sep 25', normal: 2390, suspicious: 380 },
-  { name: 'Sep 26', normal: 3490, suspicious: 430 },
-];
+const kpis = kpiList({ tx: NONE, accounts: NONE, risk: NONE, networks: NONE });
 
-const riskData = [
-  { name: 'High Risk', value: 12, color: '#E05252' },
-  { name: 'Medium Risk', value: 28, color: '#D99621' },
-  { name: 'Low Risk', value: 60, color: '#2E9B62' },
-];
+type TrendPoint = { name: string; payments: number };
+type RiskSlice = { name: string; value: number; color: string };
+type RecentTxn = { id: string; time: string; sender: string; receiver: string; amount: string; risk: string };
 
-const recentTransactions = [
-  { id: '1', time: '10:20 AM', sender: 'user123@okbsi', receiver: 'mule01@upi', amount: '₹5,000', risk: 'High' },
-  { id: '2', time: '09:12 AM', sender: 'paytmuser@ibl', receiver: 'shopdeal@upi', amount: '₹1,200', risk: 'Medium' },
-  { id: '3', time: '08:45 AM', sender: 'student@okbsi', receiver: 'friend@upi', amount: '₹300', risk: 'Low' },
-  { id: '4', time: '08:30 AM', sender: 'onlinejob@upi', receiver: 'mule02@upi', amount: '₹7,000', risk: 'High' },
-];
+const weekLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
+const slug = (title: string) => title.toLowerCase().replace(/ /g, '-');
 
 const Dashboard: React.FC = () => {
-  const theme = useTheme();
   const navigate = useNavigate();
-  
+  const canSimulate = hasRole(useAuth().profile, SIMULATOR_USERS);
+
   const [liveKpis, setLiveKpis] = useState(kpis);
-  const [liveTransactions, setLiveTransactions] = useState(recentTransactions);
-  const [liveTrendData, setLiveTrendData] = useState(trendData);
-  const [liveRiskData, setLiveRiskData] = useState(riskData);
-  const [liveAlerts, setLiveAlerts] = useState<{title: string, desc: string, time: string, type: string}[]>([]);
+  const [liveTransactions, setLiveTransactions] = useState<RecentTxn[]>([]);
+  const [liveTrendData, setLiveTrendData] = useState<TrendPoint[]>([]);
+  const [liveRiskData, setLiveRiskData] = useState<RiskSlice[]>([]);
+  const [liveAlerts, setLiveAlerts] = useState<{ title: string; desc: string; time: string; type: string }[]>([]);
   const [, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(false);
 
+  // Live updates. The first load happens in the effect below.
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const [statsRes, txRes] = await Promise.all([
-          axios.get(`${API_ORIGIN}/api/dashboard/stats`, { withCredentials: true }),
-          axios.get(`${API_ORIGIN}/api/dashboard/recent-transactions`, { withCredentials: true })
-        ]);
-        
-        const data = statsRes.data.kpis;
-        setLiveKpis([
-          { title: 'Total Transactions', value: data.totalTransactions.toLocaleString(), trend: '+12.3%', up: true, icon: <Activity /> },
-          { title: 'Accounts Analyzed', value: data.totalAccounts.toLocaleString(), trend: '+8.1%', up: true, icon: <Users /> },
-          { title: 'Potential Risk Accounts', value: data.riskAccounts.toLocaleString(), trend: '-15%', up: false, icon: <AlertTriangle color="#E05252" /> },
-          { title: 'Suspicious Networks', value: data.suspiciousNetworks.toLocaleString(), trend: '-6%', up: false, icon: <Network color="#D99621" /> },
-        ]);
-        
-        const mappedTxs = txRes.data.map((tx: any) => ({
-          id: tx.transaction_id,
-          time: new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          sender: tx.upi_id || tx.sender_id,
-          receiver: tx.receiver_id,
-          amount: `₹${parseFloat(tx.amount).toLocaleString()}`,
-          risk: 'Pending'
-        }));
-        
-        setLiveTransactions(mappedTxs);
-      } catch (err) {
-        console.error('Failed to fetch dashboard data', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchDashboardData();
-
     const socket = connectSocket();
     socket.on('new_transaction', (tx: any) => {
       const formattedTxn = {
@@ -131,52 +57,35 @@ const Dashboard: React.FC = () => {
         sender: tx.upi_id || tx.sender_id,
         receiver: tx.receiver_id,
         amount: `₹${parseFloat(tx.amount).toLocaleString()}`,
-        risk: tx.risk_level || 'Pending'
+        risk: tx.risk_level || 'Pending',
       };
-      
-      setLiveTransactions(prev => [formattedTxn, ...prev].slice(0, 10)); // Keep last 10
-      setLiveKpis(prev => {
-        const newKpis = prev.map(kpi => ({ ...kpi }));
+
+      setLiveTransactions((prev) => [formattedTxn, ...prev].slice(0, 10)); // Keep last 10
+      setLiveKpis((prev) => {
+        const newKpis = prev.map((kpi) => ({ ...kpi }));
         const currentVal = parseInt(newKpis[0].value.replace(/,/g, ''));
         if (!isNaN(currentVal)) {
-           newKpis[0].value = (currentVal + 1).toLocaleString();
+          newKpis[0].value = (currentVal + 1).toLocaleString();
         }
         return newKpis;
       });
-      
-      // Update Trend
-      setLiveTrendData(prev => {
-        const next = prev.map(item => ({ ...item }));
-        const last = next[next.length - 1];
-        if (tx.risk_level === 'High' || tx.risk_level === 'Critical') {
-          last.suspicious += 1;
-        } else {
-          last.normal += 1;
-        }
-        return next;
-      });
 
-      // Update Risk Distribution
-      setLiveRiskData(prev => {
-        const next = prev.map(item => ({ ...item }));
-        if (tx.risk_level === 'High' || tx.risk_level === 'Critical') {
-          next[0].value += 1;
-        } else if (tx.risk_level === 'Medium') {
-          next[1].value += 1;
-        } else {
-          next[2].value += 1;
-        }
+      // One more payment in the latest week
+      setLiveTrendData((prev) => {
+        if (prev.length === 0) return prev;
+        const next = prev.map((item) => ({ ...item }));
+        next[next.length - 1].payments += 1;
         return next;
       });
 
       // Update Alerts if high risk
       if (tx.risk_level === 'High' || tx.risk_level === 'Critical') {
-        setLiveAlerts(prev => {
+        setLiveAlerts((prev) => {
           const newAlert = {
-            title: tx.risk_level === 'Critical' ? 'Critical risk transaction detected' : 'High risk transaction detected',
+            title: tx.risk_level === 'Critical' ? 'Very large payment' : 'Large payment',
             desc: `₹${parseFloat(tx.amount).toLocaleString()} • ${tx.sender_id || tx.upi_id}`,
             time: 'Just now',
-            type: 'high'
+            type: 'high',
           };
           // avoid exact duplicates back to back for realism
           if (prev.length > 0 && prev[0].desc === newAlert.desc) return prev;
@@ -206,26 +115,49 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [statsRes, txnsRes] = await Promise.all([
-          axios.get(`${API_ORIGIN}/api/dashboard/stats`, { withCredentials: true }),
-          axios.get(`${API_ORIGIN}/api/dashboard/recent-transactions`, { withCredentials: true })
+        // Independent calls: one failing (e.g. Neo4j down) must not blank the others.
+        const get = (path: string) => axios.get(`${API_ORIGIN}/api${path}`, { withCredentials: true });
+        const [statsRes, txnsRes, weeksRes, tiersRes] = await Promise.allSettled([
+          get('/dashboard/stats'),
+          get('/dashboard/recent-transactions'),
+          get('/dashboard/weekly-volume'),
+          get('/accounts/search?limit=1'),
         ]);
 
-        const data = statsRes.data.kpis;
-        setLiveKpis([
-          { title: 'Total Transactions', value: data.totalTransactions.toLocaleString(), trend: '+12.3%', up: true, icon: <Activity /> },
-          { title: 'Accounts Analyzed', value: data.totalAccounts.toLocaleString(), trend: '+8.1%', up: true, icon: <Users /> },
-          { title: 'Potential Risk Accounts', value: data.riskAccounts.toLocaleString(), trend: '+15%', up: false, icon: <AlertTriangle color="#E05252" /> },
-          { title: 'Suspicious Networks', value: data.suspiciousNetworks.toLocaleString(), trend: '+6%', up: false, icon: <Network color="#D99621" /> },
-        ]);
+        if (statsRes.status === 'fulfilled') {
+          const data = statsRes.value.data.kpis;
+          setLiveKpis(
+            kpiList({
+              tx: count(data.totalTransactions),
+              accounts: count(data.totalAccounts),
+              risk: count(data.riskAccounts),
+              networks: count(data.suspiciousNetworks),
+            }),
+          );
+        }
 
-        const formattedTxns = txnsRes.data.map((tx: any) => ({
+        if (weeksRes.status === 'fulfilled') {
+          setLiveTrendData(weeksRes.value.data.map((w: { week: string; count: number }) => ({ name: weekLabel(w.week), payments: w.count })));
+        }
+
+        if (tiersRes.status === 'fulfilled') {
+          const c = tiersRes.value.data.counts ?? {};
+          setLiveRiskData([
+            { name: 'High Risk', value: c.high ?? 0, color: tokens.seal },
+            { name: 'Medium Risk', value: c.medium ?? 0, color: tokens.ochre },
+            { name: 'Low Risk', value: c.low ?? 0, color: tokens.verdigris },
+          ]);
+        }
+
+        if (txnsRes.status !== 'fulfilled') return;
+
+        const formattedTxns = txnsRes.value.data.map((tx: any) => ({
           id: tx.transaction_id,
           time: new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           sender: tx.upi_id || tx.sender_id,
           receiver: tx.receiver_id,
           amount: `₹${parseFloat(tx.amount).toLocaleString()}`,
-          risk: parseFloat(tx.amount) > 100000 ? 'High' : parseFloat(tx.amount) > 50000 ? 'Medium' : 'Low'
+          risk: parseFloat(tx.amount) > 100000 ? 'High' : parseFloat(tx.amount) > 50000 ? 'Medium' : 'Low',
         }));
         setLiveTransactions(formattedTxns);
       } catch (err) {
@@ -237,208 +169,191 @@ const Dashboard: React.FC = () => {
     fetchDashboardData();
   }, []);
 
+  const riskTotal = liveRiskData.reduce((acc, curr) => acc + curr.value, 0) || 1;
+
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>Overview</Typography>
-        <Button 
-          data-testid="dashboard-simulation-toggle"
-          variant="contained" 
-          color={simulating ? "error" : "primary"} 
-          onClick={toggleSimulation}
-          startIcon={<Activity size={18} />}
-          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
-        >
-          {simulating ? "Stop Live Simulation" : "Start Live Simulation"}
-        </Button>
-      </Box>
+      <PageHeader
+        title="Overview"
+        description="Payments coming in, accounts that look like mules, and alerts from the live stream."
+        actions={canSimulate &&
+          <Button
+            data-testid="dashboard-simulation-toggle"
+            variant={simulating ? 'outlined' : 'contained'}
+            color={simulating ? 'error' : 'primary'}
+            onClick={toggleSimulation}
+            startIcon={simulating ? <Square size={14} /> : <Activity size={16} />}
+          >
+            {simulating ? 'Stop Live Simulation' : 'Start Live Simulation'}
+          </Button>
+        }
+      />
 
-      {/* KPIs */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        {liveKpis.map((kpi, idx) => (
-          <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
-            <Card data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}`}>
-              <CardContent>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                  <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600 }}>
-                    {kpi.title}
-                  </Typography>
-                  <Box sx={{ color: theme.palette.text.secondary }}>{kpi.icon}</Box>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'baseline' }}>
-                  <Typography data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}-value`} variant="h4" sx={{ fontWeight: 700, mr: 2 }}>
-                    {kpi.value}
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', color: kpi.up ? theme.palette.success.main : theme.palette.error.main }}>
-                    {kpi.up ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                    <Typography data-testid={`dashboard-kpi-${kpi.title.toLowerCase().replace(/ /g, '-')}-trend`} variant="body2" sx={{ fontWeight: 600, ml: 0.5 }}>{kpi.trend}</Typography>
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
+      <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
+        {liveKpis.map((kpi) => {
+          const id = `dashboard-kpi-${slug(kpi.title)}`;
+          return (
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={kpi.title}>
+              <Stat
+                testId={id}
+                valueTestId={`${id}-value`}
+                label={kpi.title}
+                value={kpi.value}
+                icon={kpi.icon}
+                tone={kpi.tone}
+                hint={<span data-testid={`${id}-trend`}>{kpi.hint}</span>}
+              />
+            </Grid>
+          );
+        })}
       </Grid>
 
-      <Grid container spacing={3}>
-        {/* Transaction Trend */}
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Transaction Trend</Typography>
-              <Box sx={{ height: 300 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={liveTrendData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#718096', fontSize: 12 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#718096', fontSize: 12 }} />
-                    <Tooltip contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                    <Line type="monotone" dataKey="normal" name="Normal" stroke={theme.palette.secondary.main} strokeWidth={3} dot={false} />
-                    <Line type="monotone" dataKey="suspicious" name="Suspicious" stroke={theme.palette.error.main} strokeWidth={3} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </Box>
-            </CardContent>
-          </Card>
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Panel title="Transaction trend" description="Payments per week" sx={{ height: '100%' }}>
+            <Box sx={{ height: 280 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={liveTrendData} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+                  <CartesianGrid {...chart.grid} />
+                  <XAxis dataKey="name" {...chart.axis} />
+                  <YAxis {...chart.axis} />
+                  <Tooltip {...chart.tooltip} />
+                  <Line type="monotone" dataKey="payments" name="Payments" stroke={tokens.thread} strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </Box>
+          </Panel>
         </Grid>
 
-        {/* Risk Distribution */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Risk Distribution</Typography>
-              <Box sx={{ display: 'flex', justifyContent: 'center', position: 'relative', height: 200 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={liveRiskData}
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {liveRiskData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-                <Box sx={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center' }}>
-                  <Typography variant="h4" sx={{ fontWeight: 700 }}>8,492</Typography>
-                  <Typography variant="body2" color="textSecondary">Accounts</Typography>
-                </Box>
-              </Box>
-              <Box sx={{ mt: 'auto', pt: 2 }}>
-                {liveRiskData.map((item, idx) => {
-                  const total = liveRiskData.reduce((acc, curr) => acc + curr.value, 0) || 1;
-                  const percentage = Math.round((item.value / total) * 100);
-                  return (
-                  <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Box sx={{ w: 12, h: 12, borderRadius: '50%', bgcolor: item.color, width: 12, height: 12, mr: 1.5 }} />
-                      <Typography variant="body2">{item.name}</Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{percentage}%</Typography>
-                  </Box>
-                  );
-                })}
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Recent Transactions */}
-        <Grid size={{ xs: 12, md: 7 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>Recent Transactions</Typography>
-                <Typography data-testid="dashboard-view-all-transactions" variant="body2" color="primary" sx={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => navigate('/transactions')}>View all</Typography>
-              </Box>
-              <TableContainer>
-                <Table size="small" data-testid="dashboard-recent-transactions-table">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell sx={{ color: theme.palette.text.secondary }}>Time</TableCell>
-                      <TableCell sx={{ color: theme.palette.text.secondary }}>Sender</TableCell>
-                      <TableCell sx={{ color: theme.palette.text.secondary }}>Receiver</TableCell>
-                      <TableCell sx={{ color: theme.palette.text.secondary }}>Amount</TableCell>
-                      <TableCell sx={{ color: theme.palette.text.secondary }}>Risk</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {liveTransactions.map((row) => (
-                      <TableRow key={row.id} data-testid={`dashboard-tx-row-${row.id}`} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                        <TableCell sx={{ fontWeight: 500 }}>{row.time}</TableCell>
-                        <TableCell data-testid={`dashboard-tx-sender-${row.id}`}>{row.sender}</TableCell>
-                        <TableCell data-testid={`dashboard-tx-receiver-${row.id}`}>{row.receiver}</TableCell>
-                        <TableCell data-testid={`dashboard-tx-amount-${row.id}`} sx={{ fontWeight: 600 }}>{row.amount}</TableCell>
-                        <TableCell>
-                          <Chip 
-                            data-testid={`dashboard-tx-risk-${row.id}`}
-                            label={row.risk} 
-                            size="small" 
-                            sx={{ 
-                              bgcolor: row.risk === 'High' ? 'rgba(224, 82, 82, 0.1)' : row.risk === 'Medium' ? 'rgba(217, 150, 33, 0.1)' : 'rgba(46, 155, 98, 0.1)',
-                              color: row.risk === 'High' ? '#E05252' : row.risk === 'Medium' ? '#D99621' : '#2E9B62',
-                              fontWeight: 600,
-                              borderRadius: 1
-                            }} 
-                          />
-                        </TableCell>
-                      </TableRow>
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Panel title="Risk distribution" description="Share of analysed accounts in each tier" sx={{ height: '100%' }}>
+            <Box sx={{ position: 'relative', height: 190 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={liveRiskData} innerRadius={62} outerRadius={80} paddingAngle={2} dataKey="value" stroke="none">
+                    {liveRiskData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </CardContent>
-          </Card>
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.5rem', fontVariantNumeric: 'tabular-nums' }}>
+                  {liveKpis[1].value}
+                </Typography>
+                <Typography variant="caption">accounts</Typography>
+              </Box>
+            </Box>
+            <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              {liveRiskData.map((item) => (
+                <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: item.color, flexShrink: 0 }} />
+                  <Typography variant="body2" sx={{ flex: 1 }}>
+                    {item.name}
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                    {Math.round((item.value / riskTotal) * 100)}%
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Panel>
         </Grid>
 
-        {/* Recent Alerts */}
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>Realtime Alerts</Typography>
-              </Box>
-              <List disablePadding data-testid="dashboard-alerts-list">
-                {liveAlerts.length === 0 && (
-                  <Box data-testid="dashboard-alerts-empty" sx={{ p: 3, textAlign: 'center' }}>
-                    <Typography variant="body2" color="textSecondary">
-                      Monitoring real-time stream. High-risk anomalies will appear here...
+        <Grid size={{ xs: 12, lg: 7 }}>
+          <Panel
+            flush
+            title="Recent transactions"
+            description="Newest payments; the band reflects the amount only"
+            actions={
+              <Button data-testid="dashboard-view-all-transactions" size="small" onClick={() => navigate('/transactions')}>
+                View all
+              </Button>
+            }
+            sx={{ height: '100%' }}
+          >
+            <TableContainer>
+              <Table size="small" data-testid="dashboard-recent-transactions-table">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ pl: 3 }}>Time</TableCell>
+                    <TableCell>Sender</TableCell>
+                    <TableCell>Receiver</TableCell>
+                    <TableCell align="right">Amount</TableCell>
+                    <TableCell sx={{ pr: 3 }}>Amount band</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {liveTransactions.map((row) => (
+                    <TableRow key={row.id} hover data-testid={`dashboard-tx-row-${row.id}`} sx={{ '&:last-child td': { border: 0 } }}>
+                      <TableCell sx={{ pl: 3, color: 'text.secondary', whiteSpace: 'nowrap' }}>{row.time}</TableCell>
+                      <TableCell data-testid={`dashboard-tx-sender-${row.id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>
+                        {row.sender}
+                      </TableCell>
+                      <TableCell data-testid={`dashboard-tx-receiver-${row.id}`} sx={{ ...monoText, fontSize: '0.8125rem' }}>
+                        {row.receiver}
+                      </TableCell>
+                      <TableCell data-testid={`dashboard-tx-amount-${row.id}`} align="right" sx={{ ...monoText, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        {row.amount}
+                      </TableCell>
+                      <TableCell sx={{ pr: 3 }}>
+                        {['High', 'Critical', 'Medium', 'Low'].includes(row.risk) ? (
+                          <RiskChip testId={`dashboard-tx-risk-${row.id}`} level={row.risk} />
+                        ) : (
+                          <Tag testId={`dashboard-tx-risk-${row.id}`}>{row.risk}</Tag>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Panel>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <Panel
+            title="Realtime alerts"
+            description="Large payments from the live stream"
+            actions={simulating ? <Tag tone="seal">Live</Tag> : undefined}
+            sx={{ height: '100%' }}
+          >
+            <Box component="ul" data-testid="dashboard-alerts-list" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+              {liveAlerts.length === 0 && (
+                <Box component="li" data-testid="dashboard-alerts-empty" sx={{ py: 5, textAlign: 'center' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 300, mx: 'auto' }}>
+                    Monitoring real-time stream. Large payments will appear here.
+                  </Typography>
+                </Box>
+              )}
+              {liveAlerts.map((alert, idx) => (
+                <Box
+                  component="li"
+                  key={idx}
+                  data-testid={`dashboard-alert-${idx}`}
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: '3px 1fr auto',
+                    columnGap: 1.75,
+                    py: 1.5,
+                    borderBottom: idx < liveAlerts.length - 1 ? `1px solid ${tokens.rule}` : 'none',
+                  }}
+                >
+                  <Box sx={{ bgcolor: alert.title.startsWith('Very') ? tokens.seal : alpha(tokens.seal, 0.55), borderRadius: 2 }} />
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle2">{alert.title}</Typography>
+                    <Typography variant="body2" sx={{ ...monoText, fontSize: '0.8125rem', color: 'text.secondary', mt: 0.25 }} noWrap>
+                      {alert.desc}
                     </Typography>
                   </Box>
-                )}
-                {liveAlerts.map((alert, idx) => {
-                  let alertIcon = <ShieldAlert color="#E05252" size={20} />;
-                  if (alert.type === 'network') alertIcon = <Network color="#D99621" size={20} />;
-                  if (alert.type === 'velocity') alertIcon = <Activity color="#D99621" size={20} />;
-                  if (alert.type === 'device') alertIcon = <Smartphone color="#718096" size={20} />;
-                  
-                  return (
-                  <ListItem key={idx} data-testid={`dashboard-alert-${idx}`} alignItems="flex-start" sx={{ px: 0, py: 1.5, borderBottom: idx < liveAlerts.length - 1 ? '1px solid #F1F5F9' : 'none' }}>
-                    <ListItemIcon sx={{ minWidth: 40, mt: 0.5 }}>
-                      <Box sx={{ p: 1, bgcolor: 'rgba(241, 245, 249, 0.5)', borderRadius: 2 }}>
-                        {alertIcon}
-                      </Box>
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={<Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{alert.title}</Typography>}
-                      secondary={
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                          <Typography variant="body2" color="textSecondary">{alert.desc}</Typography>
-                          <Typography variant="caption" color="textSecondary">{alert.time}</Typography>
-                        </Box>
-                      }
-                    />
-                  </ListItem>
-                )})}
-              </List>
-            </CardContent>
-          </Card>
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {alert.time}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Panel>
         </Grid>
-
       </Grid>
     </Box>
   );

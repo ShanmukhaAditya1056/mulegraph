@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Box, Card, CardContent, Typography, Button, Divider, useTheme, Snackbar, Alert } from '@mui/material';
-import { Database, UploadCloud, Play, StopCircle } from 'lucide-react';
+import { Box, Typography, Button, Snackbar, Alert, Grid, alpha } from '@mui/material';
+import { Play, StopCircle } from 'lucide-react';
+import { tokens } from '../theme';
+import { PageHeader, Panel, Tag } from '../components/ui';
 import axios from 'axios';
 import { API_ORIGIN } from '../lib/api';
 
 const DatasetManagement: React.FC = () => {
-  const theme = useTheme();
   const [simulating, setSimulating] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -28,76 +29,59 @@ const DatasetManagement: React.FC = () => {
 
   return (
     <Box>
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Database color={theme.palette.primary.main} /> Dataset Management
-        </Typography>
-        <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mt: 0.5 }}>
-          Manage synthetic UPI datasets and Live Simulation modes.
-        </Typography>
-      </Box>
+      <PageHeader title="Dataset management" description="Start or stop the stream of synthetic payments." />
 
-      <Box sx={{ display: 'flex', gap: 4, flexDirection: { xs: 'column', md: 'row' } }}>
-        <Card sx={{ flex: 1 }}>
-          <CardContent sx={{ p: 4, textAlign: 'center' }}>
-            <Box sx={{ mb: 3, mx: 'auto', width: 64, height: 64, borderRadius: '50%', bgcolor: 'rgba(7, 154, 154, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <UploadCloud size={32} color={theme.palette.primary.main} />
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Panel
+            sx={{ height: '100%', borderColor: simulating ? tokens.seal : tokens.rule, boxShadow: simulating ? `inset 3px 0 0 ${tokens.seal}` : 'none' }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1 }}>
+              <Typography data-testid="dataset-simulation-title" variant="h6" component="h2" sx={{ color: simulating ? tokens.seal : tokens.ink }}>
+                Live Simulation Mode {simulating && '(ACTIVE)'}
+              </Typography>
+              {simulating && <Tag tone="seal">Streaming</Tag>}
             </Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>Upload Synthetic Data</Typography>
-            <Typography variant="body2" color="textSecondary" sx={{ mb: 4 }}>
-              Upload CSV datasets containing synthetic UPI transactions for model retraining or baseline testing.
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+              Adds one random synthetic payment every 3 seconds between seven demo accounts. They are saved with your other payments.
             </Typography>
-            <Button data-testid="dataset-select-file" variant="outlined" fullWidth size="large">Select File</Button>
-          </CardContent>
-        </Card>
 
-        <Card sx={{ flex: 1, border: `2px solid ${simulating ? theme.palette.error.main : theme.palette.divider}` }}>
-          <CardContent sx={{ p: 4 }}>
-            <Typography data-testid="dataset-simulation-title" variant="h6" sx={{ fontWeight: 700, color: simulating ? theme.palette.error.main : 'inherit', mb: 1 }}>
-              Live Simulation Mode {simulating && '(ACTIVE)'}
-            </Typography>
-            <Typography variant="body2" color="textSecondary" sx={{ mb: 4, height: 40 }}>
-              Inject synthetic task-scam and investment-scam flows into the transaction stream to demonstrate real-time graph updating.
-            </Typography>
-            
-            <Divider sx={{ mb: 4 }} />
-
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <Button 
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 2.5, borderTop: `1px solid ${tokens.rule}` }}>
+              <Button
                 data-testid="dataset-start-simulation"
-                variant="contained" 
-                color="error" 
-                fullWidth 
-                startIcon={<Play size={18} />}
+                variant="contained"
+                color="error"
+                fullWidth
+                startIcon={<Play size={16} />}
                 onClick={() => toggleSimulation(true)}
                 disabled={simulating}
+                sx={{ '&.Mui-disabled': { bgcolor: alpha(tokens.seal, 0.25), color: tokens.white } }}
               >
                 Start Fraud Simulation
               </Button>
-              <Button 
+              <Button
                 data-testid="dataset-stop-simulation"
-                variant="outlined" 
-                color="inherit" 
-                fullWidth 
-                startIcon={<StopCircle size={18} />}
+                variant="outlined"
+                fullWidth
+                startIcon={<StopCircle size={16} />}
                 onClick={() => toggleSimulation(false)}
                 disabled={!simulating}
               >
                 Stop Stream
               </Button>
             </Box>
-          </CardContent>
-        </Card>
-      </Box>
+          </Panel>
+        </Grid>
+      </Grid>
 
-      <Snackbar 
+      <Snackbar
         data-testid="dataset-snackbar"
-        open={!!toast} 
-        autoHideDuration={4000} 
+        open={!!toast}
+        autoHideDuration={4000}
         onClose={() => setToast('')}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
-        <Alert data-testid="dataset-snackbar-message" onClose={() => setToast('')} severity={simulating ? "error" : "success"} sx={{ width: '100%', borderRadius: 2 }}>
+        <Alert data-testid="dataset-snackbar-message" onClose={() => setToast('')} severity={simulating ? "error" : "success"} sx={{ width: '100%' }}>
           {toast}
         </Alert>
       </Snackbar>

@@ -89,14 +89,14 @@ class _AccountTimelineScreenState extends State<AccountTimelineScreen> {
           testId('account_timeline_burst_banner', Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: MgColors.signal.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: MgColors.signal.withValues(alpha: 0.6)),
+              color: MgColors.seal.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: MgColors.seal.withValues(alpha: 0.5)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.bolt, size: 20, color: MgColors.signalText),
+                const Icon(Icons.bolt, size: 20, color: MgColors.seal),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

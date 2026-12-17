@@ -89,7 +89,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         children: [
           Text(
             'Check your inbox',
-            style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink),
+            style: GoogleFonts.schibstedGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink),
           ),
           const SizedBox(height: 6),
           testId('verify_email_message', Text.rich(
@@ -103,11 +103,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 const TextSpan(text: ', then come back here.'),
               ],
             ),
-            style: GoogleFonts.hankenGrotesk(fontSize: 15, height: 1.4, color: AuthColors.slate),
+            style: GoogleFonts.ibmPlexSans(fontSize: 15, height: 1.4, color: AuthColors.slate),
           )),
           if (_note != null) ...[
             const SizedBox(height: 10),
-            testId('verify_email_note', Text(_note!, style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate))),
+            testId('verify_email_note', Text(_note!, style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate))),
           ],
           const SizedBox(height: 18),
           if (_error != null) ...[AuthErrorBox(_error!, semanticsId: 'verify_email_error'), const SizedBox(height: 12)],
@@ -125,13 +125,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 style: TextButton.styleFrom(foregroundColor: AuthColors.ink),
                 child: Text(
                   _sending ? 'Sending…' : 'Send the link again',
-                  style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               )),
               testId('verify_email_sign_out', TextButton(
                 onPressed: () => AppSecurity.instance.signOutAndShowLogin(),
                 style: TextButton.styleFrom(foregroundColor: AuthColors.slate),
-                child: Text('Sign out', style: GoogleFonts.hankenGrotesk(fontSize: 14, fontWeight: FontWeight.w600)),
+                child: Text('Sign out', style: GoogleFonts.ibmPlexSans(fontSize: 14, fontWeight: FontWeight.w600)),
               )),
             ],
           ),

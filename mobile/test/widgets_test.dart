@@ -21,18 +21,15 @@ void main() {
       expect(find.text('90'), findsOneWidget);
     });
 
-    testWidgets('only High risk gets the amber border', (tester) async {
-      BoxDecoration decorationOf(String tier) {
-        final box = tester.widget<Container>(find.descendant(of: find.byType(MgScoreBadge), matching: find.byType(Container)));
-        return box.decoration! as BoxDecoration;
-      }
+    testWidgets('only High risk is red', (tester) async {
+      Color? colorOf(int score) => tester.widget<Text>(find.text('$score')).style?.color;
 
       await tester.pumpWidget(_app(const MgScoreBadge(score: 90, tier: 'high')));
-      expect(decorationOf('high').border, isNotNull);
+      expect(colorOf(90), MgColors.seal);
       await tester.pumpWidget(_app(const MgScoreBadge(score: 50, tier: 'medium')));
-      expect(decorationOf('medium').border, isNull);
+      expect(colorOf(50), MgColors.ink);
       await tester.pumpWidget(_app(const MgScoreBadge(score: 10, tier: 'low')));
-      expect(decorationOf('low').border, isNull);
+      expect(colorOf(10), MgColors.ink);
     });
   });
 

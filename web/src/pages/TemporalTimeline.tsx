@@ -1,31 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { 
-  Box, 
-  Card, 
-  CardContent, 
-  Typography, 
-  Chip,
-  Divider,
-  useTheme,
+import {
+  Box,
+  Grid,
+  Typography,
   TextField,
-  InputAdornment
+  InputAdornment,
+  alpha,
 } from '@mui/material';
-import { Clock, ArrowRight, Activity, Zap, TrendingUp, AlertTriangle, Search } from 'lucide-react';
+import { Clock, ArrowRight, Activity, Zap, TrendingUp, AlertTriangle, Search, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { tokens, fonts, monoText } from '../theme';
+import { PageHeader, Panel, RiskChip, Tag } from '../components/ui';
 import { useSearchParams } from 'react-router-dom';
 import { API_ORIGIN } from '../lib/api';
 
 
+const NO_STATS = { avgHoldingTime: 'N/A', velocity: 'Normal', fanIn: 0, fanOut: 0, isBurst: false };
+
 const TemporalTimeline: React.FC = () => {
-  const theme = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialSearch = searchParams.get('account') || '1c6dcdcb';
+  const initialSearch = searchParams.get('account') ?? '';
   
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [targetAccount, setTargetAccount] = useState(initialSearch);
   const [timeline, setTimeline] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [stats, setStats] = useState({ avgHoldingTime: 'N/A', velocity: 'Normal', fanIn: 0, fanOut: 0, isBurst: false });
+  const [stats, setStats] = useState(NO_STATS);
 
   const fetchTimeline = async (accountId: string) => {
     if (!accountId) return;
@@ -72,6 +72,9 @@ const TemporalTimeline: React.FC = () => {
       setSearchParams({ account: accountId });
     } catch (error) {
       console.error(error);
+      // Unknown, or another organisation's account: never leave the previous account's payments under this name.
+      setTimeline([]);
+      setStats(NO_STATS);
     } finally {
       setLoading(false);
     }
@@ -81,168 +84,142 @@ const TemporalTimeline: React.FC = () => {
     fetchTimeline(targetAccount);
   }, [targetAccount]);
 
+  const shortHold = stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10;
+  const fanInHeavy = stats.fanIn > stats.fanOut * 2;
+  const indicators: { label: string; value: React.ReactNode; testId: string; icon: React.ReactNode; tone?: 'seal' | 'ochre' }[] = [
+    { label: 'Transaction Velocity', value: stats.velocity, testId: 'timeline-stat-velocity', icon: <Zap size={16} />, tone: stats.isBurst ? 'seal' : undefined },
+    { label: 'Avg Holding Time', value: stats.avgHoldingTime, testId: 'timeline-stat-avg-holding-time', icon: <Clock size={16} />, tone: shortHold ? 'ochre' : undefined },
+    { label: 'First Seen', value: timeline.length ? new Date(timeline[0].timestamp).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '—', testId: 'timeline-stat-first-seen', icon: <Activity size={16} /> },
+    { label: 'Fan-in / Fan-out', value: `${stats.fanIn} In / ${stats.fanOut} Out`, testId: 'timeline-stat-fan-in-out', icon: <TrendingUp size={16} />, tone: fanInHeavy ? 'seal' : undefined },
+  ];
+
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>Temporal Timeline</Typography>
-        
-        <TextField 
-          size="small"
-          placeholder="Search Account ID..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && setTargetAccount(searchInput)}
-          slotProps={{ htmlInput: { 'data-testid': 'timeline-search' }, input: {
-            startAdornment: <InputAdornment position="start"><Search size={16}/></InputAdornment>,
-            sx: { borderRadius: 2, bgcolor: '#FFFFFF', width: 250 }
-          } }}
-        />
-      </Box>
+      <PageHeader
+        title="Temporal timeline"
+        description="Every payment in and out of one account, in order. Mules receive and forward money within minutes."
+        actions={
+          <TextField
+            size="small"
+            placeholder="Search Account ID..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && setTargetAccount(searchInput)}
+            sx={{ width: { xs: '100%', sm: 260 } }}
+            slotProps={{ htmlInput: { 'data-testid': 'timeline-search', style: { fontFamily: fonts.mono } }, input: {
+              startAdornment: <InputAdornment position="start"><Search size={16} color={tokens.muted} /></InputAdornment>,
+            } }}
+          />
+        }
+      />
 
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3 }}>
-        {/* Left Panel: Temporal Indicators */}
-        <Box sx={{ flexBasis: { xs: '100%', md: '30%' }, maxWidth: { xs: '100%', md: '30%' } }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>Temporal Indicators</Typography>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Box sx={{ p: 1.2, bgcolor: stats.isBurst ? 'rgba(224, 82, 82, 0.1)' : 'rgba(16, 185, 129, 0.1)', borderRadius: 2 }}>
-                  <Zap size={20} color={stats.isBurst ? theme.palette.error.main : theme.palette.success.main} />
-                </Box>
-                <Box>
-                  <Typography variant="body2" color="textSecondary">Transaction Velocity</Typography>
-                  <Typography data-testid="timeline-stat-velocity" variant="subtitle1" sx={{ fontWeight: 700, color: stats.isBurst ? theme.palette.error.main : theme.palette.success.main }}>{stats.velocity}</Typography>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Box sx={{ p: 1.2, bgcolor: stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10 ? 'rgba(217, 150, 33, 0.1)' : 'rgba(16, 185, 129, 0.1)', borderRadius: 2 }}>
-                  <Clock size={20} color={stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10 ? theme.palette.warning.main : theme.palette.success.main} />
-                </Box>
-                <Box>
-                  <Typography variant="body2" color="textSecondary">Avg Holding Time</Typography>
-                  <Typography data-testid="timeline-stat-avg-holding-time" variant="subtitle1" sx={{ fontWeight: 700, color: stats.avgHoldingTime !== 'N/A' && parseFloat(stats.avgHoldingTime) < 10 ? theme.palette.warning.main : theme.palette.text.primary }}>{stats.avgHoldingTime}</Typography>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Box sx={{ p: 1.2, bgcolor: 'rgba(7, 154, 154, 0.1)', borderRadius: 2 }}>
-                  <Activity size={20} color={theme.palette.primary.main} />
-                </Box>
-                <Box>
-                  <Typography variant="body2" color="textSecondary">Account Age</Typography>
-                  <Typography data-testid="timeline-stat-account-age" variant="subtitle1" sx={{ fontWeight: 700 }}>14 Days</Typography>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Box sx={{ p: 1.2, bgcolor: stats.fanIn > stats.fanOut * 2 ? 'rgba(224, 82, 82, 0.1)' : 'rgba(16, 185, 129, 0.1)', borderRadius: 2 }}>
-                  <TrendingUp size={20} color={stats.fanIn > stats.fanOut * 2 ? theme.palette.error.main : theme.palette.success.main} />
-                </Box>
-                <Box>
-                  <Typography variant="body2" color="textSecondary">Fan-in / Fan-out</Typography>
-                  <Typography data-testid="timeline-stat-fan-in-out" variant="subtitle1" sx={{ fontWeight: 700, color: stats.fanIn > stats.fanOut * 2 ? theme.palette.error.main : theme.palette.success.main }}>
-                    {stats.fanIn} In / {stats.fanOut} Out
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Panel title="Temporal indicators" sx={{ position: { md: 'sticky' }, top: { md: 16 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+              {indicators.map((ind) => (
+                <Box key={ind.label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1.5, borderBottom: `1px solid ${tokens.rule}` }}>
+                  <Box sx={{ display: 'flex', color: ind.tone ? tokens[ind.tone] : tokens.muted }}>{ind.icon}</Box>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', flex: 1 }}>{ind.label}</Typography>
+                  <Typography data-testid={ind.testId} variant="subtitle2" sx={{ color: ind.tone ? tokens[ind.tone] : tokens.ink, textAlign: 'right' }}>
+                    {ind.value}
                   </Typography>
                 </Box>
+              ))}
+            </Box>
+            <Typography data-testid="timeline-summary" variant="body2" sx={{ color: 'text.secondary', mt: 2.5 }}>
+              {stats.isBurst
+                ? "The account shows a rapid collection and immediate onward transfer pattern. Funds are held for a very short time before being forwarded, which is typical of a layering mule account."
+                : timeline.length > 0 && 'No rapid collect-and-forward pattern in these payments.'}
+            </Typography>
+          </Panel>
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Panel
+            title="Chronological events"
+            description={targetAccount && <>Payments for <Box component="span" sx={{ ...monoText, color: tokens.ink }}>{targetAccount}</Box>, oldest first</>}
+            actions={stats.isBurst ? (
+              <Box data-testid="timeline-layering-chip" component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1, height: 26, borderRadius: 1, bgcolor: tokens.seal, color: tokens.white, fontSize: '0.75rem', fontWeight: 600 }}>
+                <AlertTriangle size={13} />
+                Potential Layering Sequence Detected
               </Box>
-              
-              <Divider sx={{ my: 3 }} />
-              
-              <Typography data-testid="timeline-summary" variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
-                {stats.isBurst 
-                  ? "The account shows a classic rapid collection and immediate onward transfer pattern. Funds are held for a very short time before being forwarded, highly indicative of a layering mule account."
-                  : "The account shows normal transaction patterns with standard holding periods."}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Box>
-
-        {/* Right Panel: Event Timeline */}
-        <Box sx={{ flexBasis: { xs: '100%', md: '70%' }, maxWidth: { xs: '100%', md: '70%' } }}>
-          <Card sx={{ minHeight: '600px' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>Chronological Events</Typography>
-                {stats.isBurst && <Chip data-testid="timeline-layering-chip" icon={<AlertTriangle size={14} />} label="Potential Layering Sequence Detected" color="error" size="small" sx={{ fontWeight: 600, pl: 0.5 }} />}
-              </Box>
-
-              <Box sx={{ position: 'relative' }}>
-                {/* Vertical Line */}
-                <Box sx={{ position: 'absolute', left: '104px', top: 0, bottom: 0, width: '2px', bgcolor: '#E2E8F0', zIndex: 0 }} />
-
-                {loading ? (
-                  <Typography data-testid="timeline-loading" align="center" sx={{ my: 4 }}>Loading timeline...</Typography>
-                ) : timeline.length === 0 ? (
-                  <Typography data-testid="timeline-empty" align="center" sx={{ my: 4 }}>No transactions found for this account.</Typography>
-                ) : timeline.map((tx: any, index: number) => {
+            ) : undefined}
+            sx={{ minHeight: 600 }}
+          >
+            {loading ? (
+              <Typography data-testid="timeline-loading" align="center" sx={{ my: 6, color: 'text.secondary' }}>Loading timeline...</Typography>
+            ) : timeline.length === 0 ? (
+              <Typography data-testid="timeline-empty" align="center" sx={{ my: 6, color: 'text.secondary' }}>{targetAccount ? 'No transactions found for this account.' : 'Enter an account ID to see its payments.'}</Typography>
+            ) : (
+              <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, position: 'relative' }}>
+                {/* The rail */}
+                <Box aria-hidden sx={{ position: 'absolute', left: 87, top: 8, bottom: 8, width: '1px', bgcolor: tokens.rule }} />
+                {timeline.map((tx: any, index: number) => {
                   const isAnomaly = parseFloat(tx.amount) > 100000;
+                  const incoming = tx.receiver_id === targetAccount;
+                  const when = new Date(tx.timestamp);
                   return (
-                  <Box key={index} data-testid={`timeline-row-${tx.transaction_id}`} sx={{ display: 'flex', mb: 4, position: 'relative', zIndex: 1 }}>
-                    {/* Time */}
-                    <Box sx={{ width: '90px', pt: 1, textAlign: 'right', pr: 3 }}>
-                      <Typography data-testid={`timeline-cell-time-${tx.transaction_id}`} variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
-                        {new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Typography>
-                    </Box>
-                    
-                    {/* Dot */}
-                    <Box sx={{ 
-                      width: '32px', 
-                      display: 'flex', 
-                      justifyContent: 'center',
-                      position: 'relative',
-                      ml: '-1px'
-                    }}>
-                      <Box sx={{ 
-                        width: '12px', 
-                        height: '12px', 
-                        borderRadius: '50%', 
-                        bgcolor: isAnomaly ? theme.palette.error.main : theme.palette.primary.main,
-                        border: '2px solid white',
-                        boxShadow: '0 0 0 1px #E2E8F0',
-                        mt: 1.5
-                      }} />
-                    </Box>
-
-                    {/* Content */}
-                    <Box sx={{ flexGrow: 1, pl: 2 }}>
-                      <Box sx={{ 
-                        p: 2.5, 
-                        bgcolor: isAnomaly ? 'rgba(224, 82, 82, 0.04)' : '#F8FAFC', 
-                        borderRadius: 2,
-                        border: '1px solid',
-                        borderColor: isAnomaly ? 'rgba(224, 82, 82, 0.2)' : '#E2E8F0',
-                        display: 'flex',
-                        flexDirection: 'column'
-                      }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <Typography data-testid={`timeline-cell-sender-${tx.transaction_id}`} variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.sender_id}</Typography>
-                            <ArrowRight size={16} color={theme.palette.text.secondary} />
-                            <Typography data-testid={`timeline-cell-receiver-${tx.transaction_id}`} variant="body2" sx={{ fontWeight: 600, color: '#0B1726' }}>{tx.receiver_id}</Typography>
+                    <Box component="li" key={index} data-testid={`timeline-row-${tx.transaction_id}`} sx={{ display: 'grid', gridTemplateColumns: '72px 32px 1fr', columnGap: 0, mb: 1.5, position: 'relative' }}>
+                      <Box sx={{ textAlign: 'right', pr: 1.5, pt: 1.25 }}>
+                        <Typography data-testid={`timeline-cell-time-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem', fontWeight: 600 }}>
+                          {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Typography>
+                        <Typography variant="caption" component="div">{when.toLocaleDateString([], { day: 'numeric', month: 'short' })}</Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5 }}>
+                        <Box
+                          aria-hidden
+                          sx={{
+                            width: 11,
+                            height: 11,
+                            borderRadius: '50%',
+                            bgcolor: isAnomaly ? tokens.seal : incoming ? tokens.sheet : tokens.ink,
+                            border: `2px solid ${isAnomaly ? tokens.seal : tokens.ink}`,
+                            boxShadow: `0 0 0 3px ${tokens.sheet}`,
+                            zIndex: 1,
+                          }}
+                        />
+                      </Box>
+                      <Box
+                        sx={{
+                          p: 1.75,
+                          borderRadius: 1,
+                          border: `1px solid ${isAnomaly ? alpha(tokens.seal, 0.35) : tokens.rule}`,
+                          bgcolor: isAnomaly ? alpha(tokens.seal, 0.04) : tokens.white,
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
+                            <Tag tone={incoming ? 'thread' : 'ink'}>
+                              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                                {incoming ? <ArrowDownLeft size={12} /> : <ArrowUpRight size={12} />}
+                                {incoming ? 'In' : 'Out'}
+                              </Box>
+                            </Tag>
+                            <Typography data-testid={`timeline-cell-sender-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem', fontWeight: tx.sender_id === targetAccount ? 600 : 400 }}>{tx.sender_id}</Typography>
+                            <ArrowRight size={14} color={tokens.muted} />
+                            <Typography data-testid={`timeline-cell-receiver-${tx.transaction_id}`} sx={{ ...monoText, fontSize: '0.8125rem', fontWeight: incoming ? 600 : 400 }}>{tx.receiver_id}</Typography>
                           </Box>
-                          <Typography data-testid={`timeline-cell-amount-${tx.transaction_id}`} variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                          <Typography data-testid={`timeline-cell-amount-${tx.transaction_id}`} sx={{ ...monoText, fontWeight: 600, fontSize: '0.9375rem', color: isAnomaly ? tokens.seal : tokens.ink }}>
                             ₹{parseFloat(tx.amount).toLocaleString()}
                           </Typography>
                         </Box>
-                        
+
                         {isAnomaly && (
-                          <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center' }}>
-                            <Chip data-testid={`timeline-cell-high-value-${tx.transaction_id}`} size="small" label="High Value Transfer" sx={{ bgcolor: 'rgba(224, 82, 82, 0.1)', color: '#E05252', fontWeight: 600, fontSize: '0.7rem', height: 22 }} />
+                          <Box sx={{ mt: 1.25 }}>
+                            <RiskChip testId={`timeline-cell-high-value-${tx.transaction_id}`} level="high" label="High Value Transfer" />
                           </Box>
                         )}
                       </Box>
                     </Box>
-                  </Box>
-                )})}
+                  );
+                })}
               </Box>
-
-            </CardContent>
-          </Card>
-        </Box>
-      </Box>
+            )}
+          </Panel>
+        </Grid>
+      </Grid>
     </Box>
   );
 };

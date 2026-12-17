@@ -28,13 +28,39 @@ describe('authentication and route guards', function () {
   }
 
   tc({
-    ...base, id: 'WEB-AUTH-GUEST-REDIRECT-ROOT-001', feature: 'WEB-GUARDS', title: 'A guest opening / is sent to the sign-in page',
-    tags: ['regression', 'security'], roles: ['guest'], steps: ['Open /'], expected: 'URL becomes /login',
+    ...base, id: 'WEB-AUTH-GUEST-REDIRECT-ROOT-001', feature: 'WEB-GUARDS', title: 'A guest opening / sees the public landing page',
+    tags: ['regression', 'security'], roles: ['guest'], steps: ['Open /'], expected: 'URL stays /; landing heading and sign-in button are shown',
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.open('/');
+    assert.equal(await p.text('landing-heading'), 'Follow the money to the mule.');
+    await p.visible('landing-sign-in');
+    assert.equal(await p.path(), '/');
+    ctx.actual = 'landing page shown at /';
+  });
+
+  tc({
+    ...base, id: 'WEB-AUTH-LANDING-SIGN-IN-001', feature: 'WEB-GUARDS', title: 'The landing page Sign in button opens the sign-in form',
+    tags: ['regression'], roles: ['guest'], steps: ['Open /', 'Click Sign in'], expected: 'URL becomes /login; heading "Welcome Back"',
+  }, async (ctx) => {
+    const p = new AppPage(b.driver);
+    await p.open('/');
+    await p.click('landing-sign-in');
     await p.waitForPath('/login');
-    ctx.actual = 'redirected to /login';
+    assert.equal(await p.text('login-heading'), 'Welcome Back');
+    ctx.actual = 'opened /login with "Welcome Back"';
+  });
+
+  tc({
+    ...base, id: 'WEB-AUTH-LANDING-CREATE-001', feature: 'WEB-GUARDS', title: 'The landing page Create an account button opens the sign-up form',
+    tags: ['regression'], roles: ['guest'], steps: ['Open /', 'Click Create an account'], expected: 'URL becomes /login; heading "Create Account"',
+  }, async (ctx) => {
+    const p = new AppPage(b.driver);
+    await p.open('/');
+    await p.click('landing-create-account');
+    await p.waitForPath('/login');
+    assert.equal(await p.text('login-heading'), 'Create Account');
+    ctx.actual = 'opened /login with "Create Account"';
   });
 
   tc({

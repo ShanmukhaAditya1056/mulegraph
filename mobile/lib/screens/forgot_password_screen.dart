@@ -70,10 +70,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Reset your password',
-              style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink)),
+              style: GoogleFonts.schibstedGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink)),
           const SizedBox(height: 2),
           Text("We'll email you a link to choose a new one.",
-              style: GoogleFonts.hankenGrotesk(fontSize: 14, color: AuthColors.slate)),
+              style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.slate)),
           const SizedBox(height: 18),
           const AuthFieldLabel('Email'),
           testId('forgot_password_email', TextFormField(
@@ -106,12 +106,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         testId('forgot_password_success_title', Text('Check your email',
-            style: GoogleFonts.spaceGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink))),
+            style: GoogleFonts.schibstedGrotesk(fontSize: 22, fontWeight: FontWeight.w600, color: AuthColors.ink))),
         const SizedBox(height: 6),
         testId('forgot_password_success_body', Text(
           'If $email has a MuleGraph account, a reset link is on its way. '
           'Open it, choose a new password, then sign in.',
-          style: GoogleFonts.hankenGrotesk(fontSize: 15, color: AuthColors.slate, height: 1.4),
+          style: GoogleFonts.ibmPlexSans(fontSize: 15, color: AuthColors.slate, height: 1.4),
         )),
         const SizedBox(height: 20),
         AuthPrimaryButton(

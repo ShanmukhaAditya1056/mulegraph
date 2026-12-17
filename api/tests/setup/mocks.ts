@@ -15,6 +15,8 @@ vi.mock('../../src/config/firebase', () => ({
       }
       throw Object.assign(new Error('invalid token'), { code: 'auth/argument-error' });
     },
+    setCustomUserClaims: vi.fn(async () => undefined),
+    revokeRefreshTokens: vi.fn(async () => undefined),
   },
 }));
 

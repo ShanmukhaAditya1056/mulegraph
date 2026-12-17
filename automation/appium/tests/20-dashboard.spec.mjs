@@ -32,12 +32,12 @@ describe('Android home', function () {
     assert.equal(ctx.actual, want);
   });
 
-  c('AND-DASH-HERO-COUNT-001', 'The summary shows the account and flagged-mule counts from the API', {
+  c('AND-DASH-HERO-COUNT-001', 'The summary shows the account and high-risk counts from the API', {
     priority: 'P1', tags: ['smoke'], steps: ['Open Home', 'Read dashboard_hero_count'],
-    expected: '"<totalAccounts> accounts in the network, <riskAccounts> flagged as mules"',
+    expected: '"<totalAccounts> accounts in the network, <riskAccounts> high-risk"',
   }, async (ctx) => {
     await home();
-    const want = `${formatCount(data.kpis.totalAccounts)} accounts in the network, ${formatCount(data.kpis.riskAccounts)} flagged as mules`;
+    const want = `${formatCount(data.kpis.totalAccounts)} accounts in the network, ${formatCount(data.kpis.riskAccounts)} high-risk`;
     ctx.actual = await s.app.waitDesc('dashboard_hero_count', want);
     assert.equal(ctx.actual, want);
   });
@@ -45,14 +45,14 @@ describe('Android home', function () {
   c('AND-DASH-HERO-SEED-001', 'The summary matches the seeded data set', {
     priority: 'P1', tags: ['regression', 'critical'], fixtureRef: 'seed:expected',
     steps: ['Open Home', 'Compare the summary with the seed totals'],
-    expected: `${formatRupees(expected.totalVolume)} across ${expected.totalTransactions} payments; ${expected.totalAccounts} accounts, ${expected.muleAccounts} mules`,
+    expected: `${formatRupees(expected.totalVolume)} across ${expected.totalTransactions} payments; ${expected.totalAccounts} accounts; the flagged count is the API's High tier`,
   }, async (ctx) => {
     await home();
     const a = await s.app.desc('dashboard_hero_amount');
     const b = await s.app.desc('dashboard_hero_count');
     ctx.actual = `${a} | ${b}`;
     assert.equal(a, `${formatRupees(expected.totalVolume)} moved across ${formatCount(expected.totalTransactions)} payments`);
-    assert.equal(b, `${formatCount(expected.totalAccounts)} accounts in the network, ${formatCount(expected.muleAccounts)} flagged as mules`);
+    assert.equal(b, `${formatCount(expected.totalAccounts)} accounts in the network, ${formatCount(data.kpis.riskAccounts)} high-risk`);
   });
 
   c('AND-DASH-WEEKLY-001', 'The weekly chart labels this week\'s amount from the API', {

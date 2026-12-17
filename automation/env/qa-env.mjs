@@ -138,6 +138,20 @@ const pythonExe = () => {
 const dockerAvailable = () => spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8' }).status === 0;
 
 // ---------- services ----------
+// In the real app a new user waits until an Admin gives them a role. Here new users get one at once:
+// investigator of the default organisation, or the role named in their email address ("role-auditor...");
+// "role-none..." keeps them waiting. This exists only in the throwaway database.
+const GIVE_ROLES = `
+CREATE FUNCTION qa_give_role() RETURNS trigger AS $$
+DECLARE wanted TEXT := substring(NEW.email from 'role-([a-z_]+)');
+BEGIN
+  IF wanted IS DISTINCT FROM 'none' THEN
+    NEW.role := COALESCE(wanted, 'investigator');
+    NEW.org_id := (SELECT id FROM organizations WHERE is_default);
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER qa_give_role BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION qa_give_role();`;
 async function startPostgres() {
   const admin = new pg.Client({ ...pgConf, database: 'postgres' });
   await admin.connect();
@@ -150,6 +164,7 @@ async function startPostgres() {
     const migDir = path.join(ROOT, 'api', 'db', 'migrations');
     const files = ['api/db/schema.sql', ...fs.readdirSync(migDir).sort().map((f) => `api/db/migrations/${f}`)];
     for (const f of files) await db.query(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    await db.query(GIVE_ROLES);
     await db.query(postgresSeedSql());
     await db.query('REFRESH MATERIALIZED VIEW account_risk');
   } finally {

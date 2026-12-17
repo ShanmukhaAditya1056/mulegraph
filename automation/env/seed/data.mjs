@@ -62,12 +62,6 @@ export const incidents = [
   { caseId: 'CASE-QA-003', suspect: 'N01', type: 'Phishing', description: 'QA seed: closed case', amount: 500, status: 'Closed' },
 ];
 
-/** Stored alerts (the alerts table; /api/dashboard/alerts computes its own from payments). */
-export const alerts = [
-  { accountId: 'MULE01', type: 'fast_cash_out', severity: 'High', description: 'QA seed alert', status: 'Unresolved' },
-  { accountId: 'MED01', type: 'pass_through', severity: 'Medium', description: 'QA seed alert', status: 'Unresolved' },
-];
-
 /** Values suites can assert, derived from the data above (never hand-typed). */
 export const expected = (() => {
   const sum = (xs) => xs.reduce((a, b) => a + b, 0);
@@ -78,13 +72,11 @@ export const expected = (() => {
     totalTransactions: transactions.length,
     totalVolume: sum(transactions.map((t) => t.amount)),
     totalAccounts: ids.size,
-    muleAccounts: accounts.filter((a) => a.isMule).length,
     mule: { id: 'MULE01', upi: 'mule01@okaxis', inflow: inflow('MULE01'), outflow: outflow('MULE01'), senders: 10, receivers: 1, payments: 20 },
     medium: { id: 'MED01', inflow: inflow('MED01'), outflow: outflow('MED01'), senders: 6 },
     highAmountTransaction: transactions.find((t) => t.amount > 100000).transactionId,
     mediumAmountTransaction: transactions.find((t) => t.amount > 50000 && t.amount <= 100000).transactionId,
     cases: incidents.length,
-    alertsStored: alerts.length,
   };
 })();
 
@@ -96,20 +88,13 @@ export function postgresSeedSql() {
     .map((t) => `(${q(t.transactionId)}, ${q(t.sender)}, ${q(t.receiver)}, ${t.amount}, ${q(t.timestamp.toISOString())}, ${q(t.upi)}, 'qa-seed')`)
     .join(',\n  ');
   const cases = incidents
-    .map((c) => `(${q(c.caseId)}, ${q(c.suspect)}, ${q(c.type)}, ${q(c.description)}, ${c.amount}, ${q(c.status)})`)
-    .join(',\n  ');
-  const al = alerts
-    .map((a) => `(${q(a.accountId)}, ${q(a.type)}, ${q(a.severity)}, ${q(a.description)}, ${q(a.status)})`)
+    .map((c) => `(${q(c.caseId)}, ${q(c.suspect)}, ${q(c.type)}, ${q(c.description)}, ${c.amount}, ${q(c.status)}, (SELECT id FROM organizations WHERE is_default))`)
     .join(',\n  ');
   return `
 INSERT INTO transactions (transaction_id, sender_id, receiver_id, amount, timestamp, upi_id, source) VALUES
   ${tx};
-INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, status) VALUES
+INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, status, org_id) VALUES
   ${cases};
-INSERT INTO alerts (account_id, alert_type, severity, description, status) VALUES
-  ${al};
-INSERT INTO investigations (incident_id, status, notes)
-  SELECT id, 'Active', 'QA seed investigation' FROM incidents WHERE case_id = 'CASE-QA-001';
 `;
 }
 

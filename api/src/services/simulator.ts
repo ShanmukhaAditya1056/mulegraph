@@ -1,6 +1,8 @@
 import { query } from '../db/postgres';
 import driver from '../db/neo4j';
-import { emit } from '../realtime';
+import { emit, paymentRooms } from '../realtime';
+import { orgsOf } from '../lib/scope';
+import { maskPayment } from '../lib/mask';
 
 let simulationInterval: NodeJS.Timeout | null = null;
 
@@ -16,7 +18,7 @@ const generateRandomTransaction = async () => {
   }
   
   const amount = (Math.random() * 100000).toFixed(2);
-  const upi_id = `${receiver_id}@ybl`;
+  const upi_id = `${sender_id}@ybl`;
   const timestamp = new Date();
   const transaction_id = `TXN-SIM-${Date.now()}`;
 
@@ -39,38 +41,21 @@ const generateRandomTransaction = async () => {
          CREATE (s)-[:SENT {amount: $amount, timestamp: $timestamp, transaction_id: $transaction_id}]->(r)`,
         { sender_id, receiver_id, amount: parseFloat(amount), timestamp: timestamp.toISOString(), transaction_id }
       );
+    } catch (err) {
+      // The payment is saved. A graph outage must not hide it from the live feed.
+      console.warn('[Simulator] Neo4j insert failed:', (err as Error).message);
     } finally {
       await session.close();
     }
 
-    // 3. Evaluate Risk via ML Pipeline
-    let risk_level = 'Low';
-    try {
-      const mlResponse = await fetch('http://localhost:8000/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transaction_id,
-          sender_id,
-          receiver_id,
-          amount: parseFloat(amount),
-          upi_id
-        })
-      });
-      const mlResult = await mlResponse.json();
-      risk_level = mlResult.risk_level;
-      
-      // We could store anomalies or risk score in postgres/neo4j here if we wanted
-    } catch (err) {
-      console.warn('[Simulator] ML Pipeline unreachable. Falling back to rules.');
-      risk_level = parseFloat(amount) > 80000 ? 'High' : parseFloat(amount) > 40000 ? 'Medium' : 'Low';
-    }
-    
-    // 4. Emit via WebSockets
+    // 3. Amount band only. Accounts are scored every 5 minutes by the ML service, not per payment.
+    const risk_level = parseFloat(amount) > 80000 ? 'High' : parseFloat(amount) > 40000 ? 'Medium' : 'Low';
+
+    // 4. Emit via WebSockets to the two accounts' organisations
     emit('new_transaction', {
-      ...transaction,
+      ...maskPayment(transaction),
       risk_level
-    });
+    }, paymentRooms(await orgsOf([sender_id, receiver_id])));
 
     console.log(`[Simulator] Generated TXN: ${transaction_id} | ${amount} INR`);
 

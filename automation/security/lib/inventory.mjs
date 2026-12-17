@@ -39,9 +39,12 @@ export function buildInventory() {
   const gateLine = gate ? lineOf(app, gate.index) : null;
   const limiter = /app\.use\('\/api\/',\s*rateLimit\(/.exec(app);
   const limiterLine = limiter ? lineOf(app, limiter.index) : null;
+  // Role gate: app.use('/api/', requireRole(ROLES)); routes before it also answer people without a role.
+  const roleGate = /app\.use\('\/api\/',\s*requireRole\(ROLES\)\)/.exec(app);
+  const roleGateLine = roleGate ? lineOf(app, roleGate.index) : null;
 
   const endpoints = [];
-  const add = (e) => {
+  const add = ({ roles, ...e }) => {
     const behindGate = gateLine !== null && e.registeredAtLine > gateLine && e.path.startsWith('/api/');
     const extraAuth = e.middleware.filter((n) => AUTH_MW.has(n));
     endpoints.push({
@@ -52,22 +55,24 @@ export function buildInventory() {
       unverified: behindGate ? '403 email_not_verified' : '200',
       rateLimited: limiterLine !== null && behindGate,
       routeLevelAuth: extraAuth,
-      roleCheck: 'none (users.role is not enforced)',
+      roleCheck: roles ?? (roleGateLine !== null && e.registeredAtLine > roleGateLine ? 'ROLES (any role)' : 'none'),
     });
   };
 
   // Routes declared directly on the app.
+  const prefixRoles = [...app.matchAll(/app\.use\('([^']+)',\s*requireRole\(([^)]*)\)\);/g)].filter((m) => m[1] !== '/api/');
   for (const m of app.matchAll(/app\.(get|post|put|patch|delete)\('([^']+)',\s*([^\n]*)/g)) {
     const line = lineOf(app, m.index);
     add({
       method: m[1].toUpperCase(), path: m[2], middleware: parseHandlers(m[3]),
       handler: `inline handler`, source: `${rel(appFile)}:${line}`, registeredAtLine: line,
+      roles: prefixRoles.find((p) => m[2].startsWith(`${p[1]}/`))?.[2],
     });
   }
 
   // Routers mounted with app.use('/api/x', xRoutes).
-  for (const m of app.matchAll(/app\.use\('([^']+)',\s*(\w+)\)/g)) {
-    const file = imports[m[2]];
+  for (const m of app.matchAll(/app\.use\('([^']+)',\s*(?:requireRole\(([^)]*)\),\s*)?(\w+)\)/g)) {
+    const file = imports[m[3]];
     if (!file) continue;
     const mountLine = lineOf(app, m.index);
     const text = fs.readFileSync(file, 'utf8');
@@ -77,6 +82,7 @@ export function buildInventory() {
         method: r[1].toUpperCase(), path: `${m[1]}${sub}`, middleware: parseHandlers(r[3]),
         handler: `${m[2]} inline handler`, source: `${rel(file)}:${lineOf(text, r.index)}`,
         mountedAt: `${rel(appFile)}:${mountLine}`, registeredAtLine: mountLine,
+        roles: /requireRole\(([^)]*)\)/.exec(r[3])?.[1] ?? m[2],
       });
     }
   }

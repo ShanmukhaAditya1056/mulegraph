@@ -12,11 +12,11 @@ import { startSimulation, stopSimulation } from './services/simulator';
 import analysisRoutes from './routes/analysis';
 import networkRoutes from './routes/networks';
 import evidenceRoutes from './routes/evidence';
-import investigationRoutes from './routes/investigations';
-import reportRoutes from './routes/reports';
-import alertRoutes from './routes/alerts';
+import modelRoutes from './routes/model';
 import meRoutes from './routes/me';
-import { identifyInvestigator, requireInvestigator } from './middleware/user';
+import adminRoutes from './routes/admin';
+import { identifyInvestigator, requireInvestigator, requireRole } from './middleware/user';
+import { CASE_READERS, ROLES, SIMULATOR_USERS } from './lib/roles';
 
 // Browser origin allowed by CORS and Socket.IO. QA runs serve the web app on another port.
 export const WEB_ORIGIN = process.env.WEB_ORIGIN || 'http://localhost:5173';
@@ -54,7 +54,15 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
     message: { error: 'Too many requests. Wait a few minutes and try again.' },
   }));
 
+  // Open to people still waiting for a role, so the apps can tell them so.
+  app.use('/api/me', meRoutes);
+  app.use('/api/auth', authRoutes);
+
+  // Everything below needs an active account with a role.
+  app.use('/api/', requireRole(ROLES));
+
   // Simulation routes
+  app.use('/api/simulate', requireRole(SIMULATOR_USERS));
   app.post('/api/simulate/start', (req: Request, res: Response) => {
     startSimulation();
     res.json({ message: 'Simulation started' });
@@ -66,18 +74,15 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   });
 
   // API Routes
-  app.use('/api/me', meRoutes);
-  app.use('/api/auth', authRoutes);
+  app.use('/api/admin', requireRole(['admin']), adminRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/transactions', transactionRoutes);
   app.use('/api/accounts', accountRoutes);
-  app.use('/api/incidents', incidentRoutes);
+  app.use('/api/incidents', requireRole(CASE_READERS), incidentRoutes);
   app.use('/api/analysis', analysisRoutes);
+  app.use('/api/model', modelRoutes);
   app.use('/api/networks', networkRoutes);
-  app.use('/api/evidence', evidenceRoutes);
-  app.use('/api/investigations', investigationRoutes);
-  app.use('/api/reports', reportRoutes);
-  app.use('/api/alerts', alertRoutes);
+  app.use('/api/evidence', requireRole(CASE_READERS), evidenceRoutes);
 
   return app;
 };

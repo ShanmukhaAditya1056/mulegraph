@@ -32,11 +32,11 @@ export class VerifyEmailPage extends BasePage {
   async message() { return this.text('verify-email-message'); }
 }
 
-/** Signs `user` in through the UI and waits for the page their account lands on. */
-export async function signInUI(driver, user) {
+/** Signs `user` in through the UI and waits for the page their account lands on (`ready`: an element that proves it). */
+export async function signInUI(driver, user, { ready = 'topbar-user-email' } = {}) {
   const page = new LoginPage(driver);
   await page.open();
   await page.signIn(user.email, user.password);
   await page.waitForPath(user.verified === false ? '/verify-email' : '/dashboard');
-  if (user.verified !== false) await page.visible('topbar-user-email');
+  if (user.verified !== false) await page.visible(ready);
 }

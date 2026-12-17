@@ -21,7 +21,7 @@ describe('Suspect ranking', () => {
     expect(mule.score).toBeGreaterThanOrEqual(70);
     expect(mule.reasons[0]).toBe('ML model: 90% likely a mule');
     expect(mule.reasons).toContain('10 senders');
-    expect(mule.upiId).toBe(MULE_UPI);
+    expect(mule.upiId).toBe('mu****@okaxis'); // lists never show a full UPI ID
   });
 
   it('puts MED01 in Medium and an ordinary account in Low', async () => {
@@ -76,6 +76,7 @@ describe('Account details', () => {
     expect(res.body.stats.unique_receivers).toBe(1);
     expect(res.body.stats.total_tx).toBe(20);
     expect(res.body.risk.tier).toBe('high');
+    expect(res.body.upi_id).toBe(MULE_UPI);
   });
 
   it('still answers when the graph database is down', async () => {
@@ -83,10 +84,8 @@ describe('Account details', () => {
     expect(res.body.stats.total_tx).toBe(1);
   });
 
-  it('returns empty stats for an account with no payments', async () => {
-    const res = await api().get('/api/accounts/NOBODY').set(me).expect(200);
-    expect(res.body.stats.total_tx).toBe(0);
-    expect(res.body.risk).toBeNull();
+  it('returns 404 for an account with no payments', async () => {
+    for (const path of ['', '/network', '/timeline']) await api().get(`/api/accounts/NOBODY${path}`).set(me).expect(404);
   });
 });
 

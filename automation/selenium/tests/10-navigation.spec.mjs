@@ -11,6 +11,7 @@ describe('navigation', function () {
   const b = useBrowser({ user: () => freshUser('nav') });
 
   for (const [name, r] of Object.entries(ROUTES)) {
+    if (name === 'admin') continue; // Admin only: opened in 95-roles.spec.mjs
     tc({
       ...base, id: `WEB-NAV-${name.toUpperCase()}-001`, title: `The sidebar item opens ${r.path}`,
       priority: ['dashboard', 'cases'].includes(name) ? 'P1' : 'P2', tags: ['dashboard', 'cases'].includes(name) ? ['smoke'] : ['regression'],
