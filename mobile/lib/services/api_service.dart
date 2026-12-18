@@ -65,6 +65,7 @@ class ApiService {
       response = await (switch (method) {
         'POST' => http.post(uri, headers: headers, body: json.encode(body)),
         'PATCH' => http.patch(uri, headers: headers, body: json.encode(body)),
+        'PUT' => http.put(uri, headers: headers, body: json.encode(body)),
         'DELETE' => http.delete(uri, headers: headers),
         _ => http.get(uri, headers: headers),
       })
@@ -136,6 +137,23 @@ class ApiService {
 
   Future<List<dynamic>> customerReports() async =>
       ((await _getJson('/customer/reports') as Map<String, dynamic>)['reports'] as List<dynamic>?) ?? [];
+
+  Future<List<Map<String, dynamic>>> customerNotifications() async =>
+      ((await _getJson('/customer/notifications') as Map<String, dynamic>)['notifications'] as List).cast<Map<String, dynamic>>();
+
+  Future<void> customerReadNotifications() async => await _send('POST', '/customer/notifications/read', body: {});
+
+  Future<List<Map<String, dynamic>>> customerMessages(String ref) async =>
+      ((await _getJson('/customer/reports/${_id(ref)}/messages') as Map<String, dynamic>)['messages'] as List).cast<Map<String, dynamic>>();
+
+  Future<void> customerSendMessage(String ref, String text) async =>
+      await _send('POST', '/customer/reports/${_id(ref)}/messages', body: {'body': text}, okStatus: 201);
+
+  Future<void> customerSetEmailUpdates(bool on) async => await _send('PUT', '/customer/me/preferences', body: {'emailUpdates': on});
+
+  Future<Map<String, dynamic>> customerExport() async => await _getJson('/customer/me/export') as Map<String, dynamic>;
+
+  Future<void> customerRequestErasure() async => await _send('POST', '/customer/me/deletion', body: {}, okStatus: 202);
 
   Future<void> customerWithdrawReport(String ref) async => await _send('POST', '/customer/reports/${_id(ref)}/withdraw', body: {});
 

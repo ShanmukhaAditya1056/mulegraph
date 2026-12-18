@@ -42,9 +42,12 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
-  // Access was taken away while a screen was open on top of the tabs: go back to the root.
+  // Access was taken away while a screen was open on top of the tabs: close what is above this page.
+  // Never this page itself, and nothing while the first answer is still loading.
   void _onAccessChanged() {
-    if (_access.state != AccessState.ready && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    if (!mounted || _access.state == AccessState.ready || _access.state == AccessState.loading) return;
+    final here = ModalRoute.of(context);
+    Navigator.of(context).popUntil((r) => r == here || r.isFirst);
   }
 
   @override

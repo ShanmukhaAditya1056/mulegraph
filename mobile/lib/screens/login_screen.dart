@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final error = await signInWithGoogle();
     if (!mounted) return;
     if (error == null) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MainScreen()));
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const MainScreen()), (_) => false);
       return;
     }
     setState(() {
@@ -71,9 +71,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       final verified = cred.user?.emailVerified ?? false;
       if (verified) ApiService().logActivity('sign_in');
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (context) => verified ? const MainScreen() : const VerifyEmailScreen()),
+        (_) => false,
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;

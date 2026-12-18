@@ -4,6 +4,8 @@ import pool, { query } from '../db/postgres';
 import { recordActivity } from '../middleware/activity';
 import { requireRole } from '../middleware/user';
 import { reevaluate } from '../lib/complaints';
+import { notifyCustomer } from '../lib/customerNotify';
+import { addMessage, listMessages } from '../lib/reportMessages';
 import { decrypt } from '../lib/evidence';
 import { APPROVERS, BANK_DESK } from '../lib/roles';
 import { inOrg, orgOf } from '../lib/scope';
@@ -24,7 +26,8 @@ router.use(requireRole(READERS));
 
 const LIST = `c.ref, c.org_id, o.name AS bank, c.claim, c.match_status, c.review_status, c.trust_level, c.scam_type, c.ncrp_ack_no, c.description,
   c.active, c.withdrawn_at, c.reported_at, c.reviewed_at, c.review_note, cu.id AS customer_id, cu.display_name AS customer_name, cu.phone AS customer_phone,
-  cu.reports_rejected, (SELECT COUNT(*)::int FROM report_evidence e WHERE e.complaint_id = c.id) AS files`;
+  cu.reports_rejected,
+  (SELECT m.staff_user_id IS NULL FROM report_messages m WHERE m.complaint_id = c.id ORDER BY m.id DESC LIMIT 1) AS awaiting_reply, (SELECT COUNT(*)::int FROM report_evidence e WHERE e.complaint_id = c.id) AS files`;
 const FROM = `FROM complaints c JOIN organizations o ON o.id = c.org_id JOIN customers cu ON cu.id = c.customer_id`;
 
 // GET /api/customer-reports?status=submitted|verified|rejected
@@ -81,6 +84,23 @@ router.get('/:ref/evidence/:id', async (req: Request, res: Response) => {
   }
 });
 
+// GET, POST /api/customer-reports/:ref/messages
+router.get('/:ref/messages', async (req: Request, res: Response) => {
+  const r = await find(req);
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  res.json({ messages: await listMessages(r.id) });
+});
+router.post('/:ref/messages', requireRole(REVIEWERS), async (req: Request, res: Response) => {
+  const body = z.object({ body: z.string().trim().min(1).max(2000) }).safeParse(req.body ?? {});
+  if (!body.success) return res.status(400).json({ error: 'Write a message (up to 2000 characters).' });
+  const r = await find(req);
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  const id = await addMessage(r.id, req.investigator!.id, body.data.body);
+  recordActivity(req, 'reply_customer_report', r.ref);
+  await notifyCustomer(r.customer_id, { key: `message:${id}`, ref: r.ref, title: 'Your bank replied', body: `Your bank wrote to you about report ${r.ref}.` });
+  res.status(201).json({ ok: true });
+});
+
 // POST /api/customer-reports/:ref/review  { decision: 'verify' | 'reject', note }
 router.post('/:ref/review', requireRole(REVIEWERS), async (req: Request, res: Response) => {
   const parsed = z.object({ decision: z.enum(['verify', 'reject']), note: z.string().trim().max(500).optional() }).safeParse(req.body);
@@ -132,6 +152,10 @@ router.post('/:ref/review', requireRole(REVIEWERS), async (req: Request, res: Re
       for (const o of others) await raiseAlert(o.id);
     }
     recordActivity(req, `${decision}_customer_report`, r.ref, { note: note ?? null });
+    await notifyCustomer(r.customer_id, {
+      key: `report:${r.ref}:${decision}`, ref: r.ref, title: decision === 'verify' ? 'Report verified' : 'Report not accepted',
+      body: decision === 'verify' ? `Your bank verified report ${r.ref}.` : `Your bank did not accept report ${r.ref}. Contact your bank if you think this is wrong.`,
+    });
     const out = await find(req);
     res.json({ ref: r.ref, review_status: out.review_status, trust_level: out.trust_level });
   } catch (error: any) {

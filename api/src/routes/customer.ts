@@ -8,6 +8,8 @@ import { sendSimulatedSms } from '../lib/sms';
 import { requireCustomer } from '../middleware/customer';
 import reportRoutes from './customerReports';
 import { checkPayee, UPI_ID } from '../lib/payeeCheck';
+import { disconnectUser } from '../realtime';
+import accountRoutes from './customerAccount';
 
 /** Registration: mounted before the customer guard, because the customers row does not exist yet. */
 export const registrationRoutes = Router();
@@ -41,6 +43,7 @@ registrationRoutes.post('/register-complete', async (req: Request, res: Response
 const router = Router();
 router.use(requireCustomer());
 router.use('/reports', requireCustomer({ needPhone: true }), reportRoutes);
+router.use(accountRoutes);
 
 // The banks a report can be sent to. "Other / not sure" goes to the default organisation's desk.
 router.get('/banks', async (_req, res) => {
@@ -62,7 +65,7 @@ router.get('/recipient-check', requireCustomer({ needPhone: true }), async (req,
 });
 
 const mePayload = (c: NonNullable<Request['customer']>) => ({
-  id: c.id, email: c.email, displayName: c.displayName, phone: c.phone, phoneVerified: c.phoneVerified, createdAt: c.createdAt,
+  id: c.id, email: c.email, displayName: c.displayName, phone: c.phone, phoneVerified: c.phoneVerified, emailUpdates: c.emailUpdates, createdAt: c.createdAt,
 });
 
 router.get('/me', (req, res) => res.json(mePayload(req.customer!)));
@@ -148,6 +151,7 @@ router.post('/me/phone/confirm', async (req, res) => {
 router.post('/me/sessions/revoke', async (req, res) => {
   await query('UPDATE customers SET session_epoch = session_epoch + 1, session_epoch_at = now() WHERE id = $1', [req.customer!.id]);
   await adminAuth.revokeRefreshTokens(req.customer!.uid).catch((e: Error) => console.error('Could not revoke tokens:', e));
+  disconnectUser(req.customer!.uid);
   res.json({ revoked: true });
 });
 
@@ -166,6 +170,7 @@ router.post('/me/deactivate', async (req, res) => {
     client.release();
   }
   await adminAuth.revokeRefreshTokens(me.uid).catch((e: Error) => console.error('Could not revoke tokens:', e));
+  disconnectUser(me.uid);
   res.json({ deactivated: true });
 });
 

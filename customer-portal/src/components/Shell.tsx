@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Box, ButtonBase, Card, CardContent, Drawer, IconButton, Typography, alpha, useMediaQuery, useTheme } from '@mui/material';
-import { ClipboardList, FilePlus2, ShieldQuestion, LogOut, Menu, UserRound } from 'lucide-react';
+import { Bell, ClipboardList, FilePlus2, ShieldQuestion, LogOut, Menu, UserRound } from 'lucide-react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { fonts, tokens } from '../theme';
@@ -10,6 +10,7 @@ const drawerWidth = 248;
 const NAV = [
   { text: 'Report a scam', icon: <FilePlus2 size={18} />, path: '/report', id: 'nav-report' },
   { text: 'My reports', icon: <ClipboardList size={18} />, path: '/reports', id: 'nav-reports' },
+  { text: 'Notifications', icon: <Bell size={18} />, path: '/notifications', id: 'nav-notifications' },
   { text: 'Check before you pay', icon: <ShieldQuestion size={18} />, path: '/check', id: 'nav-check' },
 ];
 const PROFILE = { text: 'Profile', icon: <UserRound size={18} />, path: '/profile', id: 'nav-profile' };
@@ -35,7 +36,7 @@ const NavButton: React.FC<{ item: typeof PROFILE; active: boolean; onClick: () =
   </ButtonBase>
 );
 
-export const Shell = () => {
+export const Shell = ({ unread = 0 }: { unread?: number }) => {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
   const [open, setOpen] = useState(false);
@@ -58,7 +59,7 @@ export const Shell = () => {
         <Box sx={{ mt: 2 }}>
           <Typography sx={{ px: 1.5, mb: 0.75, fontSize: '0.75rem', fontWeight: 500, color: alpha(tokens.paper, 0.5) }}>Report</Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-            {NAV.map((i) => <NavButton key={i.path} item={i} active={isActive(location.pathname, i.path)} onClick={() => go(i.path)} />)}
+            {NAV.map((i) => <NavButton key={i.path} item={i.path === '/notifications' && unread ? { ...i, text: `Notifications (${unread})` } : i} active={isActive(location.pathname, i.path)} onClick={() => go(i.path)} />)}
           </Box>
         </Box>
       </Box>

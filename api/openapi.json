@@ -1,0 +1,647 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MuleGraph customer API",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "firebase": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/customer/register-complete": {
+      "post": {
+        "summary": "Create the customer record after sign-up",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/banks": {
+      "get": {
+        "summary": "Banks a report can go to",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/recipient-check": {
+      "get": {
+        "summary": "Payer warning for a UPI ID",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me": {
+      "get": {
+        "summary": "Profile",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change the name",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/phone/start": {
+      "post": {
+        "summary": "Send a phone code (simulated)",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/phone/confirm": {
+      "post": {
+        "summary": "Confirm the phone code",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/sessions/revoke": {
+      "post": {
+        "summary": "Sign out on all devices",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/deactivate": {
+      "post": {
+        "summary": "Deactivate the account",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/notifications": {
+      "get": {
+        "summary": "Notifications and unread count",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/notifications/read": {
+      "post": {
+        "summary": "Mark all read",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/preferences": {
+      "put": {
+        "summary": "Email updates consent",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/export": {
+      "get": {
+        "summary": "Download own data",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/me/deletion": {
+      "get": {
+        "summary": "Latest erasure request",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      },
+      "post": {
+        "summary": "Ask for personal details to be erased",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/reports": {
+      "post": {
+        "summary": "File a scam report",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      },
+      "get": {
+        "summary": "Own reports",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/reports/{ref}": {
+      "get": {
+        "summary": "One own report",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/reports/{ref}/evidence": {
+      "post": {
+        "summary": "Attach a file",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/reports/{ref}/messages": {
+      "get": {
+        "summary": "Messages about a report",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      },
+      "post": {
+        "summary": "Write to the bank",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer/reports/{ref}/withdraw": {
+      "post": {
+        "summary": "Withdraw a report",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports": {
+      "get": {
+        "summary": "Reports sent to the bank (staff)",
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports/{ref}": {
+      "get": {
+        "summary": "One report with files (staff)",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports/{ref}/evidence/{id}": {
+      "get": {
+        "summary": "Download a file (staff)",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports/{ref}/messages": {
+      "get": {
+        "summary": "Messages about a report (staff)",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      },
+      "post": {
+        "summary": "Reply to the customer (bank desk)",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports/{ref}/review": {
+      "post": {
+        "summary": "Verify or reject (bank desk)",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    },
+    "/api/customer-reports/customers/{id}/unblock": {
+      "post": {
+        "summary": "Let a paused customer file again (supervisor)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "Refused, with {error, code?}"
+          }
+        }
+      }
+    }
+  }
+}

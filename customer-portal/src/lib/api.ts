@@ -30,7 +30,7 @@ export const problem = (e: unknown, fallback = 'Something went wrong. Try again.
 export const inr = (n: number | null | undefined) =>
   n === null || n === undefined ? '—' : `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export interface Customer { id: number; email: string; displayName: string; phone: string | null; phoneVerified: boolean; createdAt: string }
+export interface Customer { id: number; email: string; displayName: string; phone: string | null; phoneVerified: boolean; emailUpdates: boolean; createdAt: string }
 export interface Report {
   ref: string; status: 'received' | 'verified' | 'not_accepted' | 'withdrawn'; bank: string; utr: string; amount: number;
   scamType: string; submittedAt: string; files: number; canWithdraw: boolean;

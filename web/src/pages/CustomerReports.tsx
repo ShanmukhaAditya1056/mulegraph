@@ -12,7 +12,7 @@ type Row = {
   ref: string; bank: string; claim: { utr: string; amount: number; paid_at: string; sender: string; receiver: string };
   match_status: 'matched' | 'partial' | 'unmatched' | 'not_checked'; review_status: 'submitted' | 'verified' | 'rejected'; trust_level: string;
   scam_type: string; ncrp_ack_no: string | null; description: string | null; reported_at: string; review_note: string | null;
-  customer_name: string; customer_phone: string | null; files: number;
+  customer_name: string; customer_phone: string | null; files: number; awaiting_reply: boolean | null;
 };
 type Detail = Row & { evidence: { id: number; file_name: string; mime: string; size: number; sha256: string }[]; scanned: boolean };
 
@@ -36,6 +36,8 @@ const CustomerReports: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
+  const [messages, setMessages] = useState<{ id: number; fromBank: boolean; staffName: string | null; body: string; at: string }[]>([]);
+  const [reply, setReply] = useState('');
 
   const load = useCallback(() => {
     axios.get(`${API_ORIGIN}/api/customer-reports`, { params: { status }, withCredentials: true })
@@ -45,8 +47,19 @@ const CustomerReports: React.FC = () => {
 
   const show = async (ref: string) => {
     setError(null);
-    try { setOpen((await axios.get(`${API_ORIGIN}/api/customer-reports/${ref}`, { withCredentials: true })).data); }
+    setMessages([]); setReply('');
+    try { setOpen((await axios.get(`${API_ORIGIN}/api/customer-reports/${ref}`, { withCredentials: true })).data); await loadMessages(ref); }
     catch { setError('That report could not be opened.'); }
+  };
+  const loadMessages = async (ref: string) =>
+    setMessages((await axios.get(`${API_ORIGIN}/api/customer-reports/${ref}/messages`, { withCredentials: true })).data.messages ?? []);
+  const send = async () => {
+    if (!open) return;
+    setError(null);
+    try {
+      await axios.post(`${API_ORIGIN}/api/customer-reports/${open.ref}/messages`, { body: reply.trim() }, { withCredentials: true });
+      setReply(''); await loadMessages(open.ref); load();
+    } catch (e: any) { setError(e?.response?.data?.error ?? 'The message could not be sent.'); }
   };
   const review = async (decision: 'verify' | 'reject') => {
     if (!open) return;
@@ -92,7 +105,7 @@ const CustomerReports: React.FC = () => {
                   <Typography sx={{ ...monoText, fontSize: '0.8125rem' }}>{r.claim.utr}</Typography>
                 </Box>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                  {r.customer_name} · {new Date(r.reported_at).toLocaleString()} · {r.files} file{r.files === 1 ? '' : 's'}
+                  {r.customer_name} · {new Date(r.reported_at).toLocaleString()} · {r.files} file{r.files === 1 ? '' : 's'}{r.awaiting_reply ? ' · customer is waiting for a reply' : ''}
                 </Typography>
               </Box>
               <Button size="small" variant="outlined" data-testid={`cr-open-${r.ref}`} onClick={() => show(r.ref)}>Open</Button>
@@ -127,6 +140,17 @@ const CustomerReports: React.FC = () => {
                 <Typography variant="caption" sx={{ ...monoText }}>{Math.ceil(f.size / 1024)} KB · {f.sha256.slice(0, 12)}…</Typography>
               </Box>
             ))}
+            <Typography variant="subtitle2" sx={{ mt: 2 }}>Messages with the customer</Typography>
+            {messages.length === 0 && <Typography variant="body2" color="text.secondary">None.</Typography>}
+            {messages.map((m) => (
+              <Typography key={m.id} variant="body2" sx={{ mt: 0.5 }}><strong>{m.fromBank ? m.staffName : open.customer_name}</strong> · {new Date(m.at).toLocaleString()}<br />{m.body}</Typography>
+            ))}
+            {reviewer && (
+              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                <TextField size="small" fullWidth label="Reply" value={reply} onChange={(e) => setReply(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'cr-reply', maxLength: 2000 } }} />
+                <Button variant="outlined" data-testid="cr-reply-send" disabled={!reply.trim()} onClick={send}>Send</Button>
+              </Box>
+            )}
             {rejecting && <TextField fullWidth multiline rows={2} sx={{ mt: 2 }} label="Why (required)" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'cr-note' } }} />}
           </>}
         </DialogContent>

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { query } from '../db/postgres';
 import { recordActivity } from '../middleware/activity';
+import { decideDeletion, listDeletionRequests } from '../lib/deletion';
 import { ROLES, SEES_ALL } from '../lib/roles';
 import { mirrorToFirebase } from '../lib/claims';
 import { disconnectUser } from '../realtime';
@@ -31,6 +32,33 @@ const Change = z.strictObject({
   role: z.enum(ROLES).nullable().optional(),
   orgId: z.number().int().positive().nullable().optional(),
   active: z.boolean().optional(),
+});
+
+// GET /api/admin/deletion-requests - customers who asked for their personal details to be erased
+router.get('/deletion-requests', async (_req: Request, res: Response) => {
+  try {
+    res.json({ requests: await listDeletionRequests() });
+  } catch (error) {
+    console.error('Deletion requests error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+// POST /api/admin/deletion-requests/:id {decision: 'erase' | 'refuse', note}
+router.post('/deletion-requests/:id', async (req: Request, res: Response) => {
+  const body = z.object({ decision: z.enum(['erase', 'refuse']), note: z.string().trim().max(500).optional() }).safeParse(req.body ?? {});
+  if (!body.success || (body.data.decision === 'refuse' && (body.data.note?.length ?? 0) < 5)) {
+    return res.status(400).json({ error: 'Send a decision, and a reason of at least 5 characters when refusing.' });
+  }
+  try {
+    const out = await decideDeletion(parseInt(String(req.params.id), 10) || 0, body.data.decision, body.data.note ?? null, req.investigator!.id);
+    if (out === 'missing') return res.status(404).json({ error: 'No pending request with that number.' });
+    if (out === 'held') return res.status(409).json({ error: 'On hold: a report from this customer is still waiting for the bank.', code: 'deletion_held' });
+    recordActivity(req, `${body.data.decision}_customer_data`, String(req.params.id));
+    res.json({ done: true });
+  } catch (error) {
+    console.error('Deletion decision error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // PATCH /api/admin/users/:id {role?, orgId?, active?}

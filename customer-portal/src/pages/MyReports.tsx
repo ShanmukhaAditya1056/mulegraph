@@ -6,6 +6,7 @@ import { ClipboardList } from 'lucide-react';
 import { tokens } from '../theme';
 import { Link as RouterLink } from 'react-router-dom';
 import { CUSTOMER_API, inr, problem, type Report } from '../lib/api';
+import ReportMessages from '../components/ReportMessages';
 
 const STATUS: Record<Report['status'], { label: string; color: 'default' | 'success' | 'warning' | 'error' }> = {
   received: { label: 'Received. Waiting for your bank', color: 'warning' },
@@ -18,6 +19,7 @@ const STATUS: Record<Report['status'], { label: string; color: 'default' | 'succ
 export default function MyReports() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState('');
+  const [talking, setTalking] = useState<string | null>(null);
   const load = useCallback(() => {
     axios.get(`${CUSTOMER_API}/reports`).then((r) => setReports(r.data.reports)).catch((e) => setError(problem(e).message));
   }, []);
@@ -40,7 +42,11 @@ export default function MyReports() {
             <Chip size="small" color={STATUS[r.status].color} label={STATUS[r.status].label} data-testid={`status-${r.ref}`} />
           </Stack>
           <Typography variant="body2" color="text.secondary">{inr(r.amount)} · UTR {r.utr} · {r.bank} · {new Date(r.submittedAt).toLocaleString()} · {r.files} file{r.files === 1 ? '' : 's'}</Typography>
-          {r.canWithdraw && <div><Button size="small" onClick={() => withdraw(r.ref)} data-testid={`withdraw-${r.ref}`}>Withdraw this report</Button></div>}
+          <Stack direction="row" spacing={1}>
+            <Button size="small" onClick={() => setTalking(talking === r.ref ? null : r.ref)} data-testid={`messages-open-${r.ref}`}>Messages with your bank</Button>
+            {r.canWithdraw && <Button size="small" onClick={() => withdraw(r.ref)} data-testid={`withdraw-${r.ref}`}>Withdraw this report</Button>}
+          </Stack>
+          {talking === r.ref && <ReportMessages reportRef={r.ref} />}
         </Stack>
       ))}</Panel>}
     </Box>

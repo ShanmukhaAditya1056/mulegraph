@@ -1,13 +1,14 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
-import '../services/access.dart';
+import '../services/security.dart';
 import '../theme.dart';
 import '../widgets/auth_ui.dart' show AuthColors, authFieldDecoration, authFieldText;
+import '../widgets/customer_ui.dart';
 import '../widgets/mg_ui.dart';
 import '../widgets/test_ids.dart';
 import 'customer_check.dart';
+import 'customer_more.dart';
 import 'customer_report.dart';
 
 /// Rupees with Indian digit grouping and two decimals: 1234567.5 -> ₹12,34,567.50. Null means "unknown".
@@ -30,20 +31,6 @@ String inr(num? v) {
   return '${neg ? '−' : ''}₹$whole.${parts[1]}';
 }
 
-/// Every customer screen says this is a demonstration and not an official channel.
-class SimulatedStrip extends StatelessWidget {
-  const SimulatedStrip({super.key});
-
-  @override
-  Widget build(BuildContext context) => testId('customer_simulated_banner', Container(
-        width: double.infinity,
-        color: MgColors.ink,
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        child: Text('Demonstration system. Not an official complaint channel.',
-            textAlign: TextAlign.center, style: mgBody(12, Colors.white.withValues(alpha: 0.72))),
-      ));
-}
-
 /// Where a signed-in customer lands (staff get the analyst tabs instead). Three tabs: report a scam, my
 /// reports and profile. Nothing here shows a score, a case or another person's data.
 class CustomerHome extends StatefulWidget {
@@ -57,11 +44,27 @@ class _CustomerHomeState extends State<CustomerHome> {
   int _tab = 0;
   Map<String, dynamic>? _me;
   Object? _error;
+  int _unread = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _countUnread();
+  }
+
+  Future<void> _countUnread() async {
+    try {
+      final rows = await ApiService().customerNotifications();
+      if (mounted) setState(() => _unread = rows.where((n) => n['read'] != true).length);
+    } catch (_) {
+      // The bell still opens the list, which reports its own errors.
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerNotificationsScreen()));
+    await _countUnread();
   }
 
   Future<void> _load() async {
@@ -105,8 +108,29 @@ class _CustomerHomeState extends State<CustomerHome> {
     ];
     return Scaffold(
       body: Column(children: [
-        SafeArea(bottom: false, child: const SimulatedStrip()),
-        Expanded(child: IndexedStack(index: _tab, children: views)),
+        Container(
+          color: MgColors.ink,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 8, 2),
+              child: Row(children: [
+                Expanded(child: Text('MuleGraph', style: mgDisplay(16, Colors.white))),
+                testId('customer_notifications_open', IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: _openNotifications,
+                  icon: Badge(
+                    isLabelVisible: _unread > 0,
+                    label: Text('$_unread'),
+                    child: const Icon(Icons.notifications_outlined, color: Colors.white),
+                  ),
+                )),
+              ]),
+            ),
+          ),
+        ),
+        // The bar above has taken the status-bar space, so the pages must not add it again.
+        Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: IndexedStack(index: _tab, children: views))),
       ]),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
@@ -136,6 +160,7 @@ class _CustomerHomeState extends State<CustomerHome> {
             onDestinationSelected: (i) {
               setState(() => _tab = i);
               if (i == 1) _reportsKey.currentState?.load();
+              _countUnread();
             },
             destinations: [
               for (final (icon, selected, label, id) in _tabs)
@@ -170,9 +195,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
     try {
       await action();
       if (signOut) {
-        await FirebaseAuth.instance.signOut();
-        MyAccess.instance.clear();
-        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+        await AppSecurity.instance.signOutAndShowLogin();
         return;
       }
       await widget.onChanged();
@@ -205,8 +228,23 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
     final verified = me['phoneVerified'] == true;
     return MgPage(
       title: 'Profile',
-      subtitle: me['email']?.toString(),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      measureBody: false,
+      header: Row(children: [
+        CircleAvatar(
+          radius: 28,
+          backgroundColor: Colors.white.withValues(alpha: 0.12),
+          child: Text((me['displayName']?.toString() ?? '').trim().isEmpty ? 'C' : me['displayName'].toString().trim()[0].toUpperCase(), style: mgDisplay(24, Colors.white)),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(me['displayName']?.toString() ?? 'Customer', style: mgDisplay(20, Colors.white)),
+            Text(me['email']?.toString() ?? '', style: mgBody(13, Colors.white.withValues(alpha: 0.68))),
+          ]),
+        ),
+      ]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CustomerSection(title: 'Your details', children: [
         MgPanel(children: [
           MgFactRow('Mobile', verified ? me['phone'].toString() : 'Not verified', mono: verified, semanticsId: 'customer_profile_phone'),
         ]),
@@ -220,27 +258,24 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
               await widget.onChanged();
             },
           ),
-        const SizedBox(height: 20),
-        const MgSectionTitle('Name'),
+        const SizedBox(height: 16),
+        Text('Name', style: mgBody(13)),
+        const SizedBox(height: 6),
         testId('customer_profile_name', TextField(controller: _name, style: authFieldText, decoration: authFieldDecoration(icon: Icons.person_outline))),
         const SizedBox(height: 12),
         MgButton(label: 'Save name', secondary: true, loading: _busy, semanticsId: 'customer_profile_save', onPressed: () => _run(() => ApiService().customerRename(_name.text.trim()), done: 'Saved.')),
-        const SizedBox(height: 28),
-        const MgSectionTitle('Security'),
-        MgButton(label: 'Sign out on all devices', secondary: true, semanticsId: 'customer_profile_sign_out_everywhere', onPressed: _busy ? null : () => _run(() => ApiService().customerRevokeSessions(), signOut: true)),
-        const SizedBox(height: 12),
-        MgButton(label: 'Deactivate my account', secondary: true, semanticsId: 'customer_profile_deactivate', onPressed: _busy ? null : _deactivate),
-        const SizedBox(height: 12),
+        ]),
+        CustomerSection(title: 'Privacy', children: [
+        CustomerPrivacySection(emailUpdates: me['emailUpdates'] == true, onChanged: widget.onChanged),
+        ]),
+        CustomerSection(title: 'Security', children: [
+        CustomerAction(icon: Icons.devices_outlined, label: 'Sign out on all devices', semanticsId: 'customer_profile_sign_out_everywhere', onTap: _busy ? null : () => _run(() => ApiService().customerRevokeSessions(), signOut: true)),
+        CustomerAction(icon: Icons.person_off_outlined, label: 'Deactivate my account', color: MgColors.seal, semanticsId: 'customer_profile_deactivate', onTap: _busy ? null : _deactivate),
+        ]),
         MgButton(
           label: 'Sign out',
           semanticsId: 'customer_profile_sign_out',
-          onPressed: _busy
-              ? null
-              : () async {
-                  await FirebaseAuth.instance.signOut();
-                  MyAccess.instance.clear();
-                  if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-                },
+          onPressed: _busy ? null : () => AppSecurity.instance.signOutAndShowLogin(),
         ),
         if (_message != null) ...[const SizedBox(height: 12), testId('customer_profile_message', Text(_message!, style: mgBody(14, MgColors.ink)))],
       ]),

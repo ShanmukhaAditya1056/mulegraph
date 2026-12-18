@@ -2290,5 +2290,35 @@
     "route": "/activity",
     "element": "No unusual views",
     "kind": "display"
+  },
+  "cr-reply": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "reply text",
+    "kind": "control"
+  },
+  "cr-reply-send": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "send reply",
+    "kind": "control"
+  },
+  "admin-erasure-{id}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "erasure request row",
+    "kind": "state"
+  },
+  "admin-erase-{id}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "erase details",
+    "kind": "control"
+  },
+  "admin-erase-refuse-{id}": {
+    "page": "Admin",
+    "route": "/admin",
+    "element": "refuse erasure",
+    "kind": "control"
   }
 }

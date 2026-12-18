@@ -5,9 +5,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/auth_ui.dart' show AuthFieldLabel, authFieldDecoration, authFieldText;
+import '../widgets/customer_ui.dart';
 import '../widgets/mg_ui.dart';
 import '../widgets/test_ids.dart';
-import 'customer_home.dart' show inr;
+import 'customer_more.dart';
 
 const maxReportFiles = 3;
 const maxReportFileBytes = 5 * 1024 * 1024;
@@ -207,7 +208,6 @@ class _CustomerReportViewState extends State<CustomerReportView> {
       title: 'Report a scam',
       titleId: 'customer_report_title',
       measureBody: false,
-      subtitle: 'Tell us about one payment. Your bank will check it.',
       bottomBar: SafeArea(
         top: false,
         child: Container(
@@ -217,8 +217,7 @@ class _CustomerReportViewState extends State<CustomerReportView> {
         ),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('This does not freeze any account and is not a police complaint. If money is leaving your account right now, call your bank and the 1930 cyber helpline.', style: mgBody(13, MgColors.slate)),
-        const SizedBox(height: 20),
+        CustomerSection(step: 1, title: 'The payment', children: [
         const AuthFieldLabel('Your bank'),
         testId('customer_report_bank', DropdownButtonFormField<int>(
           initialValue: _bank,
@@ -237,13 +236,15 @@ class _CustomerReportViewState extends State<CustomerReportView> {
         const SizedBox(height: 20),
         const AuthFieldLabel('When you paid'),
         testId('customer_report_paid_at', MgButton(label: _paidAt == null ? 'Choose date and time' : '${_paidAt!.day}/${_paidAt!.month}/${_paidAt!.year} ${_paidAt!.hour.toString().padLeft(2, '0')}:${_paidAt!.minute.toString().padLeft(2, '0')}', secondary: true, icon: Icons.event_outlined, onPressed: _pickDate)),
-        const SizedBox(height: 20),
+        ]),
+        CustomerSection(step: 2, title: 'Who was paid', children: [
         const AuthFieldLabel('Your UPI ID or account you paid from'),
         testId('customer_report_sender', TextField(controller: _sender, style: authFieldText, autocorrect: false, onChanged: (_) => setState(() {}), decoration: authFieldDecoration(hint: 'e.g. name@oksbi', icon: Icons.person_outline))),
         const SizedBox(height: 20),
         const AuthFieldLabel("Scammer's UPI ID, phone or account"),
         testId('customer_report_receiver', TextField(controller: _receiver, style: authFieldText, autocorrect: false, onChanged: (_) => setState(() {}), decoration: authFieldDecoration(hint: 'Who you paid', icon: Icons.account_balance_wallet_outlined))),
-        const SizedBox(height: 20),
+        ]),
+        CustomerSection(step: 3, title: 'What happened', children: [
         const AuthFieldLabel('What kind of scam'),
         MgSegmented<String>(
           options: [for (final e in _scams.entries) (e.key, e.value)],
@@ -255,9 +256,10 @@ class _CustomerReportViewState extends State<CustomerReportView> {
         const AuthFieldLabel('NCRP acknowledgement number (optional)'),
         testId('customer_report_ncrp', TextField(controller: _ncrp, style: authFieldText, decoration: authFieldDecoration(hint: 'If you have one', icon: Icons.confirmation_number_outlined))),
         const SizedBox(height: 20),
-        const AuthFieldLabel('What happened'),
+        const AuthFieldLabel('In your words'),
         testId('customer_report_description', TextField(controller: _description, style: authFieldText, maxLines: 4, maxLength: 2000, decoration: authFieldDecoration(hint: 'How the money moved and who asked for it'))),
-        const SizedBox(height: 12),
+        ]),
+        CustomerSection(step: 4, title: 'Proof', children: [
         const AuthFieldLabel('Screenshots or PDFs'),
         MgButton(label: 'Add a screenshot or PDF', secondary: true, icon: Icons.attach_file, semanticsId: 'customer_report_add_file', onPressed: _files.length >= maxReportFiles ? null : _addFile),
         const SizedBox(height: 4),
@@ -267,7 +269,10 @@ class _CustomerReportViewState extends State<CustomerReportView> {
             Expanded(child: Text(f.name, style: mgBody(14))),
             TextButton(onPressed: () => setState(() => _files.removeAt(i)), child: const Text('Remove')),
           ]),
-        const SizedBox(height: 12),
+        ]),
+        CustomerSection(title: 'Confirm and send', children: [
+        Text('This does not freeze any account and is not a police complaint. If money is leaving your account right now, call your bank and the 1930 cyber helpline.', style: mgBody(12, MgColors.slate)),
+        const SizedBox(height: 8),
         testId('customer_report_declaration', CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
@@ -277,6 +282,7 @@ class _CustomerReportViewState extends State<CustomerReportView> {
         )),
         MgButton(label: _captcha == null ? 'I am not a robot' : 'Captcha done', secondary: true, icon: Icons.verified_user_outlined, semanticsId: 'customer_report_captcha', onPressed: _captcha == null ? _captchaStep : null),
         if (_error != null) ...[const SizedBox(height: 12), testId('customer_report_error', Text(_error!, style: mgBody(14, AppTheme.danger)))],
+        ]),
       ]),
     );
   }
@@ -359,26 +365,30 @@ class CustomerMyReportsViewState extends State<CustomerMyReportsView> {
   }
 
   @override
-  Widget build(BuildContext context) => MgPage(
+  Widget build(BuildContext context) {
+    final reports = _reports?.cast<Map<String, dynamic>>();
+    return MgPage(
         title: 'My reports',
+        measureBody: false,
+        header: reports == null || reports.isEmpty ? null : ReportSummary(reports),
         onRefresh: load,
         body: _error != null
             ? MgMessage.error(_error!, onRetry: load, semanticsId: 'customer_reports')
-            : _reports == null
+            : reports == null
                 ? const Center(child: CircularProgressIndicator())
-                : _reports!.isEmpty
+                : reports.isEmpty
                     ? const MgEmptyNote('You have not reported anything.', semanticsId: 'customer_reports_empty')
-                    : Column(children: [
-                        for (final r in _reports!.cast<Map<String, dynamic>>())
-                          MgPanel(children: [
-                            testId('customer_report_${r['ref']}', Text('${r['ref']}', style: mgBody(15, MgColors.ink))),
-                            Text(reportStatusText[r['status']] ?? '${r['status']}', style: mgBody(14)),
-                            Text('${inr(r['amount'] as num?)} · UTR ${r['utr']} · ${r['bank']}', style: mgBody(13, MgColors.slate)),
-                            if (r['canWithdraw'] == true)
-                              TextButton(onPressed: () => _withdraw(r['ref'].toString()), child: const Text('Withdraw this report')),
-                          ]),
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        for (final r in reports)
+                          ReportCard(
+                            report: r,
+                            statusText: reportStatusText[r['status']] ?? '${r['status']}',
+                            onMessages: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerMessagesScreen(reportRef: r['ref'].toString()))),
+                            onWithdraw: () => _withdraw(r['ref'].toString()),
+                          ),
                       ]),
       );
+  }
 }
 
 /// Verifies the person's own mobile number with a simulated SMS code.

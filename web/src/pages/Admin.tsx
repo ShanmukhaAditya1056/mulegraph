@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { ROLE_NAMES, type Profile, type Role } from '../lib/roles';
 import { PageHeader, Panel, Tag } from '../components/ui';
 import { monoText } from '../theme';
+import DeletionRequests from '../components/DeletionRequests';
 
 type Org = { id: number; name: string; type: 'bank' | 'agency'; upiHandles: string[]; isDefault: boolean; accounts: number; users: number };
 type UserRow = Omit<Profile, 'uid'>;
@@ -166,6 +167,8 @@ const Admin: React.FC = () => {
           </Table>
         </TableContainer>
       </Panel>
+
+      <DeletionRequests />
 
       <Dialog data-testid="admin-org-dialog" open={form !== null} onClose={() => setForm(null)} maxWidth="sm" fullWidth>
         <DialogTitle>New organisation</DialogTitle>

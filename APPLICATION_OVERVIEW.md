@@ -638,3 +638,12 @@ Start the pieces in this order:
 
 For tests in an isolated environment, which never touches your own databases, use `automation/env/qa-env.mjs`
 (see `automation/README.md`).
+
+### Customer module C6 and C7 (19 December 2026)
+
+- **Notifications:** received, verified, not accepted and bank replies. One per event, live over a per-customer Socket.IO room in the portal, with an optional simulated email (off by default, tried at most three times).
+- **Messages:** a thread per report between the customer and that bank's desk. Customers do not see which staff member wrote.
+- **Privacy:** consent for email updates, a JSON copy of the customer's own data, and a request to erase personal details. An Admin decides it on the Users and roles page. It is on hold while a report is waiting for the bank; reports and files are kept.
+- **API description:** `api/openapi.json` covers the customer and report-review routes; a test fails when it and the code differ.
+- **Not built:** restriction notices and customer appeals (they need linked bank accounts, which were removed), support that is not about a report, a virus scanner and real email.
+- **Existing databases** need migration `015_customer_notify_privacy.sql` applied.
