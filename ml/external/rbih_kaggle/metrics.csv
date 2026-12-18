@@ -1,0 +1,9 @@
+model,average_precision_pr_auc,roc_auc,precision_at_threshold,recall_at_threshold,f1_at_threshold,mules_in_top_100,test_accounts,test_mules,source
+XGBoost six features,0.097284,0.643698,0.182243,0.211957,0.195980,,13838,184,step2-xgboost.ipynb
+Random Forest nine features,0.106875,0.632302,0.212963,0.250000,0.230000,26,13838,184,v2-random-forest.ipynb
+LightGBM,0.109062,0.671092,0.182979,0.233696,0.205251,24,13838,184,v3-lightgbm.ipynb
+CatBoost,0.102586,0.672157,0.197044,0.217391,0.206718,23,13838,184,v4-catboost.ipynb
+GraphSAGE,0.051835,0.644169,0.081260,0.266304,0.124524,8,13838,184,v5-graphsage.ipynb
+Isolation Forest,0.017103,0.594162,0.021505,0.358696,0.040578,1,13838,184,v7-isolation-forest.ipynb
+HeteroGraphSAGE,0.047116,,0.080000,0.250000,0.121212,9,13838,184,v9-heterographsage-and-mlp.ipynb
+No-graph MLP,0.062369,,0.080000,0.282609,0.124700,9,13838,184,v9-heterographsage-and-mlp.ipynb

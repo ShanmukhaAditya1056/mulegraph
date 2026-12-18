@@ -358,5 +358,41 @@
     "route": "/phone",
     "element": "page heading",
     "kind": "state"
+  },
+  "nav-check": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "Sidebar item \"Check before you pay\"",
+    "kind": "control"
+  },
+  "check-heading": {
+    "page": "CheckRecipient",
+    "route": "/check",
+    "element": "page heading",
+    "kind": "state"
+  },
+  "input-check-upi": {
+    "page": "CheckRecipient",
+    "route": "/check",
+    "element": "UPI ID field",
+    "kind": "control"
+  },
+  "check-submit": {
+    "page": "CheckRecipient",
+    "route": "/check",
+    "element": "Check button",
+    "kind": "control"
+  },
+  "check-error": {
+    "page": "CheckRecipient",
+    "route": "/check",
+    "element": "error message",
+    "kind": "state"
+  },
+  "check-result-{result}": {
+    "page": "CheckRecipient",
+    "route": "/check",
+    "element": "answer: none, caution or high-risk",
+    "kind": "state"
   }
 }

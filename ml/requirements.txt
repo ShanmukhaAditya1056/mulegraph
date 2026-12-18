@@ -10,3 +10,7 @@ numpy==2.5.3
 joblib==1.6.0
 pg8000==1.31.8
 python-dotenv==1.2.4
+
+# Phase 4: explanations (service) and the model comparison (compare.py)
+shap==0.54.1
+xgboost==3.4.1

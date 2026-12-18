@@ -8,6 +8,8 @@ import { paging } from '../lib/paging';
 import { CASE_WORKERS } from '../lib/roles';
 import { inOrg, orgOf } from '../lib/scope';
 import pool from '../db/postgres';
+import { publishIndicators, withdrawIndicators } from '../lib/indicators';
+import { pushAssigned } from '../lib/push';
 import { addEvent, Disposition, DISPOSITIONS, LABEL_OF, SLA_MINUTES, Status, STATUSES, SUPERVISOR_ONLY, SYSTEM_ONLY, TRANSITIONS } from '../lib/cases';
 
 const router = Router();
@@ -219,6 +221,13 @@ router.patch('/:id', requireRole(CASE_WORKERS), async (req: Request, res: Respon
     const updated = (await client.query(`UPDATE incidents SET ${set.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals)).rows[0];
     for (const [type, payload] of events) await addEvent(found.id, me.id, type, payload, client);
     await client.query('COMMIT');
+    // The shared list is kept in step before answering; a failure must not undo the saved change.
+    if (body.status === 'closed' && found.user_id && ['confirmed_mule', 'unwitting_mule'].includes(updated.disposition)) {
+      await publishIndicators(found.user_id, found.org_id, found.id).catch((e) => console.error('Indicator publish failed:', e.message));
+    } else if (found.status === 'closed' && updated.status !== 'closed') {
+      await withdrawIndicators(found.id).catch((e) => console.error('Indicator withdrawal failed:', e.message));
+    }
+    if (body.owner !== undefined && body.owner !== found.owner && body.owner !== me.id) void pushAssigned(body.owner, 'case', found.case_id);
     res.json(updated);
     recordActivity(req, 'update_case', found.case_id, { status: updated.status });
     emit('case_updated', { case_id: found.case_id, status: updated.status }, caseRooms(found.org_id));

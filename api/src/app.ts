@@ -21,6 +21,12 @@ import complaintRoutes from './routes/complaints';
 import reportReviewRoutes from './routes/reportReview';
 import actionRoutes from './routes/actions';
 import customerRoutes, { registrationRoutes } from './routes/customer';
+import partnerRoutes from './routes/partner';
+import reportRoutes from './routes/reports';
+import appealRoutes from './routes/appeals';
+import tagRoutes from './routes/tags';
+import accessReportRoutes from './routes/accessReport';
+import metricsRoutes from './routes/metrics';
 import { verifyCustomerToken } from './middleware/customer';
 import { identifyInvestigator, requireInvestigator, requireRole } from './middleware/user';
 import { CASE_READERS, ROLES, SIMULATOR_USERS } from './lib/roles';
@@ -52,6 +58,11 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
 
   // Payment intake for services (a bank's switch, the simulator). Its own key, not a person's sign-in.
   app.use('/api/ingest', ingestRoutes);
+
+  // A bank app's payee warning, with its own key.
+  app.use('/api/partner', partnerRoutes);
+  // For Prometheus. Not under /api: it has its own token.
+  app.use('/metrics', metricsRoutes);
 
   // The customer portal's API. Customers are a separate population from staff: these routes use their own guard
   // (middleware/customer.ts) and the staff guards below refuse a customer's token.
@@ -106,6 +117,10 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/transactions', transactionRoutes);
   app.use('/api/accounts', accountRoutes);
+  app.use('/api/accounts', tagRoutes);
+  app.use('/api/reports', requireRole(CASE_READERS), reportRoutes);
+  app.use('/api/appeals', appealRoutes); // roles are set per route: the bank desk files them
+  app.use('/api/access-report', requireRole(['supervisor', 'auditor', 'admin']), accessReportRoutes);
   app.use('/api/incidents', requireRole(CASE_READERS), incidentRoutes);
   app.use('/api/alerts', requireRole(CASE_READERS), alertRoutes);
   app.use('/api/complaints', requireRole(CASE_READERS), complaintRoutes);

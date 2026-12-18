@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/access.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
+import 'oversight_views.dart';
 import 'account_explanation_screen.dart';
 import 'account_network_screen.dart';
 import 'account_report_screen.dart';
@@ -163,6 +164,7 @@ class _AccountInvestigationScreenState extends State<AccountInvestigationScreen>
             onTap: () => shareAccountReport(widget.accountId, d),
           )),
         ]),
+        AccountTagsSection(accountId: widget.accountId),
         const SizedBox(height: 28),
         MgSectionTitle('Who paid it', '${formatCount(d.uniqueSenders)} ${d.uniqueSenders == 1 ? 'account' : 'accounts'}, largest first'),
         if (d.payers.isEmpty)

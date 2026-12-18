@@ -1,0 +1,17 @@
+{
+  "compared_at": "2026-12-18T22:24:54",
+  "split": "the same time-based split as compare.py",
+  "test_accounts": 6984,
+  "test_mules": 374,
+  "graphsage_pr_auc_mean": 0.332,
+  "graphsage_pr_auc_by_seed": [
+    0.3,
+    0.318,
+    0.38
+  ],
+  "graphsage_roc_auc_mean": 0.739,
+  "random_forest_pr_auc": 0.436,
+  "gain": -0.104,
+  "rule": "GraphSAGE is kept only if its mean PR-AUC is at least 0.01 above the Random Forest",
+  "kept": false
+}

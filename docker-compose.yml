@@ -1,5 +1,5 @@
 # Whole stack for the demo:   docker compose up --build
-# Needs api/.env (Firebase, ingest key). The settings below override its hosts so the containers
+# Needs api/.env (Firebase, INGEST_API_KEY, EVIDENCE_KEY, INDICATOR_SALT; PARTNER_API_KEY for the payer warning). The settings below override its hosts so the containers
 # reach each other by name. The web app runs with `npm run dev` in web/.
 services:
   postgres:
@@ -52,6 +52,7 @@ services:
       NEO4J_URI: bolt://neo4j:7687
       REDIS_URL: redis://redis:6379
       ML_URL: http://ml:8000
+      METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics}
     ports: ['5000:5000']
     command: ['node', 'dist/index.js']
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
@@ -67,6 +68,28 @@ services:
     command: ['node', 'dist/worker/index.js']
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy }, ml-score: { condition: service_started } }
     restart: unless-stopped
+
+  # http://localhost:3000 (admin / GRAFANA_PASSWORD, default "admin"): the "MuleGraph pipeline" dashboard.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    entrypoint: ['/bin/sh', '-c']
+    command: ['echo -n "$$METRICS_TOKEN" > /etc/prometheus/token && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus']
+    user: root
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics}
+    volumes: ['./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro']
+    ports: ['127.0.0.1:9090:9090']
+    depends_on: [api]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['127.0.0.1:3000:3000']
+    depends_on: [prometheus]
 
 volumes:
   pgdata:

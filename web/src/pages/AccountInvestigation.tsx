@@ -22,6 +22,7 @@ import {
 import { Network, Search } from 'lucide-react';
 import { tokens, fonts, monoText, scoreColor } from '../theme';
 import { PageHeader, Panel, RiskChip, ScoreRing } from '../components/ui';
+import AccountTags from '../components/AccountTags';
 import PaymentGraph from '../components/PaymentGraph';
 import ModelExplanation from '../components/ModelExplanation';
 import { networkElements } from '../components/paymentGraphData';
@@ -208,6 +209,8 @@ const AccountInvestigation: React.FC = () => {
           </Panel>
         </Grid>
       </Grid>
+
+      {account?.account_id && <AccountTags key={account.account_id} accountId={account.account_id} />}
 
       <Card>
         <Tabs data-testid="investigation-tabs" value={tabIndex} onChange={(_, newValue) => setTabIndex(newValue)} sx={{ px: 3 }}>

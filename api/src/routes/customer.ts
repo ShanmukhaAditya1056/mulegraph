@@ -7,6 +7,7 @@ import { withinDailyLimit } from '../lib/customerLimits';
 import { sendSimulatedSms } from '../lib/sms';
 import { requireCustomer } from '../middleware/customer';
 import reportRoutes from './customerReports';
+import { checkPayee, UPI_ID } from '../lib/payeeCheck';
 
 /** Registration: mounted before the customer guard, because the customers row does not exist yet. */
 export const registrationRoutes = Router();
@@ -45,6 +46,19 @@ router.use('/reports', requireCustomer({ needPhone: true }), reportRoutes);
 router.get('/banks', async (_req, res) => {
   const r = await query(`SELECT id, name, is_default AS other FROM organizations WHERE type = 'bank' ORDER BY is_default, name`);
   res.json({ banks: r.rows.map((o) => ({ id: o.id, name: o.other ? 'Other / not sure' : o.name, other: o.other })) });
+});
+
+// GET /api/customer/recipient-check?upi=  the payer warning: three words and advice, never a score
+router.get('/recipient-check', requireCustomer({ needPhone: true }), async (req, res) => {
+  const upi = String(req.query.upi ?? '').trim();
+  if (!UPI_ID.test(upi)) return res.status(400).json({ error: 'Enter a UPI ID such as name@bank.' });
+  try {
+    if (!(await withinDailyLimit(`payee:${req.customer!.id}`, 20))) return res.status(429).json({ error: 'You have used today\'s checks. Try again tomorrow.' });
+    res.json(await checkPayee(upi, 'customer'));
+  } catch (error) {
+    console.error('Recipient check error:', error);
+    res.status(503).json({ error: 'The check is unavailable right now. Do not treat this as safe.' });
+  }
 });
 
 const mePayload = (c: NonNullable<Request['customer']>) => ({

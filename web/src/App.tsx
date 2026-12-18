@@ -19,6 +19,7 @@ import Alerts from './pages/Alerts';
 import Queue from './pages/Queue';
 import Complaints from './pages/Complaints';
 import Actions from './pages/Actions';
+import Appeals from './pages/Appeals';
 import CaseDetail from './pages/CaseDetail';
 import Activity from './pages/Activity';
 import Layout from './components/Layout';
@@ -73,6 +74,7 @@ function App() {
               </Route>
               <Route element={<ProtectedRoute roles={ALL_ROLES} />}>
                 <Route path="actions" element={<Actions />} />
+                <Route path="appeals" element={<Appeals />} />
               </Route>
               <Route element={<ProtectedRoute roles={SIMULATOR_USERS} />}>
                 <Route path="dataset" element={<DatasetManagement />} />

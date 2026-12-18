@@ -88,6 +88,22 @@ describe('scoring worker', () => {
     forgetConfig();
     resetMlBreaker();
   });
+
+  itRedis('does not rate a tagged shop High for many payers when it keeps the money (section 15.9)', async () => {
+    const shop = 'WT_SHOP';
+    let last = await save('WT_C0', shop, 100, T0);
+    await processPayment({ pool, redis, ml: mlSuspects(shop) }, last);
+    const user = (await pool.query(`INSERT INTO users (firebase_uid, email, name) VALUES ('w-tagger', 'w-tagger@test.local', 'Tagger')
+      ON CONFLICT (firebase_uid) DO UPDATE SET name = 'Tagger' RETURNING id`)).rows[0].id;
+    await pool.query(`INSERT INTO account_tags (account_id, tag, reason, set_by, expires_at) VALUES ($1, 'merchant', 'Tea shop', $2, now() + interval '1 day')`, [shop, user]);
+    await pool.query('DELETE FROM alerts WHERE account_id = $1', [shop]);
+    for (let k = 1; k < 200; k++) {
+      last = await save(`WT_C${k}`, shop, 100, T0 + k * min);
+      await processPayment({ pool, redis, ml: mlSuspects(shop) }, last);
+    }
+    expect((await alertsFor(shop)).filter((a) => a.tier === 'High')).toEqual([]);
+    await pool.query('DELETE FROM account_tags WHERE account_id = $1', [shop]);
+  }, 60_000);
   afterAll(async () => {
     if (redisUp) await redis.flushdb();
     redis.disconnect();

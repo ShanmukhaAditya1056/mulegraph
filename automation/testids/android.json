@@ -1978,5 +1978,85 @@
     "screen": "customer_report",
     "element": "page title",
     "kind": "state"
+  },
+  "customer_nav_check": {
+    "screen": "customer_home",
+    "element": "Check tab",
+    "kind": "control"
+  },
+  "input_check_upi": {
+    "screen": "customer_check",
+    "element": "UPI ID field",
+    "kind": "control"
+  },
+  "check_submit": {
+    "screen": "customer_check",
+    "element": "Check button",
+    "kind": "control"
+  },
+  "check_verify_phone": {
+    "screen": "customer_check",
+    "element": "Verify mobile button",
+    "kind": "control"
+  },
+  "check_error": {
+    "screen": "customer_check",
+    "element": "Error message",
+    "kind": "state"
+  },
+  "check_result_{result}": {
+    "screen": "customer_check",
+    "element": "Answer",
+    "kind": "state"
+  },
+  "case_pdf": {
+    "screen": "case_details",
+    "element": "PDF report button",
+    "kind": "control"
+  },
+  "appeal_file": {
+    "screen": "actions",
+    "element": "Record an appeal button",
+    "kind": "control"
+  },
+  "appeals_empty": {
+    "screen": "actions",
+    "element": "No appeals",
+    "kind": "state"
+  },
+  "appeal_row_{id}": {
+    "screen": "actions",
+    "element": "One appeal",
+    "kind": "state"
+  },
+  "appeal_uphold_{id}": {
+    "screen": "actions",
+    "element": "Uphold button",
+    "kind": "control"
+  },
+  "appeal_release_{id}": {
+    "screen": "actions",
+    "element": "Release button",
+    "kind": "control"
+  },
+  "shared_indicator": {
+    "screen": "account_investigation",
+    "element": "Listed by another organisation",
+    "kind": "state"
+  },
+  "tag_{tag}": {
+    "screen": "account_investigation",
+    "element": "One tag",
+    "kind": "state"
+  },
+  "tag_add": {
+    "screen": "account_investigation",
+    "element": "Add a tag button",
+    "kind": "control"
+  },
+  "access_report_empty": {
+    "screen": "activity",
+    "element": "No unusual views",
+    "kind": "state"
   }
 }

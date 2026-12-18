@@ -3,6 +3,7 @@ import '../services/access.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import '../widgets/test_ids.dart';
+import 'oversight_views.dart';
 import 'queue_view.dart';
 
 const _types = {'hold': 'Hold', 'debit_freeze': 'Debit freeze', 'monitor': 'Monitor', 'release': 'Release'};
@@ -96,6 +97,8 @@ class _ActionsViewState extends State<ActionsView> {
                   '${a['case_id']} · asked by ${a['maker_name']} · basis: ${_basis[a['legal_basis_kind']]} ${a['legal_basis_ref'] ?? ''}'.trim(),
                   style: mgBody(13),
                 ),
+                if (a['unrelated_view'] == true)
+                  Text('Unconnected staff viewed this account beforehand: review.', style: mgBody(13, MgColors.ink).copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 if (!desk && a['status'] == 'requested')
                   Row(children: [
@@ -138,6 +141,7 @@ class _ActionsViewState extends State<ActionsView> {
               ]),
             )),
         ]),
+      const AppealsSection(),
     ]);
   }
 }

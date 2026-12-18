@@ -575,6 +575,20 @@ not in this folder, so their results are **not verified here**.
 
 ---
 
+### Phase 5 and the stretch work (18 December 2026)
+
+- **PDF case reports.** `POST /api/reports/case/:id` builds the PDF on the server, stores it encrypted (`case_reports`) and registers its SHA-256 as evidence, so a copy verifies on the Evidence page. Button on the web and Android case pages.
+- **Appeals.** A bank desk records an objection to an accepted hold or freeze (`/api/appeals`); an investigator upholds it or asks for release, which still needs a supervisor and the bank. A release tags the account `whitelisted` and writes a `legit` label. A hold under a police notice or court order can only be upheld. Undecided appeals past `APPEAL_DAYS` (7) are flagged. There is no account-holder sign-in for this: customers have no linked accounts.
+- **Account tags.** `merchant`, `legit_collection`, `whitelisted` (`/api/accounts/:id/tags`). The live worker does not rate a tagged account High unless it also passes money on. The 5-minute batch score ignores tags.
+- **Payer warning.** `GET /api/partner/payee-check` (header `x-partner-key` = `PARTNER_API_KEY`) and, for signed-in customers, `GET /api/customer/recipient-check` (20 a day): `none`, `caution` or `high-risk` with advice. Alerts and complaints count after `PAYEE_CHECK_DELAY_MINUTES` (15). Portal page "Check before you pay" and an Android tab.
+- **Push.** `POST /api/me/devices` registers a phone; new High alerts and assignments are sent with Firebase Cloud Messaging, carrying IDs only. Sign-out deletes the token.
+- **Unusual access report.** `GET /api/access-report` (supervisor, auditor, admin): views of accounts with no alert, case or complaint. On the Activity page.
+- **Metrics.** `GET /metrics` (Prometheus; `METRICS_TOKEN`, or this machine only). `docker compose` adds Prometheus and Grafana with a "MuleGraph pipeline" dashboard.
+- **Shared mule indicator list.** Closing a case as confirmed or unwitting mule stores keyed hashes of the account's UPI IDs (`INDICATOR_SALT`); other organisations see a warning on the account, and the payee check answers `high-risk`. Reopening removes them.
+- **GraphSAGE.** `ml/graphsage.py`, same time-based split: mean PR-AUC 0.332 (3 seeds) against the Random Forest's 0.436, so it is not used (`ml/models/graphsage.json`).
+- **Production settings.** `INDICATOR_SALT` and `EVIDENCE_KEY` are required when `NODE_ENV=production` (the Docker image), as is `PARTNER_API_KEY` for the partner route.
+- **Existing databases** need migrations `010_model_versions.sql` and `014_delivery.sql` applied.
+
 ## 10. Known gaps
 
 1. **No victim or complainant details.** Victims exist in the data only as accounts that paid into a mule. A case
@@ -585,8 +599,8 @@ not in this folder, so their results are **not verified here**.
 5. **No evidence upload.** Evidence can be checked, but only the API can register it.
 6. **An old database password is in the git history** of `data_generator/generate_data.py`. The code now reads
    `PG_PASSWORD`, but the password itself must be changed.
-7. **Notifications only while the app is open** (Android 15 freezes background apps). Background delivery would
-   need Firebase Cloud Messaging.
+7. **Push has not been tried on a phone.** The server side is tested with a fake Firebase; background delivery needs a
+   real project with Cloud Messaging on, and a device.
 8. **ML caveats** (§6).
 9. **Graph cases are untested here.** 32 browser and 4 API cases need Neo4j in Docker and are reported as blocked.
 10. **Phase 2 differs from the plan in these ways:** `POST /score` takes an account's recent payments and builds the

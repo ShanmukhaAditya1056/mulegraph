@@ -55,11 +55,12 @@ class _AskTextState extends State<_AskText> {
 /// Picks one of [options] (value, label). Returns null if cancelled.
 Future<String?> pickOne(BuildContext context, String title, List<(String, String)> options) => showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true, // long option lists (the case results) scroll instead of overflowing
       builder: (_) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(title, style: mgDisplay(18))),
           for (final (v, l) in options) testId('pick_$v', ListTile(title: Text(l), onTap: () => Navigator.pop(context, v))),
-        ]),
+        ])),
       ),
     );
 

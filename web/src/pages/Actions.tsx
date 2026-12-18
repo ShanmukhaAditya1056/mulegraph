@@ -10,7 +10,7 @@ import { APPROVERS, BANK_DESK, hasRole } from '../lib/roles';
 
 type Act = {
   id: number; case_id: string; account_id: string; type: string; amount: string | null; legal_basis_kind: string; legal_basis_ref: string | null;
-  status: string; maker_name: string; checker_name: string | null; bank_note: string | null; review_by: string | null; review_overdue: boolean;
+  status: string; maker_name: string; checker_name: string | null; bank_note: string | null; review_by: string | null; review_overdue: boolean; unrelated_view?: boolean;
 };
 
 const TYPES: Record<string, string> = { hold: 'Hold', debit_freeze: 'Debit freeze', monitor: 'Monitor', release: 'Release' };
@@ -79,6 +79,7 @@ const Actions: React.FC = () => {
                   <Typography sx={{ ...monoText, fontSize: '0.8125rem' }}>{a.account_id}</Typography>
                   <Tag tone="thread">{a.case_id}</Tag>
                   {a.review_overdue && <Tag tone="seal">review overdue</Tag>}
+                  {a.unrelated_view && <Tag tone="ochre" testId={`action-flag-${a.id}`}>viewed by unconnected staff beforehand</Tag>}
                 </Box>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                   Asked by {a.maker_name}{a.checker_name ? `, approved by ${a.checker_name}` : ''} · basis: {BASIS[a.legal_basis_kind]}{a.legal_basis_ref ? ` ${a.legal_basis_ref}` : ''}

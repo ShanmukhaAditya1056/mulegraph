@@ -6,6 +6,7 @@ import SignIn from './pages/SignIn';
 import VerifyEmail from './pages/VerifyEmail';
 import ReportForm from './pages/ReportForm';
 import MyReports from './pages/MyReports';
+import CheckRecipient from './pages/CheckRecipient';
 import Profile from './pages/Profile';
 import PhoneVerify from './pages/PhoneVerify';
 
@@ -49,6 +50,7 @@ export default function App() {
         <Route index element={<Navigate to="/report" replace />} />
         <Route path="report" element={<ReportForm />} />
         <Route path="reports" element={<MyReports />} />
+        <Route path="check" element={<CheckRecipient />} />
         <Route path="phone" element={<PhoneVerify />} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />

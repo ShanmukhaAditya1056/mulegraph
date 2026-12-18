@@ -1,21 +1,24 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../screens/account_investigation_screen.dart';
 import '../screens/case_details_screen.dart';
+import '../screens/queue_view.dart' show AlertDetailScreen;
 import '../widgets/mg_ui.dart' show formatRupees, toDouble;
 import 'access.dart';
+import 'api_service.dart';
 import 'live_updates.dart';
 import 'security.dart' show navigatorKey;
 
 /// Phone notifications for new cases and high-risk payments, fed by [LiveUpdates].
 ///
-/// They only arrive while the app is open: Android freezes a backgrounded app within
-/// seconds (checked on Android 15), and the server has no push service to wake it.
+/// These arrive while the app is open. In the background, Firebase Cloud Messaging
+/// shows the server's push instead (see [_startPush]); it carries IDs only.
 /// On the lock screen Android shows only "MuleGraph" and hides amounts and IDs.
 class LiveAlerts {
   LiveAlerts._();
@@ -51,7 +54,26 @@ class LiveAlerts {
     } catch (_) {
       // No notification support (e.g. tests, other platforms): live screens still update.
     }
+    await _startPush();
   }
+
+  /// Gives the server this phone's push address, and opens what a tapped push is about.
+  Future<void> _startPush() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final token = await messaging.getToken();
+      if (token != null) await ApiService().registerDevice(token);
+      _subs
+        ..add(messaging.onTokenRefresh.listen((t) => ApiService().registerDevice(t).catchError((_) {})))
+        ..add(FirebaseMessaging.onMessageOpenedApp.listen(_openPush));
+      final opened = await messaging.getInitialMessage();
+      if (opened != null) _openPush(opened);
+    } catch (_) {
+      // No Google services (some emulators, tests): notifications work while the app is open.
+    }
+  }
+
+  void _openPush(RemoteMessage m) => _open('${m.data['kind']}:${m.data['id']}');
 
   /// On sign-out: stop listening and clear every alert, so the next person sees none.
   Future<void> stop() async {
@@ -61,6 +83,10 @@ class LiveAlerts {
     _subs.clear();
     _ownCases.clear();
     _throttle.reset();
+    try {
+      // The server's copy of the address stops working, so this phone gets no one else's pushes.
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
     if (_ready) {
       try {
         await _plugin.cancelAll();
@@ -142,6 +168,7 @@ class LiveAlerts {
     final Widget? screen = switch (kind) {
       'case' => MyAccess.instance.canReadCases ? CaseDetailsScreen(caseId: id) : null,
       'account' => AccountInvestigationScreen(accountId: id),
+      'alert' => MyAccess.instance.canReadCases && int.tryParse(id) != null ? AlertDetailScreen(alertId: int.parse(id)) : null,
       _ => null,
     };
     if (screen != null) navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => screen));

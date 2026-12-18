@@ -21,14 +21,14 @@ import {
   AtSign,
   History,
   ListChecks,
-  Landmark,
+  Landmark, Scale,
   Megaphone,
   UserRoundSearch,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { ADMINS, ALL_ROLES, CASE_READERS, REPORT_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
+import { ADMINS, ALL_ROLES, CASE_READERS, REPORT_READERS, SIMULATOR_USERS, hasRole, ROLE_NAMES, type Role } from '../lib/roles';
 import { tokens, fonts } from '../theme';
 import Rosette from './Guilloche';
 
@@ -55,6 +55,7 @@ const groups: { name: string; items: NavItem[] }[] = [
       { text: 'Complaints', icon: <Megaphone size={18} />, path: '/complaints', roles: CASE_READERS },
       { text: 'Customer reports', icon: <UserRoundSearch size={18} />, path: '/customer-reports', roles: REPORT_READERS },
       { text: 'Bank actions', icon: <Landmark size={18} />, path: '/actions', roles: ALL_ROLES },
+      { text: 'Appeals', icon: <Scale size={18} />, path: '/appeals', roles: ALL_ROLES },
       { text: 'Check UPI', icon: <AtSign size={18} />, path: '/check-upi' },
       { text: 'Investigations', icon: <Search size={18} />, path: '/investigations' },
       { text: 'Networks', icon: <Network size={18} />, path: '/networks' },
@@ -135,7 +136,7 @@ const Layout: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
-  const name = user?.displayName || 'Analyst';
+  const name = user?.displayName || profile?.name || 'Signed in';
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -230,7 +231,7 @@ const Layout: React.FC = () => {
                 {name}
               </Typography>
               <Typography data-testid="topbar-user-email" variant="caption" component="div" noWrap>
-                {user?.email || 'admin'}
+                {profile?.role && `${ROLE_NAMES[profile.role]} · `}{user?.email}
               </Typography>
             </Box>
             <Box

@@ -8,6 +8,7 @@ import { inOrg, orgOf } from '../lib/scope';
 import { paging } from '../lib/paging';
 import { addEvent, SLA_MINUTES } from '../lib/cases';
 import { caseRooms, emit } from '../realtime';
+import { pushAssigned } from '../lib/push';
 
 const router = Router();
 
@@ -125,6 +126,7 @@ router.post('/:id/assign', requireRole(CASE_WORKERS), triage('assign', z.object(
   if (alert.assignee && alert.assignee !== me.id && me.role !== 'supervisor') return { error: 'Someone else already has this alert.', code: 409 };
   return {
     sql: SQL(`assignee = $1, status = CASE WHEN status = 'escalated' THEN status ELSE 'assigned' END`, 2), params: [to],
+    after: async () => { if (to !== me.id && to !== alert.assignee) void pushAssigned(to, 'alert', String(alert.id)); },
   };
 }));
 
@@ -142,6 +144,13 @@ router.post('/:id/dismiss', requireRole(CASE_WORKERS), triage('dismiss',
     after: async (client) => {
       if (LEGIT_REASONS.includes(body.reason_code)) {
         await client.query(`INSERT INTO labels (account_id, label, source, alert_id, labelled_by) VALUES ($1, 'legit', 'dismiss', $2, $3)`, [alert.account_id, alert.id, me.id]);
+      }
+      // A shop or a collection is left alone for 30 days (section 15.5).
+      if (body.reason_code === 'legit_collection' || body.reason_code === 'merchant') {
+        await client.query(
+          `INSERT INTO account_tags (account_id, tag, reason, set_by, expires_at) VALUES ($1, $2, $3, $4, now() + interval '30 days')
+           ON CONFLICT (account_id, tag) DO UPDATE SET reason = EXCLUDED.reason, set_by = EXCLUDED.set_by, set_at = now(), expires_at = EXCLUDED.expires_at`,
+          [alert.account_id, body.reason_code, body.note || 'Alert dismissed', me.id]);
       }
     },
   })));

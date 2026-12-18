@@ -81,7 +81,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    if (user && isVerified) refreshProfile();
+    if (!user || !isVerified) return;
+    refreshProfile();
+    // An Admin may have changed the role since: read it again on return to this tab.
+    window.addEventListener('focus', refreshProfile);
+    return () => window.removeEventListener('focus', refreshProfile);
   }, [user, isVerified, refreshProfile]);
 
   // An Admin can change someone's access while they work: the API then refuses, so load it again.

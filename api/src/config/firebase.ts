@@ -1,5 +1,6 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
 import path from 'path';
 import dotenv from 'dotenv';
 
@@ -25,3 +26,5 @@ if (!getApps().length) {
 }
 
 export const adminAuth = getAuth();
+/** A function, so nothing connects to FCM until the first push. */
+export const adminMessaging = () => getMessaging();

@@ -29,9 +29,20 @@ const New = z.object({
 
 const COLUMNS = `a.id, a.case_id AS case_pk, i.case_id, a.account_id, a.bank_org_id, a.type, a.amount, a.legal_basis_kind, a.legal_basis_ref,
   a.releases_action_id, a.status, a.review_by, a.created_at, a.checked_at, a.bank_decision, a.bank_note, a.bank_decided_at,
-  mk.name AS maker_name, ck.name AS checker_name, bk.name AS bank_actor_name, (a.review_by < CURRENT_DATE AND a.status = 'accepted') AS review_overdue`;
+  mk.name AS maker_name, ck.name AS checker_name, bk.name AS bank_actor_name, (a.review_by < CURRENT_DATE AND a.status = 'accepted') AS review_overdue,
+  EXISTS (SELECT 1 FROM audit_logs l WHERE l.action = 'view_account' AND l.target = a.account_id
+    AND l.created_at BETWEEN a.created_at - interval '48 hours' AND a.created_at
+    AND l.user_id <> a.maker AND l.user_id IS DISTINCT FROM i.owner
+    AND NOT EXISTS (SELECT 1 FROM alerts x WHERE x.account_id = a.account_id AND x.assignee = l.user_id)
+    AND NOT EXISTS (SELECT 1 FROM incidents y WHERE y.user_id = a.account_id AND y.owner = l.user_id)) AS unrelated_view`;
 const FROM = `FROM action_requests a JOIN incidents i ON i.id = a.case_id JOIN users mk ON mk.id = a.maker
   LEFT JOIN users ck ON ck.id = a.checker LEFT JOIN users bk ON bk.id = a.bank_actor`;
+
+/** The flag is for those who review: the maker and the bank desk must not be told who was looking. */
+const forReader = (req: Request, row: any) => {
+  if (row && !['supervisor', 'auditor', 'admin'].includes(req.investigator!.role ?? '')) delete row.unrelated_view;
+  return row;
+};
 
 /** Rows visible to the caller: the bank desk sees requests for its own bank's accounts, everyone else those of cases in their organisation. */
 const visible = (req: Request, p: string) => (req.investigator!.role === 'bank_analyst' ? `a.bank_org_id = ${p}::int AND a.status <> 'requested' AND a.status <> 'rejected'` : inOrg('i.org_id', p));
@@ -75,7 +86,7 @@ router.post('/', requireRole(CASE_WORKERS), async (req: Request, res: Response) 
         d.releases_action_id ?? null, me.id, d.review_days])).rows[0];
     await addEvent(c.id, me.id, 'action', { id: created.id, step: 'requested', type: d.type, account: d.account_id, amount: d.amount ?? null });
     const row = (await query(`SELECT ${COLUMNS} ${FROM} WHERE a.id = $1`, [created.id])).rows[0];
-    res.status(201).json(row);
+    res.status(201).json(forReader(req, row));
     recordActivity(req, 'request_action', String(created.id), { type: d.type, account: d.account_id });
     emit('action_pending', { action_id: created.id, case_id: c.case_id, status: 'requested' }, caseRooms(c.org_id));
   } catch (error) {
@@ -93,7 +104,7 @@ router.get('/', requireRole(ROLES), async (req: Request, res: Response) => {
     if (req.query.status) { params.push(String(req.query.status)); where.push(`a.status = $${params.length}`); }
     if (req.query.case_id) { params.push(String(req.query.case_id)); where.push(`i.case_id = $${params.length}`); }
     const rows = await query(`SELECT ${COLUMNS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY a.created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]);
-    res.json({ actions: rows.rows, page, limit });
+    res.json({ actions: rows.rows.map((r: any) => forReader(req, r)), page, limit });
   } catch (error) {
     console.error('List actions error:', error);
     res.status(500).json({ error: 'Server error' });
@@ -127,7 +138,7 @@ const step = (who: readonly (typeof ROLES)[number][], schema: z.ZodType<any>, na
       await addEvent(a.case_id, me.id, 'action', { id, step: name, status: updated.status }, client);
       await client.query('COMMIT');
       const row = (await query(`SELECT ${COLUMNS} ${FROM} WHERE a.id = $1`, [id])).rows[0];
-      res.json(row);
+      res.json(forReader(req, row));
       recordActivity(req, `action_${name}`, String(id), { status: updated.status });
       emit('case_updated', { case_id: a.case_ref }, caseRooms(a.case_org));
       emit('action_pending', { action_id: id, case_id: a.case_ref, status: updated.status }, [...caseRooms(a.case_org), deskRoom(a.bank_org_id)]);
@@ -155,9 +166,20 @@ router.post('/:id/reject', ...step(APPROVERS, z.object({ note: z.string().trim()
 }));
 
 // POST /api/actions/:id/bank-decision: the bank's own desk accepts (and records what it did) or rejects
-router.post('/:id/bank-decision', ...step(BANK_DESK, z.object({ decision: z.enum(['accepted', 'rejected']), note: z.string().trim().max(500).optional() }), 'bank_decision', async (a, b, me) => {
+router.post('/:id/bank-decision', ...step(BANK_DESK, z.object({ decision: z.enum(['accepted', 'rejected']), note: z.string().trim().max(500).optional() }), 'bank_decision', async (a, b, me, client) => {
   if (a.status !== 'approved') return { error: 'Only an approved request can be decided by the bank.', code: 409 };
   const accepted = b.decision === 'accepted';
+  // A release that came from an appeal: once the bank has done it, the account is left alone and is a "legit" label.
+  if (accepted && a.type === 'release') {
+    const appeal = (await client.query(`SELECT ref, decided_by FROM appeals WHERE release_action_id = $1`, [a.id])).rows[0];
+    if (appeal) {
+      await client.query(
+        `INSERT INTO account_tags (account_id, tag, reason, set_by, expires_at) VALUES ($1, 'whitelisted', $2, $3, now() + interval '30 days')
+         ON CONFLICT (account_id, tag) DO UPDATE SET reason = EXCLUDED.reason, set_by = EXCLUDED.set_by, set_at = now(), expires_at = EXCLUDED.expires_at`,
+        [a.account_id, `Appeal ${appeal.ref} released`, appeal.decided_by]);
+      await client.query(`INSERT INTO labels (account_id, label, source, case_id, labelled_by) VALUES ($1, 'legit', 'appeal', $2, $3)`, [a.account_id, a.case_id, appeal.decided_by]);
+    }
+  }
   return {
     set: `bank_decision = $1, bank_actor = $2, bank_note = $3, bank_decided_at = now(), status = ${accepted ? `'accepted'` : `'declined'`}`,
     params: [b.decision, me.id, b.note ?? null],
@@ -175,7 +197,7 @@ router.get('/:id', requireRole(ROLES), async (req: Request, res: Response) => {
   try {
     const r = await query(`SELECT ${COLUMNS} ${FROM} WHERE a.id = $1 AND ${visible(req, '$2')}`, [id, orgOf(req)]);
     if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
-    res.json(r.rows[0]);
+    res.json(forReader(req, r.rows[0]));
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }

@@ -6,6 +6,9 @@ import { History } from 'lucide-react';
 import { tokens } from '../theme';
 import { EmptyState, PageHeader, Panel } from '../components/ui';
 import { API_ORIGIN } from '../lib/api';
+import AccessReport from '../components/AccessReport';
+import { useAuth } from '../contexts/AuthContext';
+import { hasRole } from '../lib/roles';
 
 type Entry = { action: string; target: string | null; client: string | null; at: string };
 const PAGE = 30;
@@ -30,6 +33,7 @@ const link = (e: Entry) => !e.target ? null
 /** Same as the Android "Your activity" screen. The server records it; nobody can edit or delete an entry. */
 const Activity: React.FC = () => {
   const navigate = useNavigate();
+  const reviewer = hasRole(useAuth().profile, ['supervisor', 'auditor', 'admin']);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -47,6 +51,7 @@ const Activity: React.FC = () => {
   return (
     <Box sx={{ maxWidth: 820 }}>
       <PageHeader title="Your activity" titleTestId="activity-heading" description={loading ? undefined : `${total.toLocaleString()} entries, kept by the server`} />
+      {reviewer && <AccessReport />}
       {failed && <Typography data-testid="activity-error" variant="body2" sx={{ color: tokens.seal }}>Your activity couldn't be loaded. Reload the page to try again.</Typography>}
       {!loading && !failed && entries.length === 0 && <Panel><EmptyState testId="activity-empty" icon={<History size={28} />} title="Nothing yet" body="Accounts you open, searches and cases show up here." /></Panel>}
       {entries.length > 0 && (

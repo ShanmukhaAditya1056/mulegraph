@@ -14,6 +14,9 @@ export default defineConfig({
       // Redis tests use database 15 and are skipped, with a note, when no Redis answers.
       REDIS_URL: process.env.TEST_REDIS_URL || 'redis://localhost:6379/15',
       INGEST_API_KEY: 'test-ingest-key',
+      // Nothing listens here, so a real ML service on this machine cannot change a test's result.
+      ML_URL: 'http://localhost:1',
+      ML_SERVICE_URL: 'http://localhost:1',
     },
     fileParallelism: false,
     testTimeout: 20000,

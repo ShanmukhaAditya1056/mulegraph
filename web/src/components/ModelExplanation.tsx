@@ -7,7 +7,8 @@ import { EmptyState, Panel, RiskChip } from './ui';
 import { API_ORIGIN } from '../lib/api';
 
 type Reason = { feature: string; importance: number; percentile: number };
-type Analysis = { scored: boolean; risk_level?: string; overall_score?: number; model?: string; scored_at?: string; explanations: Reason[] };
+type Contribution = { feature: string; sentence: string; shap: number; direction: 'raises' | 'lowers' };
+type Analysis = { scored: boolean; contributions?: Contribution[] | null; model_version?: string; risk_level?: string; overall_score?: number; model?: string; scored_at?: string; explanations: Reason[] };
 type Result = { id: string; data: Analysis | null; missing?: boolean }; // data null: no such account, or the ML service did not answer
 
 /** What the trained model thinks of one account, and how the account differs from the others. */
@@ -90,9 +91,25 @@ const ModelExplanation: React.FC<{ accountId: string }> = ({ accountId }) => {
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>More unusual than {r.percentile}% of accounts</Typography>
         </Box>
       ))}
+      {a.contributions && a.contributions.length > 0 && (
+        <Box data-testid="explanation-shap" sx={{ mt: 3, pt: 2, borderTop: `1px solid ${tokens.rule}` }}>
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>What moved this probability</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+            SHAP values from the model itself: the change each feature made to the {Math.round((a.overall_score ?? 0) * 100)}% (percentage points).
+          </Typography>
+          {a.contributions.map((c, idx) => (
+            <Box key={c.feature} data-testid={`explanation-shap-row-${idx}`} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.75 }}>
+              <Typography variant="body2">{c.sentence}</Typography>
+              <Typography variant="body2" sx={{ ...monoText, fontWeight: 600, whiteSpace: 'nowrap', color: c.direction === 'raises' ? tokens.seal : tokens.verdigris }}>
+                {c.shap > 0 ? '+' : ''}{(c.shap * 100).toFixed(1)}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
       <Typography variant="body2" sx={{ mt: 3, pt: 2, borderTop: `1px solid ${tokens.rule}`, color: 'text.secondary' }}>
-        Weights combine how much the model relies on each feature overall with how unusual this account is. They are not exact
-        contributions to this score. The suspect score on the account page blends this probability with rules, so the two can differ.
+        The weights in the first list combine how much the model relies on each feature with how unusual this account is; they are not exact
+        contributions. The SHAP list is exact for the model. The suspect score on the account page blends this probability with rules, so the two can differ.
       </Typography>
     </Panel>
   );

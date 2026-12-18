@@ -162,6 +162,68 @@ class ApiService {
     }
   }
 
+  // ── Appeals, tags, access report, case PDF, payer warning, push ──
+  Future<List<Map<String, dynamic>>> fetchAppeals() async =>
+      ((await _getJson('/appeals') as Map<String, dynamic>)['appeals'] as List).cast<Map<String, dynamic>>();
+
+  Future<void> fileAppeal(int actionId, String reason) async =>
+      await _send('POST', '/appeals', body: {'action_id': actionId, 'reason': reason}, okStatus: 201);
+
+  Future<void> decideAppeal(int id, String decision, String note) async =>
+      await _send('POST', '/appeals/$id/decision', body: {'decision': decision, 'note': note});
+
+  Future<void> uploadAppealFile(int id, List<int> bytes, String name) async {
+    final r = await http
+        .post(Uri.parse('$baseUrl/appeals/$id/files?name=${Uri.encodeQueryComponent(name)}'),
+            headers: {...await _getHeaders(), 'Content-Type': 'application/octet-stream'}, body: bytes)
+        .timeout(const Duration(seconds: 60));
+    if (r.statusCode == 201) return;
+    String? apiError;
+    try {
+      apiError = (json.decode(r.body) as Map<String, dynamic>)['error'] as String?;
+    } catch (_) {}
+    throw ApiException(apiError ?? 'The file could not be uploaded (${r.statusCode}).', statusCode: r.statusCode);
+  }
+
+  Future<List<int>> appealFile(int id, int fileId) async {
+    final r = await http.get(Uri.parse('$baseUrl/appeals/$id/files/$fileId'), headers: await _getHeaders()).timeout(const Duration(seconds: 60));
+    if (r.statusCode != 200) throw ApiException('The file could not be downloaded (${r.statusCode}).', statusCode: r.statusCode);
+    return r.bodyBytes;
+  }
+
+  Future<Map<String, dynamic>> fetchAccountTags(String accountId) async =>
+      await _getJson('/accounts/${_id(accountId)}/tags') as Map<String, dynamic>;
+
+  Future<void> addAccountTag(String accountId, String tag, String reason) async =>
+      await _send('POST', '/accounts/${_id(accountId)}/tags', body: {'tag': tag, 'reason': reason}, okStatus: 201);
+
+  /// Answers 204 with no body, so it does not go through [_send].
+  Future<void> removeAccountTag(String accountId, String tag) async {
+    final r = await http.delete(Uri.parse('$baseUrl/accounts/${_id(accountId)}/tags/$tag'), headers: await _getHeaders());
+    if (r.statusCode != 204) throw ApiException('The tag could not be removed (${r.statusCode}).', statusCode: r.statusCode);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAccessReport() async =>
+      ((await _getJson('/access-report') as Map<String, dynamic>)['views'] as List).cast<Map<String, dynamic>>();
+
+  /// Makes the case's PDF on the server (which registers its hash as evidence) and returns the file.
+  Future<List<int>> casePdf(String caseId) async {
+    final made = await _send('POST', '/reports/case/${_id(caseId)}', body: {}, okStatus: 201) as Map<String, dynamic>;
+    final r = await http
+        .get(Uri.parse('$baseUrl/reports/${made['id']}/download'), headers: await _getHeaders())
+        .timeout(const Duration(seconds: 60));
+    if (r.statusCode != 200) throw ApiException('The report could not be downloaded (${r.statusCode}).', statusCode: r.statusCode);
+    return r.bodyBytes;
+  }
+
+  Future<Map<String, dynamic>> customerRecipientCheck(String upi) async =>
+      await _getJson('/customer/recipient-check?upi=${Uri.encodeQueryComponent(upi)}') as Map<String, dynamic>;
+
+  /// Answers 204 with no body.
+  Future<void> registerDevice(String token) async {
+    await http.post(Uri.parse('$baseUrl/me/devices'), headers: await _getHeaders(), body: json.encode({'token': token}));
+  }
+
   // ── Dashboard ──
   Future<Map<String, dynamic>> fetchDashboardStats() async =>
       await _getJson('/dashboard/stats') as Map<String, dynamic>;

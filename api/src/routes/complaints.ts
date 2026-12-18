@@ -10,6 +10,7 @@ import { paging } from '../lib/paging';
 import { cluster, corroboration, DAILY_LIMIT, LATE_DAYS, reevaluate, trace, Trust, WINDOW_DAYS, WITHDRAW_HOURS } from '../lib/complaints';
 import { priorityOf } from '../worker/scoring';
 import { caseRooms, emit } from '../realtime';
+import { pushHighAlert } from '../lib/push';
 
 // Complaints a victim made (entered by an investigator or a bank desk). A complaint is a signal for a
 // human, not proof: it never freezes anything and never becomes a training label (section 15).
@@ -59,6 +60,7 @@ export const raiseAlert = async (complaintId: number) => {
     [c.payee_account, tier, score, c.amount, priorityOf(score, Number(c.amount)), JSON.stringify([reason]), tier === 'High' ? 60 : 240]);
   const a = r.rows[0];
   if (a) emit(a.created ? 'alert_created' : 'alert_updated', { alert_id: a.id, org_id: a.org_id, account_id: a.account_id, tier: a.tier, score: Number(a.score), priority: Number(a.priority), hit_count: a.hit_count, status: a.status }, caseRooms(a.org_id));
+  if (a?.created && a.tier === 'High') void pushHighAlert(a.org_id, a.id);
 };
 
 // POST /api/complaints

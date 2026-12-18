@@ -433,6 +433,29 @@ describe('Evidence custody', () => {
   });
 });
 
+describe('Model registry, labels and drift (phase 4)', () => {
+  it('lists registered model versions, the active one first', async () => {
+    await db(`INSERT INTO model_versions (version, algorithm, trained_at, data_window, metrics, is_active) VALUES
+      ('P3 old@1', 'Random Forest', now() - interval '2 days', 'test', '{"by_world": {"F1": 0.8}}', false),
+      ('P3 live@2', 'Random Forest', now() - interval '1 day', 'test', '{"by_world": {"F1": 0.9}}', true)`);
+    const res = await api().get('/api/model/versions').set(as('p3-inv')).expect(200);
+    const mine = res.body.filter((v: any) => v.version.startsWith('P3 '));
+    expect(mine.map((v: any) => v.version)).toEqual(['P3 live@2', 'P3 old@1']);
+    expect(mine[0]).toMatchObject({ is_active: true, metrics: { by_world: { F1: 0.9 } } });
+    await db(`DELETE FROM model_versions WHERE version LIKE 'P3 %'`);
+  });
+
+  it('counts the labels investigators have written, by source', async () => {
+    const res = await api().get('/api/model/labels').set(as('p3-inv')).expect(200);
+    expect(res.body.total).toBeGreaterThan(0);
+    expect(res.body.counts).toEqual(expect.arrayContaining([expect.objectContaining({ label: 'mule', source: 'case' }), expect.objectContaining({ label: 'legit', source: 'dismiss' })]));
+  });
+
+  it('says so when the ML service cannot give a drift report', async () => {
+    await api().get('/api/model/drift').set(as('p3-inv')).expect(503);
+  });
+});
+
 describe('Phase 3 follow-ups', async () => {
   const { upsertAlert } = await import('../src/worker/scorer');
   it('rates a case by its alert\'s tier when it came from an alert, not by the reported amount', async () => {
