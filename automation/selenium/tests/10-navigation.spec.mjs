@@ -28,11 +28,11 @@ describe('navigation', function () {
 
   tc({
     ...base, id: 'WEB-NAV-TOPBAR-USER-001', title: 'The top bar shows the signed-in analyst', tags: ['regression'],
-    steps: ['Open /dashboard'], expected: 'Display name and email of the signed-in account',
+    steps: ['Open /dashboard'], expected: 'Display name, role and email of the signed-in account',
   }, async (ctx) => {
     const p = new AppPage(b.driver);
     await p.go('dashboard');
-    assert.equal(await p.text('topbar-user-email'), b.user.email);
+    assert.equal(await p.text('topbar-user-email'), `Investigator · ${b.user.email}`);
     assert.equal(await p.text('topbar-user-name'), b.user.displayName);
     ctx.actual = `${await p.text('topbar-user-name')} <${await p.text('topbar-user-email')}>`;
   });

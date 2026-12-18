@@ -111,7 +111,7 @@ describe('payments', function () {
     assert.equal(await p.text(`transactions-cell-sender-${id}`), t.sender);
     assert.equal(await p.text(`transactions-cell-receiver-${id}`), t.receiver);
     assert.equal(await p.text(`transactions-cell-amount-${id}`), rupees(t.amount));
-    assert.equal(await p.text(`transactions-cell-risk-${id}`), 'High Risk');
+    assert.equal(await p.text(`transactions-cell-risk-${id}`), 'High Risk\nby amount'); // seeded payments are unscored
     const wantTime = await p.js((iso) => new Date(iso).toLocaleString(), apiRow.timestamp);
     assert.equal(await p.text(`transactions-cell-time-${id}`), wantTime);
     ctx.actual = `${t.sender} → ${t.receiver}, ${rupees(t.amount)}, High Risk, ${wantTime}`;
@@ -126,7 +126,7 @@ describe('payments', function () {
       await p.open();
       await p.type('transactions-search', txId);
       await p.waitRows('transactions-row-', [txId]);
-      assert.equal(await p.text(`transactions-cell-risk-${txId}`), chip);
+      assert.equal(await p.text(`transactions-cell-risk-${txId}`), `${chip}\nby amount`);
       ctx.actual = chip;
     });
   }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { tc } from '../utils/tc.mjs';
 import { useBrowser } from '../utils/browser.mjs';
 import { CasesPage } from '../pages/AppPages.mjs';
-import { freshUser, api, accounts, incidents, rupees } from '../fixtures/index.mjs';
+import { freshUser, api, incidents, rupees } from '../fixtures/index.mjs';
 
 const base = { feature: 'WEB-CASES', module: 'Cases', priority: 'P2', roles: ['analyst'], fixtureRef: 'automation/env/seed/data.mjs#incidents' };
 const riskOf = (amount) => (amount > 100000 ? 'Critical' : amount > 50000 ? 'High' : amount > 10000 ? 'Medium' : 'Low');
@@ -74,7 +74,7 @@ describe('cases', function () {
     ctx.actual = await p.text('cases-empty');
   });
 
-  for (const [option, status] of [['open', 'Open'], ['in-progress', 'In Progress'], ['closed', 'Closed']]) {
+  for (const [option, status] of [['new', 'new'], ['investigating', 'investigating'], ['closed', 'closed']]) {
     tc({
       ...base, id: `WEB-CASES-FILTER-STATUS-${option.toUpperCase()}-001`, title: `Filtering by status "${status}" shows only those cases`, tags: ['regression'],
       steps: ['Open /cases', `Choose status ${status}`], expected: `Rows equal GET /api/incidents?status=${status}; the filter button reads "${status}"`,
@@ -117,16 +117,17 @@ describe('cases', function () {
   });
 
   tc({
-    ...base, id: 'WEB-CASES-REVIEW-001', feature: 'WEB-ALERT-TO-CASE', title: 'Review opens the investigation of the case suspect', tags: ['regression'],
-    steps: ['Open /cases', 'Click Review on CASE-QA-001'], expected: 'URL /investigations/MULE01 showing that account',
+    ...base, id: 'WEB-CASES-REVIEW-001', feature: 'WEB-ALERT-TO-CASE', title: 'Open shows the case page with its suspect', tags: ['regression'],
+    steps: ['Open /cases', 'Click Open on CASE-QA-001'], expected: 'URL /cases/CASE-QA-001 naming suspect MULE01',
   }, async (ctx) => {
     const p = new CasesPage(b.driver);
     await p.open();
     await p.click('cases-review-CASE-QA-001');
-    await p.waitForPath('/investigations/MULE01');
-    const { upi } = accounts.find((a) => a.id === 'MULE01');
-    await p.waitText('investigation-account-id', upi); // the name comes only from Neo4j
-    ctx.actual = `investigation for ${upi}`;
+    await p.waitForPath('/cases/CASE-QA-001');
+    assert.match(await p.text('case-heading'), /CASE-QA-001/);
+    await p.visible('case-evidence-link');
+    assert.match(await p.js(() => document.body.innerText), /suspect MULE01/);
+    ctx.actual = 'case page for CASE-QA-001, suspect MULE01';
   });
 
   tc({
@@ -165,7 +166,7 @@ describe('cases', function () {
   tc({
     ...base, id: 'WEB-CASES-CREATE-001', title: 'Creating a case adds it to the list, attributed to the analyst', priority: 'P1', tags: ['smoke', 'critical'],
     steps: ['Open the new-case dialog', 'Enter suspect N02, type "Web QA case", amount 75000', 'Click Create Case'],
-    expected: 'Dialog closes; a new row for N02 with amount ₹75,000, status Open, risk High, opened by the analyst',
+    expected: 'Dialog closes; a new row for N02 with amount ₹75,000, status new, risk High, opened by the analyst',
   }, async (ctx) => {
     const p = new CasesPage(b.driver);
     await p.open();
@@ -179,7 +180,7 @@ describe('cases', function () {
     await p.visible(`cases-row-${id}`);
     const got = {};
     for (const k of ['reporter', 'type', 'amount', 'status', 'risk', 'opened-by']) got[k] = await p.text(`cases-cell-${k}-${id}`);
-    assert.deepEqual(got, { reporter: 'N02', type: 'Web QA case', amount: '₹75,000', status: 'Open', risk: 'High', 'opened-by': b.user.displayName });
+    assert.deepEqual(got, { reporter: 'N02', type: 'Web QA case', amount: '₹75,000', status: 'new', risk: 'High', 'opened-by': b.user.displayName });
     ctx.actual = `${id}: ${Object.values(got).join(' | ')}`;
   });
 

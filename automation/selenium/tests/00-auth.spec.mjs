@@ -168,12 +168,12 @@ describe('authentication and route guards', function () {
   tc({
     ...base, id: 'WEB-AUTH-SIGNIN-SUCCESS-001', title: 'A verified analyst signs in and reaches the dashboard', priority: 'P1',
     tags: ['smoke', 'critical'], roles: ['analyst'], steps: ['Sign in with a verified account'],
-    expected: 'URL /dashboard; the top bar shows the account email and display name',
+    expected: 'URL /dashboard; the top bar shows the account role, email and display name',
   }, async (ctx) => {
     const u = await freshUser('signin');
     await signInUI(b.driver, u);
     const p = new AppPage(b.driver);
-    assert.equal(await p.text('topbar-user-email'), u.email);
+    assert.equal(await p.text('topbar-user-email'), `Investigator · ${u.email}`);
     assert.equal(await p.text('topbar-user-name'), u.displayName);
     ctx.actual = `dashboard as ${u.displayName}`;
   });
