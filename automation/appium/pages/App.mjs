@@ -260,6 +260,8 @@ export class App {
     let prev = null;
     for (let i = 0; i <= maxScrolls; i++) {
       const s = await this.snap();
+      // Swiping past a screen that could not be read would skip its rows.
+      if (s.failed) { await sleep(300); continue; }
       for (const [id, list] of s.byId) {
         if (!id.startsWith(prefix)) continue;
         if (!seen.has(id)) seen.set(id, { ...list[0], dupes: list.length });

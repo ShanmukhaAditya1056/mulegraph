@@ -49,3 +49,6 @@ export function formatMinutes(m) {
   const h = fixed(m / 60, 1).replace(/\.0$/, '');
   return `${h} hour${h === '1' ? '' : 's'}`;
 }
+
+// Lists and sheets show a masked UPI ID (api/src/lib/mask.ts).
+export const maskUpi = (upi) => `${upi.slice(0, 2)}****${upi.slice(upi.indexOf('@'))}`;
