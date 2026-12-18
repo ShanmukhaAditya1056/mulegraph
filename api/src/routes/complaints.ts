@@ -28,7 +28,7 @@ const REF_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newRef = () => `MG-C-${new Date().getFullYear()}-${Array.from(crypto.randomBytes(6), (b) => REF_CHARS[b % REF_CHARS.length]).join('')}`;
 
 const COLUMNS = `c.id, c.ref, c.org_id, c.victim_account, c.payee_account, c.amount, c.scam_type, c.channel, c.ncrp_ack_no, c.description,
-  c.trust_level, c.trust_note, c.is_late, c.active, c.withdrawn_at, c.reported_at, u.name AS reported_by_name,
+  c.trust_level, c.trust_note, c.is_late, c.active, c.withdrawn_at, c.reported_at, COALESCE(u.name, 'Customer report') AS reported_by_name, c.source, c.review_status,
   (SELECT i.case_id FROM incidents i WHERE i.id = c.case_id) AS case_id`;
 
 const withTransactions = async (row: any) => ({
@@ -39,7 +39,7 @@ const withTransactions = async (row: any) => ({
 });
 
 /** A verified complaint raises (or updates) the alert on the payee. L2 is High, L1 is Medium. */
-const raiseAlert = async (complaintId: number) => {
+export const raiseAlert = async (complaintId: number) => {
   const c = (await query('SELECT ref, payee_account, amount, trust_level FROM complaints WHERE id = $1', [complaintId])).rows[0];
   if (!c?.payee_account || c.trust_level === 'L0') return;
   const tier = c.trust_level === 'L2' ? 'High' : 'Medium';
@@ -79,7 +79,7 @@ router.post('/', requireRole(CASE_WORKERS), async (req: Request, res: Response) 
          OR ($3::text IS NOT NULL AND c.ncrp_ack_no = $3)) ORDER BY c.id LIMIT 1`, [me.orgId, txnIds, d.ncrp_ack_no ?? null])).rows[0];
     if (dup) {
       await client.query('ROLLBACK');
-      const row = (await query(`SELECT ${COLUMNS} FROM complaints c JOIN users u ON u.id = c.reported_by WHERE c.id = $1`, [dup.id])).rows[0];
+      const row = (await query(`SELECT ${COLUMNS} FROM complaints c LEFT JOIN users u ON u.id = c.reported_by WHERE c.id = $1`, [dup.id])).rows[0];
       return res.status(200).json({ duplicate_of: row.ref, complaint: await withTransactions(row) });
     }
 
@@ -133,7 +133,7 @@ router.post('/', requireRole(CASE_WORKERS), async (req: Request, res: Response) 
       const others = (await query(`SELECT id FROM complaints WHERE payee_account = $1 AND id <> $2 AND active AND trust_level <> 'L0'`, [payee, row.id])).rows;
       for (const o of others) await raiseAlert(o.id);
     }
-    const out = (await query(`SELECT ${COLUMNS} FROM complaints c JOIN users u ON u.id = c.reported_by WHERE c.id = $1`, [row.id])).rows[0];
+    const out = (await query(`SELECT ${COLUMNS} FROM complaints c LEFT JOIN users u ON u.id = c.reported_by WHERE c.id = $1`, [row.id])).rows[0];
     res.status(201).json(await withTransactions(out));
     recordActivity(req, 'file_complaint', row.ref, { trust: out.trust_level });
   } catch (error: any) {
@@ -155,7 +155,7 @@ router.get('/', async (req: Request, res: Response) => {
     const where = [inOrg('c.org_id', '$1'), 'c.active'];
     if (['L0', 'L1', 'L2'].includes(String(req.query.trust))) { params.push(req.query.trust); where.push(`c.trust_level = $${params.length}`); }
     if (req.query.payee) { params.push(String(req.query.payee)); where.push(`c.payee_account = $${params.length}`); }
-    const from = `FROM complaints c JOIN users u ON u.id = c.reported_by WHERE ${where.join(' AND ')}`;
+    const from = `FROM complaints c LEFT JOIN users u ON u.id = c.reported_by WHERE ${where.join(' AND ')}`;
     const [rows, total] = await Promise.all([
       query(`SELECT ${COLUMNS} ${from} ORDER BY c.reported_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]),
       query(`SELECT COUNT(*)::int AS n ${from}`, params),
@@ -169,7 +169,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 /** The complaint with this reference in the caller's organisation, or null. */
 const find = async (req: Request) =>
-  (await query(`SELECT ${COLUMNS} FROM complaints c JOIN users u ON u.id = c.reported_by WHERE c.ref = $1 AND ${inOrg('c.org_id', '$2')}`, [req.params.ref, orgOf(req)])).rows[0] ?? null;
+  (await query(`SELECT ${COLUMNS} FROM complaints c LEFT JOIN users u ON u.id = c.reported_by WHERE c.ref = $1 AND ${inOrg('c.org_id', '$2')}`, [req.params.ref, orgOf(req)])).rows[0] ?? null;
 
 // GET /api/complaints/:ref  with the corroboration panel an investigator weighs it by
 router.get('/:ref', async (req: Request, res: Response) => {

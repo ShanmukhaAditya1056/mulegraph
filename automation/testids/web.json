@@ -2044,5 +2044,95 @@
     "route": "/evidence",
     "element": "id",
     "kind": "control"
+  },
+  "nav-customer-reports": {
+    "page": "Layout",
+    "route": "(all)",
+    "element": "Sidebar link \"Customer reports\"",
+    "kind": "control"
+  },
+  "customer-reports-heading": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "heading",
+    "kind": "state"
+  },
+  "cr-filter-{status}": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "status filter",
+    "kind": "control"
+  },
+  "cr-error": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "load error",
+    "kind": "state"
+  },
+  "cr-empty": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "empty state",
+    "kind": "state"
+  },
+  "cr-row-{ref}": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "report row",
+    "kind": "state"
+  },
+  "cr-match-{ref}": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "match badge",
+    "kind": "state"
+  },
+  "cr-open-{ref}": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "open report",
+    "kind": "control"
+  },
+  "cr-detail": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "report detail",
+    "kind": "state"
+  },
+  "cr-action-error": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "review error",
+    "kind": "state"
+  },
+  "cr-file-{id}": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "download an attached file",
+    "kind": "control"
+  },
+  "cr-note": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "reject reason",
+    "kind": "control"
+  },
+  "cr-reject": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "reject",
+    "kind": "control"
+  },
+  "cr-verify": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "verify",
+    "kind": "control"
+  },
+  "cr-reject-submit": {
+    "page": "CustomerReports",
+    "route": "/customer-reports",
+    "element": "confirm reject",
+    "kind": "control"
   }
 }

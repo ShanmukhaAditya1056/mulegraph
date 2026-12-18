@@ -5,6 +5,7 @@ import '../widgets/auth_ui.dart';
 import 'login_screen.dart';
 import 'main_screen.dart';
 import 'verify_email_screen.dart';
+import '../services/api_service.dart';
 import '../widgets/test_ids.dart';
 
 class CreateAccountScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   bool _obscurePassword = true;
+  bool _isCustomer = false; // a bank customer, not staff
   String? _authError;
 
   @override
@@ -62,6 +64,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       );
       await cred.user?.updateDisplayName(_nameController.text.trim());
       await cred.user?.sendEmailVerification();
+      // The customer record is made now, so the person is a customer from their first sign-in.
+      if (_isCustomer) {
+        try {
+          await ApiService().registerCustomer(_nameController.text.trim());
+        } catch (_) {} // the app tries again after sign-in
+      }
 
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -157,7 +165,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 return null;
               },
             )),
-            const SizedBox(height: 18),
+            const SizedBox(height: 6),
+            testId('create_account_customer', SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _isCustomer,
+              onChanged: (v) => setState(() => _isCustomer = v),
+              title: Text('I am a bank customer, not staff',
+                  style: GoogleFonts.ibmPlexSans(fontSize: 14, color: AuthColors.ink)),
+              subtitle: Text('Customers see their own simulated accounts and payments.',
+                  style: GoogleFonts.ibmPlexSans(fontSize: 12, color: AuthColors.slate)),
+            )),
+            const SizedBox(height: 12),
             if (_authError != null) ...[
               AuthErrorBox(_authError!, semanticsId: 'create_account_error'),
               const SizedBox(height: 12),

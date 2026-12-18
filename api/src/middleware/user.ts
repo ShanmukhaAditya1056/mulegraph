@@ -31,6 +31,9 @@ declare global {
  * once (Firebase custom claims can stay stale for up to an hour).
  */
 export const loadInvestigator = async (decoded: DecodedIdToken): Promise<Investigator> => {
+  // A customer is never a staff user: no users row (so no waiting page) is made for their token.
+  const customer = await query('SELECT 1 FROM customers WHERE firebase_uid = $1', [decoded.uid]);
+  if (customer.rows.length) throw Object.assign(new Error('customer account'), { code: 'customer_account' });
   const email = decoded.email ?? `${decoded.uid}@no-email.firebase`;
   const name = (decoded.name as string | undefined)?.trim() || email.split('@')[0];
 
@@ -75,6 +78,9 @@ export const identifyInvestigator = async (req: Request, res: Response, next: Ne
     req.investigator = await loadInvestigator(decoded);
     next();
   } catch (error: any) {
+    if (error?.code === 'customer_account') {
+      return res.status(403).json({ error: 'This is the staff application. Use the customer portal.', code: 'customer_account' });
+    }
     if (error?.code?.startsWith?.('auth/')) {
       return res.status(401).json({ error: 'Sign-in expired or invalid. Sign in again.' });
     }

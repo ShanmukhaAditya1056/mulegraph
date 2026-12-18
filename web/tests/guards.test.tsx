@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const ready = { role: 'investigator', active: true };
-const start = { user: null as unknown, isVerified: false, loading: false, profile: ready as object | null, profileFailed: false, refreshProfile: vi.fn(async () => {}) };
+const start = { user: null as unknown, isVerified: false, loading: false, profile: ready as object | null, profileFailed: false, isCustomerAccount: false, refreshProfile: vi.fn(async () => {}) };
 const authState = { ...start };
 vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../src/lib/firebase', () => ({ auth: {} }));
@@ -52,6 +52,14 @@ describe('Protected pages', () => {
     set({ user: { uid: 'u' }, isVerified: false });
     app('/dashboard');
     expect(screen.getByText('Verify email page')).toBeInTheDocument();
+  });
+
+  it('tell a bank customer this is the staff application', () => {
+    set({ user: { uid: 'u' }, isVerified: true, profile: null, profileFailed: true, isCustomerAccount: true });
+    app('/dashboard');
+    expect(screen.getByTestId('access-customer')).toBeInTheDocument();
+    expect(screen.getByTestId('access-title')).toHaveTextContent('staff application');
+    expect(screen.queryByText('Dashboard page')).toBeNull();
   });
 
   it('let verified investigators in', () => {

@@ -8,7 +8,7 @@ import { Box, CircularProgress } from '@mui/material';
 
 /** Lets in verified users with a role. With `roles`, only those roles; others go to the dashboard. */
 const ProtectedRoute: React.FC<{ roles?: readonly Role[] }> = ({ roles }) => {
-  const { user, isVerified, loading, profile, profileFailed } = useAuth();
+  const { user, isVerified, loading, profile, profileFailed, isCustomerAccount } = useAuth();
 
   if (loading || (user && isVerified && !profile && !profileFailed)) {
     return (
@@ -29,6 +29,7 @@ const ProtectedRoute: React.FC<{ roles?: readonly Role[] }> = ({ roles }) => {
   }
 
   // Condition 3: No access (a failed refresh keeps the access already loaded)
+  if (isCustomerAccount) return <AccessPending state="customer" />;
   if (!profile) return <AccessPending state="failed" />;
   if (!profile.active) return <AccessPending state="disabled" />;
   if (!profile.role) return <AccessPending state="waiting" />;

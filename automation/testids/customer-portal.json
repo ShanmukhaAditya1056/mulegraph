@@ -1,0 +1,362 @@
+{
+  "staff-account-notice": {
+    "page": "App",
+    "route": "(account states)",
+    "element": "staff account notice",
+    "kind": "state"
+  },
+  "account-disabled-notice": {
+    "page": "App",
+    "route": "(account states)",
+    "element": "account disabled notice",
+    "kind": "state"
+  },
+  "service-error": {
+    "page": "App",
+    "route": "(account states)",
+    "element": "service error",
+    "kind": "state"
+  },
+  "simulated-banner": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "simulated banner",
+    "kind": "state"
+  },
+  "signed-in-name": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "signed in name",
+    "kind": "control"
+  },
+  "sign-out": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "sign out",
+    "kind": "control"
+  },
+  "nav-profile": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "Top navigation: profile",
+    "kind": "control"
+  },
+  "phone-verified": {
+    "page": "PhoneVerify",
+    "route": "/phone",
+    "element": "phone verified",
+    "kind": "state"
+  },
+  "send-phone-code": {
+    "page": "PhoneVerify",
+    "route": "/phone",
+    "element": "send phone code",
+    "kind": "control"
+  },
+  "confirm-phone-code": {
+    "page": "PhoneVerify",
+    "route": "/phone",
+    "element": "confirm phone code",
+    "kind": "control"
+  },
+  "phone-error": {
+    "page": "PhoneVerify",
+    "route": "/phone",
+    "element": "phone error",
+    "kind": "state"
+  },
+  "verify-phone-link": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "verify phone link",
+    "kind": "state"
+  },
+  "save-profile": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "save profile",
+    "kind": "control"
+  },
+  "profile-error": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "profile error",
+    "kind": "state"
+  },
+  "sign-out-everywhere": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "sign out everywhere",
+    "kind": "control"
+  },
+  "deactivate-account": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "deactivate account",
+    "kind": "control"
+  },
+  "confirm-deactivate": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "confirm deactivate",
+    "kind": "control"
+  },
+  "tab-sign-in": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "tab sign in",
+    "kind": "control"
+  },
+  "tab-sign-up": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "tab sign up",
+    "kind": "control"
+  },
+  "auth-error": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "auth error",
+    "kind": "state"
+  },
+  "auth-note": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "auth note",
+    "kind": "state"
+  },
+  "submit-auth": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "submit auth",
+    "kind": "control"
+  },
+  "forgot-password": {
+    "page": "SignIn",
+    "route": "(signed out)",
+    "element": "forgot password",
+    "kind": "control"
+  },
+  "verify-email": {
+    "page": "VerifyEmail",
+    "route": "(email not verified)",
+    "element": "verify email",
+    "kind": "state"
+  },
+  "verify-message": {
+    "page": "VerifyEmail",
+    "route": "(email not verified)",
+    "element": "verify message",
+    "kind": "state"
+  },
+  "verified-button": {
+    "page": "VerifyEmail",
+    "route": "(email not verified)",
+    "element": "verified button",
+    "kind": "control"
+  },
+  "resend-verification": {
+    "page": "VerifyEmail",
+    "route": "(email not verified)",
+    "element": "resend verification",
+    "kind": "control"
+  },
+  "nav-report": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "Top navigation: report a scam",
+    "kind": "control"
+  },
+  "nav-reports": {
+    "page": "Shell",
+    "route": "/* (all signed-in pages)",
+    "element": "Top navigation: my reports",
+    "kind": "control"
+  },
+  "input-bank": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "bank",
+    "kind": "control"
+  },
+  "input-utr": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "UTR / transaction ID",
+    "kind": "control"
+  },
+  "input-amount": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "amount",
+    "kind": "control"
+  },
+  "input-paid-at": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "when you paid",
+    "kind": "control"
+  },
+  "input-sender": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "your UPI ID or account",
+    "kind": "control"
+  },
+  "input-receiver": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "scammer's UPI ID, phone or account",
+    "kind": "control"
+  },
+  "input-scam": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "scam type",
+    "kind": "control"
+  },
+  "input-ncrp": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "NCRP number",
+    "kind": "control"
+  },
+  "input-description": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "what happened",
+    "kind": "control"
+  },
+  "pick-files": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "add a file button",
+    "kind": "control"
+  },
+  "input-files": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "file input",
+    "kind": "control"
+  },
+  "input-declaration": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "truth declaration",
+    "kind": "control"
+  },
+  "captcha": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "captcha box",
+    "kind": "control"
+  },
+  "submit-report": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "submit report",
+    "kind": "control"
+  },
+  "report-error": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "report error",
+    "kind": "state"
+  },
+  "report-done": {
+    "page": "ReportForm",
+    "route": "/report (after submit)",
+    "element": "report received panel",
+    "kind": "state"
+  },
+  "report-ref": {
+    "page": "ReportForm",
+    "route": "/report (after submit)",
+    "element": "reference number",
+    "kind": "state"
+  },
+  "upload-failed": {
+    "page": "ReportForm",
+    "route": "/report (after submit)",
+    "element": "file upload failed notice",
+    "kind": "state"
+  },
+  "retry-upload": {
+    "page": "ReportForm",
+    "route": "/report (after submit)",
+    "element": "retry upload",
+    "kind": "control"
+  },
+  "see-my-reports": {
+    "page": "ReportForm",
+    "route": "/report (after submit)",
+    "element": "see my reports",
+    "kind": "control"
+  },
+  "reports-error": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "reports error",
+    "kind": "state"
+  },
+  "no-reports": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "no reports",
+    "kind": "state"
+  },
+  "status-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "status of one report",
+    "kind": "state"
+  },
+  "report-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "one report",
+    "kind": "state"
+  },
+  "withdraw-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "withdraw a report",
+    "kind": "control"
+  },
+  "login-heading": {
+    "page": "SignIn",
+    "route": "/",
+    "element": "sign-in heading",
+    "kind": "state"
+  },
+  "verify-sign-out": {
+    "page": "VerifyEmail",
+    "route": "(email check)",
+    "element": "sign out and switch account",
+    "kind": "state"
+  },
+  "report-heading": {
+    "page": "ReportForm",
+    "route": "/report",
+    "element": "page heading",
+    "kind": "state"
+  },
+  "reports-heading": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "page heading",
+    "kind": "state"
+  },
+  "profile-heading": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "page heading",
+    "kind": "state"
+  },
+  "phone-heading": {
+    "page": "PhoneVerify",
+    "route": "/phone",
+    "element": "page heading",
+    "kind": "state"
+  }
+}

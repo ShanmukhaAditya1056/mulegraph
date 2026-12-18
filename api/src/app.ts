@@ -18,12 +18,17 @@ import meRoutes from './routes/me';
 import adminRoutes from './routes/admin';
 import alertRoutes from './routes/alerts';
 import complaintRoutes from './routes/complaints';
+import reportReviewRoutes from './routes/reportReview';
 import actionRoutes from './routes/actions';
+import customerRoutes, { registrationRoutes } from './routes/customer';
+import { verifyCustomerToken } from './middleware/customer';
 import { identifyInvestigator, requireInvestigator, requireRole } from './middleware/user';
 import { CASE_READERS, ROLES, SIMULATOR_USERS } from './lib/roles';
 
 // Browser origin allowed by CORS and Socket.IO. QA runs serve the web app on another port.
 export const WEB_ORIGIN = process.env.WEB_ORIGIN || 'http://localhost:5173';
+// The customer portal is its own origin, allowed on the customer routes only.
+export const CUSTOMER_ORIGIN = process.env.CUSTOMER_ORIGIN || 'http://localhost:5174';
 
 /** Builds the Express app without starting a server, so tests can use it directly. */
 export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
@@ -32,10 +37,12 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   // Security Middleware
   app.use(helmet());
   app.use(cookieParser());
-  app.use(cors({
+  const staffCors = cors({
     origin: WEB_ORIGIN, // Strict origin for frontend
     credentials: true, // Allow cookies
-  }));
+  });
+  const customerCors = cors({ origin: CUSTOMER_ORIGIN, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Client'] });
+  app.use((req, res, next) => (/^\/api\/(customer|auth\/customer)(\/|$)/.test(req.path) ? customerCors : staffCors)(req, res, next));
   app.use(express.json({ limit: '100kb' }));
 
   // The only route open without signing in.
@@ -45,6 +52,19 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
 
   // Payment intake for services (a bank's switch, the simulator). Its own key, not a person's sign-in.
   app.use('/api/ingest', ingestRoutes);
+
+  // The customer portal's API. Customers are a separate population from staff: these routes use their own guard
+  // (middleware/customer.ts) and the staff guards below refuse a customer's token.
+  const customerLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: rateLimitPerWindow,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => req.customerToken?.uid ?? ipKeyGenerator(req.ip ?? ''),
+    message: { error: 'Too many requests. Wait a few minutes and try again.' },
+  });
+  app.use('/api/auth/customer', verifyCustomerToken, customerLimit, registrationRoutes);
+  app.use('/api/customer', verifyCustomerToken, customerLimit, customerRoutes);
 
   // Every other /api route needs a signed-in investigator with a verified email
   // (the same Firebase account works on web and mobile).
@@ -89,6 +109,7 @@ export const createApp = ({ rateLimitPerWindow = 300 } = {}) => {
   app.use('/api/incidents', requireRole(CASE_READERS), incidentRoutes);
   app.use('/api/alerts', requireRole(CASE_READERS), alertRoutes);
   app.use('/api/complaints', requireRole(CASE_READERS), complaintRoutes);
+  app.use('/api/customer-reports', reportReviewRoutes); // roles are set in the router: the bank desk is not a case reader
   app.use('/api/actions', actionRoutes); // roles are set per route: the bank desk is not a case reader
   app.use('/api/analysis', analysisRoutes);
   app.use('/api/model', modelRoutes);

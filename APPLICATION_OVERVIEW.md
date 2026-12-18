@@ -353,6 +353,20 @@ case notifications. Home shows the role and organisation. The look follows the w
 
 ---
 
+### Customer module (report a scam and leave, branch `customer-c1-c2`)
+
+A customer's only job is to report a scam payment. They sign in, verify their email and their mobile number, file one report, and leave; their bank takes charge. The customer has no bank accounts, balances or payments here. They use `customer-portal/` (React, port 5174) or the customer mode of the Android app.
+
+- **Identity.** `customers` table, `customer` role claim set by the server (`POST /api/auth/customer/register-complete`). A customer token is refused by every staff route (403 `customer_account`, and no `users` row is made), and a staff token is refused by `/api/customer/*` (403 `staff_account`). "Sign out everywhere" and deactivation take effect on the next request.
+- **Phone.** The person verifies a mobile number with a simulated SMS code (logged in the server console, never in a response). Reports need a verified email and a verified phone.
+- **Report.** `POST /api/customer/reports` with an `Idempotency-Key`: bank (from `GET /api/customer/banks`, plus "Other / not sure"), UTR, amount, payment time, own UPI ID or account, the scammer's UPI ID, phone or account, scam type, optional NCRP number and description, a truth declaration and a Cloudflare Turnstile token. Up to 3 screenshots or PDFs (5 MB each) go to `POST /reports/:ref/evidence` as raw bytes: the type is decided from the file's bytes, the file is stored AES-256-GCM encrypted (key `EVIDENCE_KEY`), and staff can only download it as an attachment, with each view logged. Files are not virus-scanned.
+- **A report is a tip.** It is a complaint at trust level L0 (`source = 'customer'`, `review_status = 'submitted'`): it raises no alert, freezes nothing and is never a training label. The customer sees one of four statuses (Received, Verified, Not accepted, Withdrawn) and never the trust level, match badge or reviewer note. A report can be withdrawn within 24 hours.
+- **Fake-report defences.** Verified email and phone, captcha, a declaration, 3 reports a day per customer and 10 a day per network (hashed IP), the same UTR from one customer is one report, an automatic `match_status` against the payments table (a hint for the reviewer only), human verification by the bank, and 3 rejected reports pause a customer until a supervisor clears them.
+- **The bank takes charge.** `/api/customer-reports` (bank analyst, supervisor, investigator; own organisation only; admin and auditor are not readers because customers' phone numbers are shown): list, detail with the match hint and files, `POST /:ref/review` (bank analyst or supervisor) with `verify` or `reject` (a reason is required). Verify sets L1, fills the payee and amount from the payment record, and runs the normal alert path on the payee. The payment must have left an account of this bank (`wrong_bank` otherwise), and a payment already in another verified complaint is a duplicate (409). Web page: Customer reports.
+- **Tests.** API `customer.test.ts` and `customerReports.test.ts`; `customer-portal/tests`; web `customerReports.test.tsx`; Flutter `test/customer_test.dart`.
+- **Migrations.** `011_customers.sql`, `012_customer_reports.sql`. `013_drop_customer_banking.sql` drops three tables the removed bank-linking feature used; it is irreversible, and `scripts/initDB.ts` runs it with the other migrations.
+- **Not built yet:** complaint-status notifications, appeals, support, privacy requests, reassigning a report to another bank, a virus scanner.
+
 ## 5. Data model
 
 **PostgreSQL** (`api/db/schema.sql`, then migrations 002–008 in `api/db/migrations/`):

@@ -56,14 +56,16 @@ class ApiService {
 
   /// Sends a request and returns the decoded JSON body. Failures become an
   /// [ApiException] carrying the API's own `error` text when it sent one.
-  Future<dynamic> _send(String method, String path, {Object? body, int okStatus = 200, int? alsoOk}) async {
-    final headers = await _getHeaders();
+  Future<dynamic> _send(String method, String path,
+      {Object? body, int okStatus = 200, int? alsoOk, Map<String, String>? extraHeaders}) async {
+    final headers = {...await _getHeaders(), ...?extraHeaders};
     final uri = Uri.parse('$baseUrl$path');
     final http.Response response;
     try {
       response = await (switch (method) {
         'POST' => http.post(uri, headers: headers, body: json.encode(body)),
         'PATCH' => http.patch(uri, headers: headers, body: json.encode(body)),
+        'DELETE' => http.delete(uri, headers: headers),
         _ => http.get(uri, headers: headers),
       })
           .timeout(const Duration(seconds: 15));
@@ -93,6 +95,72 @@ class ApiService {
   Future<dynamic> _getJson(String path) => _send('GET', path);
 
   static String _id(String id) => Uri.encodeComponent(id);
+
+  // ── Customer module (the customer's own routes: /customer/*) ──
+  /// Makes the customers row for the signed-in person. The server decides the role, never the app.
+  Future<void> registerCustomer(String displayName) async => await _send('POST', '/auth/customer/register-complete',
+      body: {'displayName': displayName}, okStatus: 201, alsoOk: 200);
+
+  Future<Map<String, dynamic>> customerMe() async => await _getJson('/customer/me') as Map<String, dynamic>;
+
+  /// The customers row, made on the first call if the sign-up was interrupted.
+  Future<Map<String, dynamic>> customerMeEnsured() async {
+    try {
+      return await customerMe();
+    } on ApiException catch (e) {
+      if (e.code != 'not_a_customer') rethrow;
+      await registerCustomer(FirebaseAuth.instance.currentUser?.displayName ?? '');
+      return customerMe();
+    }
+  }
+
+  Future<void> customerPhoneStart(String phone) async =>
+      await _send('POST', '/customer/me/phone/start', body: {'phone': phone}, okStatus: 202);
+
+  Future<void> customerPhoneConfirm(String code) async =>
+      await _send('POST', '/customer/me/phone/confirm', body: {'code': code});
+
+  Future<void> customerRevokeSessions() async => await _send('POST', '/customer/me/sessions/revoke', body: {});
+
+  Future<void> customerDeactivate() async => await _send('POST', '/customer/me/deactivate', body: {});
+
+  Future<void> customerRename(String name) async => await _send('PATCH', '/customer/me', body: {'displayName': name});
+
+  Future<List<dynamic>> customerBanks() async =>
+      ((await _getJson('/customer/banks') as Map<String, dynamic>)['banks'] as List<dynamic>?) ?? [];
+
+  // Reports: a customer reports a scam payment and leaves; the bank takes it from there.
+  Future<Map<String, dynamic>> customerFileReport(Map<String, dynamic> report, String idempotencyKey) async =>
+      await _send('POST', '/customer/reports', body: report, okStatus: 201, alsoOk: 200, extraHeaders: {'Idempotency-Key': idempotencyKey})
+          as Map<String, dynamic>;
+
+  Future<List<dynamic>> customerReports() async =>
+      ((await _getJson('/customer/reports') as Map<String, dynamic>)['reports'] as List<dynamic>?) ?? [];
+
+  Future<void> customerWithdrawReport(String ref) async => await _send('POST', '/customer/reports/${_id(ref)}/withdraw', body: {});
+
+  /// Attaches one screenshot or PDF (raw bytes). The server decides the real type from the bytes.
+  Future<void> customerUploadEvidence(String ref, List<int> bytes, String name, String mime) async {
+    final headers = {...await _getHeaders(), 'Content-Type': mime};
+    final uri = Uri.parse('$baseUrl/customer/reports/${_id(ref)}/evidence?name=${Uri.encodeQueryComponent(name)}');
+    final http.Response response;
+    try {
+      response = await http.post(uri, headers: headers, body: bytes).timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      throw ApiException("The server didn't answer in time. Try again.");
+    } on SocketException {
+      throw ApiException("Can't reach the MuleGraph server. Check that it's running and you're on the same network.");
+    } on http.ClientException {
+      throw ApiException("Can't reach the MuleGraph server. Check that it's running and you're on the same network.");
+    }
+    if (response.statusCode != 201) {
+      String? apiError;
+      try {
+        apiError = (json.decode(response.body) as Map<String, dynamic>)['error'] as String?;
+      } catch (_) {}
+      throw ApiException(apiError ?? 'The file could not be uploaded (${response.statusCode}).', statusCode: response.statusCode);
+    }
+  }
 
   // ── Dashboard ──
   Future<Map<String, dynamic>> fetchDashboardStats() async =>

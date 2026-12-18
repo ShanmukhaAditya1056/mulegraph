@@ -2,16 +2,18 @@ import { vi } from 'vitest';
 
 /**
  * Fake Firebase: the token text decides who is signing in.
- *   "verified:<uid>"   -> a verified investigator
+ *   "verified:<uid>"   -> a verified investigator (or customer)
  *   "unverified:<uid>" -> an account whose email is not verified
  *   anything else      -> rejected like an expired or forged token
  */
 vi.mock('../../src/config/firebase', () => ({
   adminAuth: {
     verifyIdToken: async (token: string) => {
-      const [kind, uid] = String(token).split(':');
+      const [kind, uid, issuedAgo] = String(token).split(':');
       if ((kind === 'verified' || kind === 'unverified') && uid) {
-        return { uid, email: `${uid}@test.local`, email_verified: kind === 'verified', name: `Tester ${uid}` };
+        // "verified:<uid>:<seconds>" is a token issued that many seconds ago (default: now).
+        const iat = Math.floor(Date.now() / 1000) - (Number(issuedAgo) || 0);
+        return { uid, email: `${uid}@test.local`, email_verified: kind === 'verified', name: `Tester ${uid}`, iat };
       }
       throw Object.assign(new Error('invalid token'), { code: 'auth/argument-error' });
     },

@@ -23,11 +23,12 @@ import {
   ListChecks,
   Landmark,
   Megaphone,
+  UserRoundSearch,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { ADMINS, ALL_ROLES, CASE_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
+import { ADMINS, ALL_ROLES, CASE_READERS, REPORT_READERS, SIMULATOR_USERS, hasRole, type Role } from '../lib/roles';
 import { tokens, fonts } from '../theme';
 import Rosette from './Guilloche';
 
@@ -52,6 +53,7 @@ const groups: { name: string; items: NavItem[] }[] = [
     items: [
       { text: 'Cases', icon: <Briefcase size={18} />, path: '/cases', roles: CASE_READERS },
       { text: 'Complaints', icon: <Megaphone size={18} />, path: '/complaints', roles: CASE_READERS },
+      { text: 'Customer reports', icon: <UserRoundSearch size={18} />, path: '/customer-reports', roles: REPORT_READERS },
       { text: 'Bank actions', icon: <Landmark size={18} />, path: '/actions', roles: ALL_ROLES },
       { text: 'Check UPI', icon: <AtSign size={18} />, path: '/check-upi' },
       { text: 'Investigations', icon: <Search size={18} />, path: '/investigations' },
