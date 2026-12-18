@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
@@ -18,12 +21,12 @@ const _next = {
   'closed': ['investigating'],
 };
 const _dispositions = [
-  ('confirmed_mule', 'Confirmed mule'),
-  ('unwitting_mule', 'Unwitting mule'),
-  ('victim_account', 'Victim account'),
-  ('false_positive', 'False positive'),
-  ('insufficient_evidence', 'Insufficient evidence'),
-  ('commercial_dispute', 'Commercial dispute (not mule activity)'),
+  ('confirmed_mule', 'Confirmed mule\nKnowingly moved fraud money for others.'),
+  ('unwitting_mule', 'Unwitting mule\nMoved fraud money after being tricked or lending the account.'),
+  ('victim_account', 'Victim account\nLost money, or forwarded it on a fraudster’s instructions.'),
+  ('false_positive', 'False positive\nA legitimate explanation was checked.'),
+  ('insufficient_evidence', 'Insufficient evidence\nNeither could be shown.'),
+  ('commercial_dispute', 'Commercial dispute\nA purchase or service went wrong; not mule activity.'),
 ];
 const _bases = [
   ('ncrp_ack', 'NCRP acknowledgement'),
@@ -117,6 +120,15 @@ class _CaseDetailsScreenState extends State<CaseDetailsScreen> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request sent. A different supervisor has to approve it.')));
   }
 
+  Future<void> _sharePdf() => _run(() async {
+        final bytes = await ApiService().casePdf(widget.caseId);
+        final name = '${widget.caseId}-report.pdf';
+        await SharePlus.instance.share(ShareParams(
+          files: [XFile.fromData(Uint8List.fromList(bytes), mimeType: 'application/pdf')],
+          fileNameOverrides: [name],
+        ));
+      });
+
   String _event(Map<String, dynamic> e) {
     final p = (e['payload'] as Map?) ?? const {};
     return switch (e['type']) {
@@ -192,6 +204,8 @@ class _CaseDetailsScreenState extends State<CaseDetailsScreen> {
             ),
             const SizedBox(height: 10),
           ],
+          MgButton(label: 'PDF report', semanticsId: 'case_pdf', icon: Icons.picture_as_pdf_outlined, secondary: true, onPressed: _busy ? null : _sharePdf),
+          const SizedBox(height: 10),
           if (['investigating', 'escalated', 'action_pending', 'action_taken'].contains(c['status']))
             MgButton(label: 'Ask a bank to act', semanticsId: 'case_ask_action', icon: Icons.account_balance_outlined, secondary: true, onPressed: _busy ? null : () => _askAction(c)),
         ],

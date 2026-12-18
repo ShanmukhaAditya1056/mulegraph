@@ -18,7 +18,7 @@
 
 **What is still missing.**
 - **XGBoost, Isolation Forest and GraphSAGE were not trained in this repository.** There is no code, no artifact, no installed library, no log and no commit that ever contained them. They appear only in planning documents, in the README, and in hard-coded numbers in the web UI.
-- Nothing connects this repository to RBIH NFPC Phase 2 or Kaggle.
+- The Kaggle RBIH NFPC Phase 2 runs are now in the repo as a separate audit export (`ml/external/rbih_kaggle/`, see the Kaggle RBIH section at the end). They are not connected to the local model: different data, features and split.
 - No training log, no validation metrics, and no saved Logistic Regression or Gradient Boosting model exist.
 - There is no evaluation on real or live data, and no time-based hold-out.
 
@@ -230,7 +230,7 @@ Mules: collection and cash-out accounts 100%; task 92.2%; layering (current gene
 1. **Make the existing run auditable.** Extend `ml/train.py` to save a run log, validation metrics, each candidate's iteration count, and data-file checksums next to the model, then re-run once when you are ready (this audit did not). This fixes the "Not verified" items in 5.4(8) without changing the modelling.
 2. **Test beyond the simulator.** Score the saved Random Forest on live PostgreSQL accounts using the Neo4j `is_mule` labels (the only place real-shaped labels exist) and add a time-ordered hold-out, so section 5.4 items 1, 3 and 6 get real evidence.
 
-**Kaggle RBIH work, kept separate.** Nothing in this repo shows that the Kaggle/RBIH work used the same data, features or versions as the local synthetic run, so nothing here should be compared with it. If XGBoost, Isolation Forest or GraphSAGE were trained there, their notebooks, metrics, checkpoints and the dataset version/hash would need to be added to the repo (in a separate folder) before they can be marked *Verified trained*.
+**Kaggle RBIH work, kept separate.** The Kaggle runs used different data, features and a different split from the local synthetic run, so their numbers must not be compared with the local ones. Their notebooks, metrics and dataset version are in `ml/external/rbih_kaggle/`; see the Kaggle RBIH section at the end for status per model.
 
 ---
 
@@ -434,5 +434,62 @@ Rows exclude the header. The `test-results/csv/` files are byte-different copies
 - Read-only. Files were read as text; CSVs were counted with a stdlib-only script that wrote only to a scratch folder outside the repo. No data rows are reproduced here.
 - `ml/models/mule_model.joblib` was **not deserialized** (pickle files can run code). It was inspected only by file size, SHA-256 and a byte scan for library names.
 - Nothing was retrained, re-run, downloaded or installed. Metrics come from files already saved (`ml/evaluation_metrics.csv`, `ml/models/model_info.json`, `test-results/ml_*.csv`). Split sizes were recomputed from the label files.
-- Not searched: anything outside this repo (Kaggle notebooks, cloud drives, other machines). "Not found" means not found in the repo, its git history and the local `ml/` virtual environment.
-- Not verified: the exact command used for the 2026-12-10 run (reconstructed from timestamps and `ml/train.py`), completed Gradient Boosting iterations, validation-split metrics, and anything about RBIH NFPC Phase 2 data.
+- Not searched: anything outside this repo (cloud drives, other machines). Kaggle notebooks were exported into `ml/external/rbih_kaggle/` on 2026-12-17. "Not found" means not found in the repo, its git history and the local `ml/` virtual environment.
+- Not verified: the exact command used for the 2026-12-10 run (reconstructed from timestamps and `ml/train.py`), completed Gradient Boosting iterations, validation-split metrics, and the Kaggle runs beyond what the exported notebook outputs show.
+
+## Time-based comparison (17 Dec 2026, `ml/compare.py`)
+
+The numbers above split by *world*: the test accounts come from worlds the model never saw, but their whole history is visible. This run also cuts every world in *time*. Models learn from the first 60% of each training world's payments and are scored on accounts built from only the later payments of unseen worlds. That is the stricter test, and the one to quote.
+
+| Model (time split, 6,984 test accounts, 374 mules) | Precision | Recall | F1 | PR-AUC | ROC-AUC | Recall at the High cut-off (precision >= 0.90 on validation) |
+|---|---|---|---|---|---|---|
+| Random Forest (the live model's recipe) | 0.722 | 0.361 | 0.481 | 0.436 | 0.735 | 0.246 |
+| XGBoost | 0.724 | 0.329 | 0.452 | 0.420 | 0.709 | 0.283 |
+| Isolation Forest (no labels) | 0.126 | 0.112 | 0.119 | 0.110 | 0.579 | 0.021 |
+
+- **PR-AUC falls from 0.897 (by world) to 0.436 (by time).** The by-world number overstates how well the model would do on later payments. Quote the time-split figure.
+- **XGBoost does not replace the Random Forest.** The plan's rule needs PR-AUC at least 0.01 higher; it is 0.016 lower. It is faster (2.9 ms per account), and a little better at the High cut-off, but that does not meet the rule.
+- **Isolation Forest is weak here.** On accounts active for 7 days or less it flagged none of the 21 mules the Random Forest missed. It is not added to the score.
+- Caveat: a later-period account is described only by its later payments, which is a harder task than the live app's, where the window keeps recent history. The gap between the two numbers is partly that, so treat it as a lower bound for the live setup, not a measurement of it.
+- All data is synthetic and self-labelled; none of this is real-bank performance. The RBIH run was done on Kaggle (see the Kaggle RBIH section at the end); the IBM AMLworld and SAML-D runs of plan section 16 are not done (they need Kaggle downloads and terms accepted by a person).
+
+Other Phase 4 additions: `/explain` and `contributions` on `/analyze-account` (SHAP from the live tree model, which add about 10 ms), `drift.py` (PSI against `models/reference.json`, served at `/drift`), `register.py` (fills `model_versions`).
+
+## Kaggle RBIH NFPC Phase 2 runs (17 Dec 2026)
+
+Audit export in `ml/external/rbih_kaggle/`: 8 original Kaggle notebooks with saved cell outputs, `metrics.csv`, `README.md`. No raw data, model binaries or credentials. These runs are separate from the local synthetic pipeline; do not compare the numbers.
+
+**Dataset card.**
+- Source: RBIH NFPC Phase 2, https://www.kaggle.com/datasets/abhyudayrbih/rbih-nfpc-phase-2. Kaggle describes it as a labelled **synthetic** dataset based on real-world mule patterns, not real customer data.
+- Terms: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike).
+- Version: Kaggle dataset-version ID 15028634. SHA-256 of the derived Step 1 feature table: `b03b2a351c9b49506310b958e2f31139d947cf1a4317be51e92e6d8d0a6aa8af` (not a hash of the raw data).
+- Scan: all 396 transaction partitions, 397,875,323 rows. Kept positive-amount UPI credit and debit rows dated before 2025-01-01.
+- Labels: positive = `is_mule=1` with `mule_flag_date` in [2025-01-01, 2025-07-01) UTC. Negative = `is_mule=0` with no flag date. Other labelled accounts were dropped, not treated as negative.
+- Cohort: 92,247 accounts. Split by account ID, stratified, seed 42: train 64,572 (857 mules), validation 13,837 (184), test 13,838 (184).
+
+**Results on the shared test split (13,838 accounts, 184 mules; base rate 1.33%).**
+
+| Model | Status | PR-AUC | ROC-AUC | Precision | Recall | F1 | Mules in top 100 |
+|---|---|---|---|---|---|---|---|
+| Random Forest (9 features) | Verified trained | 0.107 | 0.632 | 0.213 | 0.250 | 0.230 | 26 |
+| LightGBM | Verified trained | 0.109 | 0.671 | 0.183 | 0.234 | 0.205 | 24 |
+| CatBoost | Verified trained | 0.103 | 0.672 | 0.197 | 0.217 | 0.207 | 23 |
+| XGBoost (6 features) | Verified trained | 0.097 | 0.644 | 0.182 | 0.212 | 0.196 | not logged |
+| MLP, no graph | Verified trained | 0.062 | not computed | 0.080 | 0.283 | 0.125 | 9 |
+| GraphSAGE | Verified trained | 0.052 | 0.644 | 0.081 | 0.266 | 0.125 | 8 |
+| HeteroGraphSAGE | Verified trained | 0.047 | not computed | 0.080 | 0.250 | 0.121 | 9 |
+| Isolation Forest | Verified trained | 0.017 | 0.594 | 0.022 | 0.359 | 0.041 | 1 |
+| RelGNN | Not trained | | | | | | |
+
+**What the numbers say.**
+- Random Forest at its validation-chosen threshold (0.538) alerts on 216 accounts and finds 46 mules: precision 21.3%, recall 25%. In the top 100 it finds 26 (precision 26%, recall 14.1%).
+- No model gets near the plan's High-tier target of precision 0.90. Best PR-AUC is about 0.11, roughly 8 times the base rate. Ranking is weak.
+- LightGBM ranks slightly better overall (PR-AUC 0.109 vs 0.107, ROC-AUC 0.671 vs 0.632); Random Forest wins only on top-100 and F1. With 184 test mules, a 2-mule gap is within noise.
+- Graph models (GraphSAGE, HeteroGraphSAGE) did not beat tabular models or the no-graph MLP in this run.
+
+**Limits.**
+- One split reused across all experiments, and the best model was picked by looking at the test cohort. This is not independent validation.
+- Folds separate account IDs, not dates, customers or graph components. Graph evaluations are transductive.
+- Features come from before the cutoff and labels from after it, so no label leakage was found in the Step 1 and Step 2 code. The other notebooks were not re-run by me.
+- Metrics are as recorded in the notebook outputs; I did not re-run any notebook.
+- The demo still serves the separately trained local Random Forest, which is not any of these models.

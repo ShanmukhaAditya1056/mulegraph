@@ -26,7 +26,10 @@ There is a web app and an Android app. Both use the same API and the same sign-i
 - **Cases.** Open a case on a suspect account, then search and filter cases.
 - **Evidence check.** The file's SHA-256 hash is computed on your device and compared with registered evidence. The
   file is never uploaded.
-- **Reports.** A printable report for one account. Use the browser's print dialog to save it as a PDF.
+- **Reports.** A printable report for one account, and a server-made PDF for a case whose hash is registered as evidence.
+- **Alerts, cases, complaints and bank actions** with maker-checker, appeals against holds and account tags.
+- **Payer warning.** A coarse none, caution or high-risk answer before a payment, for a bank app or a customer.
+- **Push messages and metrics.** Firebase Cloud Messaging for High alerts; Prometheus and Grafana for the pipeline.
 - **Model analytics.** The live model's stored test results, next to the models it was compared with.
 
 ## How it is built
@@ -157,9 +160,9 @@ their own database and sign-in emulator, never yours.
 
 Planned, **not built yet**. See [MULEGRAPH_2.0_PLAN.md](MULEGRAPH_2.0_PLAN.md).
 
-- A full case workflow with approvals and a tamper-evident audit log
-- Graph neural networks, per-account explanations (SHAP) and evaluation on public datasets
-- A payee check before a payment is sent
+- A tamper-evident (hash-chained) audit log
+- Customer notifications, support messages and privacy requests
+- A graph model that beats the Random Forest (GraphSAGE was tried and did not)
 
 ## License
 

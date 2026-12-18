@@ -44,6 +44,7 @@ class MgPage extends StatelessWidget {
     this.bottomPadding = 32,
     this.titleId,
     this.backId,
+    this.measureBody = true,
   });
 
   final String title;
@@ -56,12 +57,21 @@ class MgPage extends StatelessWidget {
   final double bottomPadding;
   final String? titleId; // QA only
   final String? backId; // QA only
+  // false for long forms: SliverFillRemaining pre-computes the body's height, and a low guess overflows.
+  // The body then cannot use Expanded or centre itself vertically.
+  final bool measureBody;
 
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.canPop(context);
     final top = MediaQuery.paddingOf(context).top;
     final muted = Colors.white.withValues(alpha: 0.68);
+
+    final content = Container(
+      color: MgColors.paper,
+      padding: EdgeInsets.fromLTRB(20, 24, 20, bottomPadding),
+      child: body,
+    );
 
     Widget scroll = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -99,14 +109,12 @@ class MgPage extends StatelessWidget {
             ),
           ),
         ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Container(
-            color: MgColors.paper,
-            padding: EdgeInsets.fromLTRB(20, 24, 20, bottomPadding),
-            child: body,
-          ),
-        ),
+        if (measureBody)
+          SliverFillRemaining(hasScrollBody: false, child: content)
+        else ...[
+          SliverToBoxAdapter(child: content),
+          const SliverFillRemaining(hasScrollBody: false, child: ColoredBox(color: MgColors.paper)),
+        ],
       ],
     );
     if (onRefresh != null) {

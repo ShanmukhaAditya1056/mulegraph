@@ -206,6 +206,7 @@ class _CustomerReportViewState extends State<CustomerReportView> {
     return MgPage(
       title: 'Report a scam',
       titleId: 'customer_report_title',
+      measureBody: false,
       subtitle: 'Tell us about one payment. Your bank will check it.',
       bottomBar: SafeArea(
         top: false,

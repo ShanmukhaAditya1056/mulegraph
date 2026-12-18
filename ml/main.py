@@ -18,12 +18,16 @@ from datetime import datetime
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import pg8000.native
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+import shap
+
+import drift
 from features import FEATURES, build_features
 
 HERE = Path(__file__).parent
@@ -38,6 +42,9 @@ MODEL_VERSION = f"{INFO['model']}@{INFO['trained_at']}"
 # answers many requests at once.
 if hasattr(MODEL, 'n_jobs'):
     MODEL.n_jobs = 1
+
+# SHAP values come from the tree model itself, so they describe what it actually did.
+EXPLAINER = shap.TreeExplainer(MODEL) if hasattr(MODEL, 'estimators_') or hasattr(MODEL, 'get_booster') else None
 
 # Latest scoring run, kept for /analyze-account.
 state = {'features': None, 'prob': None, 'scored_at': None, 'error': None}
@@ -153,6 +160,21 @@ def explain(account_id: str):
     return sorted([r for r in reasons if r['percentile'] >= 75], key=lambda r: -r['importance'])[:4]
 
 
+def contributions(feats: pd.DataFrame, account_id: str, top: int = 5):
+    """The `top` features that moved this account's probability most, as plain sentences.
+    `shap` is the change in probability (positive: toward mule). Empty if the model is not a tree model."""
+    if EXPLAINER is None:
+        return None
+    row = feats.loc[account_id]
+    values = EXPLAINER.shap_values(feats.loc[[account_id], FEATURES])
+    values = values[1] if isinstance(values, list) else values
+    values = np.asarray(values)
+    values = values[0, :, 1] if values.ndim == 3 else values[0]  # the mule class
+    order = np.argsort(-np.abs(values))[:top]
+    return [{'feature': FEATURES[i], 'sentence': DESCRIBE[FEATURES[i]](row[FEATURES[i]], row),
+             'shap': round(float(values[i]), 4), 'direction': 'raises' if values[i] > 0 else 'lowers'} for i in order]
+
+
 def risk_level(p: float) -> str:
     return 'Critical' if p >= 0.9 else 'High' if p >= CUTOFF else 'Medium' if p >= 0.4 else 'Low'
 
@@ -179,9 +201,7 @@ def naive_utc(times: pd.Series) -> pd.Series:
     return t.dt.tz_convert('UTC').dt.tz_localize(None) if t.dt.tz is not None else t
 
 
-@app.post('/score')
-def score(req: ScoreInput):
-    """Mule probability of one account from its recent payments. Used by the scoring worker."""
+def features_of(req: ScoreInput) -> pd.DataFrame:
     tx = pd.DataFrame([p.model_dump() for p in req.payments], columns=['sender_id', 'receiver_id', 'amount', 'timestamp'])
     if tx.empty:
         raise HTTPException(status_code=422, detail='No payments given')
@@ -190,6 +210,13 @@ def score(req: ScoreInput):
     feats = build_features(tx, as_of=as_of, window=pd.Timedelta(days=req.window_days))
     if req.account_id not in feats.index:
         raise HTTPException(status_code=404, detail='Account is not in the payments given')
+    return feats
+
+
+@app.post('/score')
+def score(req: ScoreInput):
+    """Mule probability of one account from its recent payments. Used by the scoring worker."""
+    feats = features_of(req)
     p = float(MODEL.predict_proba(feats.loc[[req.account_id], FEATURES])[:, 1][0])
     return {
         'account_id': req.account_id,
@@ -199,6 +226,30 @@ def score(req: ScoreInput):
         'model_version': MODEL_VERSION,
         'cutoff': CUTOFF,
     }
+
+
+@app.post('/explain')
+def explain_score(req: ScoreInput):
+    """Like /score, plus the five features that moved the probability most (SHAP). Slower, so the worker does not call it."""
+    feats = features_of(req)
+    p = float(MODEL.predict_proba(feats.loc[[req.account_id], FEATURES])[:, 1][0])
+    return {
+        'account_id': req.account_id, 'probability': round(p, 4), 'risk_level': risk_level(p), 'flagged': p >= CUTOFF,
+        'model_version': MODEL_VERSION, 'cutoff': CUTOFF, 'contributions': contributions(feats, req.account_id),
+    }
+
+
+@app.get('/drift')
+def drift_report():
+    """PSI of the ten features the model leans on most: the last scoring run against the training data. Above 0.2 means check the model."""
+    ref = drift.load_reference()
+    if ref is None:
+        raise HTTPException(status_code=503, detail='No training reference yet: run `python drift.py --build`')
+    if state['features'] is None:
+        raise HTTPException(status_code=503, detail='Model has not scored the accounts yet')
+    rows = drift.report(ref, state['features'], INFO['feature_importance'])
+    return {'features': rows, 'shifted': [r['feature'] for r in rows if r['status'] == 'shifted'], 'warn_above': drift.PSI_WARN,
+            'accounts': len(state['features']), 'scored_at': state['scored_at'].isoformat(timespec='seconds')}
 
 
 @app.get('/health')
@@ -249,6 +300,8 @@ def analyze_account(req: AccountInput):
         'risk_level': risk_level(p),
         'flagged': p >= CUTOFF,
         'explanations': explain(req.account_id),
+        'contributions': contributions(state['features'], req.account_id),
         'model': INFO['model'],
+        'model_version': MODEL_VERSION,
         'scored_at': state['scored_at'].isoformat(timespec='seconds'),
     }

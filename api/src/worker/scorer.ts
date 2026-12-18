@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import Redis from 'ioredis';
 import { PaymentEvent, publishEvent } from '../lib/streams';
 import { MlAnswer, MlScorer } from './ml';
-import { blend, Config, graphBoost, priorityOf, ruleScore, Tier, tierOf } from './scoring';
+import { blend, Config, graphBoost, passesThrough, priorityOf, ruleScore, Tier, tierOf } from './scoring';
 import { neighbourhood, Pay, recordPayment, windowOf } from './state';
 
 /** The model describes an account by its payment history; below this it has too little to go on. */
@@ -85,11 +85,16 @@ const scoreAccount = async ({ pool, redis, ml }: Deps, config: Config, e: Paymen
   const answer = enough ? await mlAnswer({ redis, ml }, id, window, e.ts) : null;
   const mlProb = answer?.probability ?? null;
   const source: Source = mlProb !== null ? 'blend' : enough ? 'rules_only' : 'little_history';
-  const blended = blend(rule.score, mlProb, boost, config);
+  let blended = blend(rule.score, mlProb, boost, config);
+  // A tagged shop or collection is paid by many people by design. Unless it also passes the money on, that is not High.
+  const tag = tierOf(blended, config) === 'High' && !passesThrough(id, window)
+    ? (await pool.query('SELECT tag FROM account_tags WHERE account_id = $1 AND expires_at > now() LIMIT 1', [id])).rows[0]?.tag : undefined;
+  if (tag) blended = Math.max(0, config.high - 1);
   const tier = tierOf(blended, config);
 
   const reasons = [...rule.reasons];
   if (mlProb !== null) reasons.push(`Model probability ${Math.round(mlProb * 100)}%`);
+  if (tag) reasons.push(`Tagged ${String(tag).replace('_', ' ')}: many senders alone is expected`);
   if (boost > 0) reasons.push(`${flagged} of the accounts it deals with already have an alert`);
 
   await pool.query(

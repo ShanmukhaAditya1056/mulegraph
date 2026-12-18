@@ -1,0 +1,8 @@
+Model,Accounts,Mules,Precision,Recall,F1,PR-AUC,ROC-AUC,Cut-off,High cut-off (precision >= 0.90 on validation),Recall at High cut-off,Precision at High cut-off,ms per account,Mules the Random Forest missed,of them the Isolation Forest flags High
+Random Forest,6984.0,374.0,0.722,0.361,0.481,0.436,0.735,0.374,0.566,0.246,0.902,86.75,,
+"Random Forest, new accounts (active <= 7 days)",528.0,24.0,0.273,0.125,0.171,0.119,0.672,0.374,0.566,0.042,0.25,,,
+XGBoost,6984.0,374.0,0.724,0.329,0.452,0.42,0.709,0.545,0.721,0.283,0.93,2.938,,
+"XGBoost, new accounts (active <= 7 days)",528.0,24.0,0.5,0.083,0.143,0.152,0.621,0.545,0.721,0.042,1.0,,,
+Isolation Forest (no labels),6984.0,374.0,0.126,0.112,0.119,0.11,0.579,0.583,0.806,0.021,0.889,,,
+"Isolation Forest, new accounts (active <= 7 days)",528.0,24.0,0.04,0.208,0.067,0.041,0.446,0.583,0.806,0.0,0.0,,,
+"Isolation Forest adds, new accounts",,,,,,,,,,,,,21.0,0.0

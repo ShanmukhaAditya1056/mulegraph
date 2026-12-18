@@ -2,6 +2,7 @@ import { maskUpi } from '../lib/mask';
 import { orgsOf } from '../lib/scope';
 import { emit, caseRooms, paymentRooms } from '../realtime';
 import { ALERT_STREAM, newRedis } from '../lib/streams';
+import { pushHighAlert } from '../lib/push';
 
 /**
  * Pushes what the scoring worker produced to signed-in browsers and phones. Every API instance reads
@@ -15,6 +16,7 @@ export const relayEvent = async (type: string, data: any) => {
     }, paymentRooms(await orgsOf([data.sender_id, data.receiver_id])));
   } else if (type === 'alert.created' || type === 'alert.updated') {
     emit(type.replace('.', '_'), data, caseRooms(data.org_id));
+    if (type === 'alert.created' && data.tier === 'High') await pushHighAlert(data.org_id, data.alert_id);
   }
 };
 

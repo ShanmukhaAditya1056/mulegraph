@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Router, Request, Response } from 'express';
 import { query } from '../db/postgres';
 import { CLIENT_ACTIONS, recordActivity } from '../middleware/activity';
@@ -104,6 +105,30 @@ router.post('/activity', async (req: Request, res: Response) => {
     typeof device === 'string' ? { device: device.slice(0, 100) } : null
   );
   res.status(201).json({ ok: true });
+});
+
+// POST /api/me/devices { token }: this phone gets push messages for the signed-in person. DELETE on sign-out.
+const Device = z.object({ token: z.string().trim().min(20).max(512) });
+router.post('/devices', requireRole(ROLES), async (req: Request, res: Response) => {
+  const d = Device.safeParse(req.body);
+  if (!d.success) return res.status(400).json({ error: 'Send the device token.' });
+  try {
+    await query(`INSERT INTO device_tokens (token, user_id) VALUES ($1, $2) ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, updated_at = now()`,
+      [d.data.token, req.investigator!.id]);
+    res.status(204).end();
+  } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+router.delete('/devices', async (req: Request, res: Response) => {
+  const d = Device.safeParse(req.body);
+  if (!d.success) return res.status(400).json({ error: 'Send the device token.' });
+  try {
+    await query('DELETE FROM device_tokens WHERE token = $1 AND user_id = $2', [d.data.token, req.investigator!.id]);
+    res.status(204).end();
+  } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 export default router;

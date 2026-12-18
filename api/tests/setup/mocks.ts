@@ -6,6 +6,11 @@ import { vi } from 'vitest';
  *   "unverified:<uid>" -> an account whose email is not verified
  *   anything else      -> rejected like an expired or forged token
  */
+// Pushes are recorded, never sent.
+const messaging = vi.hoisted(() => ({
+  sendEachForMulticast: vi.fn(async (m: { tokens: string[] }) => ({ responses: m.tokens.map(() => ({ success: true })) })),
+}));
+
 vi.mock('../../src/config/firebase', () => ({
   adminAuth: {
     verifyIdToken: async (token: string) => {
@@ -20,6 +25,7 @@ vi.mock('../../src/config/firebase', () => ({
     setCustomUserClaims: vi.fn(async () => undefined),
     revokeRefreshTokens: vi.fn(async () => undefined),
   },
+  adminMessaging: () => messaging,
 }));
 
 // No graph database in tests: every Neo4j query fails, as when Neo4j is down.

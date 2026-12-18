@@ -51,6 +51,13 @@ export const ruleScore = (id: string, pays: Pay[]) => {
   return { score, amountReceived: received, reasons };
 };
 
+/** Does the account send on at least half of what it receives? The mule sign a shop or a collection lacks. */
+export const passesThrough = (id: string, pays: Pay[]) => {
+  const sum = (ps: Pay[]) => ps.reduce((n, p) => n + p.a, 0);
+  const received = sum(pays.filter((p) => p.r === id));
+  return received > 0 && sum(pays.filter((p) => p.s === id)) >= 0.5 * received;
+};
+
 export const tierOf = (score: number, c: Config): Tier => (score >= c.high ? 'High' : score >= c.medium ? 'Medium' : 'Low');
 
 /**

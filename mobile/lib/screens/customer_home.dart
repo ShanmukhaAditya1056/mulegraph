@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/auth_ui.dart' show AuthColors, authFieldDecoration, authFieldText;
 import '../widgets/mg_ui.dart';
 import '../widgets/test_ids.dart';
+import 'customer_check.dart';
 import 'customer_report.dart';
 
 /// Rupees with Indian digit grouping and two decimals: 1234567.5 -> ₹12,34,567.50. Null means "unknown".
@@ -78,6 +79,7 @@ class _CustomerHomeState extends State<CustomerHome> {
   static const _tabs = [
     (Icons.report_outlined, Icons.report, 'Report', 'customer_nav_report'),
     (Icons.list_alt_outlined, Icons.list_alt, 'My reports', 'customer_nav_reports'),
+    (Icons.shield_outlined, Icons.shield, 'Check', 'customer_nav_check'),
     (Icons.person_outline, Icons.person, 'Profile', 'customer_nav_profile'),
   ];
 
@@ -98,6 +100,7 @@ class _CustomerHomeState extends State<CustomerHome> {
     final views = [
       CustomerReportView(phoneVerified: me['phoneVerified'] == true, onNeedPhone: _verifyPhone, onFiled: () => _reportsKey.currentState?.load()),
       CustomerMyReportsView(key: _reportsKey),
+      CustomerCheckView(phoneVerified: me['phoneVerified'] == true, onNeedPhone: _verifyPhone),
       CustomerProfileView(me: me, onChanged: _load),
     ];
     return Scaffold(

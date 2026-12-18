@@ -1991,6 +1991,18 @@
     "element": "Sidebar link \"Bank actions\"",
     "kind": "control"
   },
+  "explanation-shap": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "SHAP panel: what moved this probability",
+    "kind": "output"
+  },
+  "explanation-shap-row-{id}": {
+    "page": "AIExplanation",
+    "route": "/explanation",
+    "element": "One SHAP row (sentence and change in percentage points); {id} = row index",
+    "kind": "output"
+  },
   "workload-${p.id": {
     "page": "Queue",
     "route": "/queue",
@@ -2134,5 +2146,149 @@
     "route": "/customer-reports",
     "element": "confirm reject",
     "kind": "control"
+  },
+  "nav-appeals": {
+    "page": "Layout",
+    "route": "/*",
+    "element": "Sidebar item \"Appeals\"",
+    "kind": "control"
+  },
+  "appeals-heading": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Page heading",
+    "kind": "display"
+  },
+  "appeals-error": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Error message",
+    "kind": "display"
+  },
+  "appeals-empty": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Empty state",
+    "kind": "display"
+  },
+  "appeal-action": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Hold request number field (bank desk)",
+    "kind": "control"
+  },
+  "appeal-reason": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Holder reason field (bank desk)",
+    "kind": "control"
+  },
+  "appeal-submit": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Record appeal button",
+    "kind": "control"
+  },
+  "appeal-row-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "One appeal",
+    "kind": "display"
+  },
+  "appeal-status-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Appeal status",
+    "kind": "display"
+  },
+  "appeal-attach-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Attach file button (bank desk)",
+    "kind": "control"
+  },
+  "appeal-file-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Download an attached file",
+    "kind": "control"
+  },
+  "appeal-uphold-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Uphold button",
+    "kind": "control"
+  },
+  "appeal-release-{id}": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Ask for release button",
+    "kind": "control"
+  },
+  "appeal-note": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Decision reason field",
+    "kind": "control"
+  },
+  "appeal-decide": {
+    "page": "Appeals",
+    "route": "/appeals",
+    "element": "Save decision button",
+    "kind": "control"
+  },
+  "case-pdf": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "PDF report button",
+    "kind": "control"
+  },
+  "case-disposition-definition": {
+    "page": "CaseDetail",
+    "route": "/cases/:id",
+    "element": "Definition of the chosen case result",
+    "kind": "display"
+  },
+  "action-flag-{id}": {
+    "page": "Actions",
+    "route": "/actions",
+    "element": "Unconnected staff view flag",
+    "kind": "display"
+  },
+  "shared-indicator": {
+    "page": "AccountTags",
+    "route": "/investigations/:id",
+    "element": "Listed by another organisation warning",
+    "kind": "display"
+  },
+  "tag-{tag}": {
+    "page": "AccountTags",
+    "route": "/investigations/:id",
+    "element": "One account tag",
+    "kind": "display"
+  },
+  "tag-reason": {
+    "page": "AccountTags",
+    "route": "/investigations/:id",
+    "element": "Tag reason field",
+    "kind": "control"
+  },
+  "tag-add": {
+    "page": "AccountTags",
+    "route": "/investigations/:id",
+    "element": "Add tag button",
+    "kind": "control"
+  },
+  "access-report-row": {
+    "page": "AccessReport",
+    "route": "/activity",
+    "element": "One unusual view",
+    "kind": "display"
+  },
+  "access-report-empty": {
+    "page": "AccessReport",
+    "route": "/activity",
+    "element": "No unusual views",
+    "kind": "display"
   }
 }

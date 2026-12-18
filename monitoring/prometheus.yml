@@ -1,0 +1,9 @@
+# Scrapes the API's /metrics. The token is the METRICS_TOKEN given to the api service in docker-compose.yml.
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: mulegraph
+    authorization:
+      credentials_file: /etc/prometheus/token
+    static_configs:
+      - targets: ['api:5000']

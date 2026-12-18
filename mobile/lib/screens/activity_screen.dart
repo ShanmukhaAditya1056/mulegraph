@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/access.dart';
 import '../services/api_service.dart';
+import 'oversight_views.dart';
 import '../widgets/mg_ui.dart';
 import 'account_investigation_screen.dart';
 import 'case_details_screen.dart';
@@ -77,7 +79,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
       backId: 'activity_back',
       subtitle: _loading ? null : '${formatCount(_total)} entries, kept by the server',
       onRefresh: _load,
-      body: _body(),
+      body: MyAccess.instance.isSupervisor
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const AccessReportSection(), _body()])
+          : _body(),
     );
   }
 
