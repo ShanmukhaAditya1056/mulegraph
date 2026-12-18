@@ -11,6 +11,8 @@ import { formatRupees, formatCount, passThroughPercent, tierLabel, dateTimeLabel
 const c = cases({ feature: 'AND-INVESTIGATION', module: 'Account investigation', preconditions: 'Signed in as a verified analyst; QA seed loaded' });
 const P = 'account_investigation_';
 const upiOf = Object.fromEntries(accounts.map((a) => [a.id, a.upi]));
+// Lists show a masked UPI ID (api/src/lib/mask.ts).
+const masked = (upi) => `${upi.slice(0, 2)}****${upi.slice(upi.indexOf('@'))}`;
 
 /** What the seed says about one account. */
 function truth(id) {
@@ -146,7 +148,7 @@ for (const [g, group] of groups.entries()) describe(`Android accounts, group ${g
         for (const r of rows) {
           const cp = list.find((p) => P + prefix + p.id === r.id);
           assert.ok(cp, `${r.id} did not exchange money with ${id}`);
-          assert.equal(r.label, [upiOf[cp.id], cp.id, formatRupees(cp.total)].join('\n'));
+          assert.equal(r.label, [masked(upiOf[cp.id]), cp.id, formatRupees(cp.total)].join('\n'));
           assert.ok(cp.total <= prevTotal, 'not largest first');
           prevTotal = cp.total;
         }

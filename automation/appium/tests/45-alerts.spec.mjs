@@ -24,7 +24,7 @@ describe('Android Alerts', function () {
   const s = useApp({ user: () => freshUser('alerts') });
   let alerts = [];
   before(async function () { alerts = await api(s.user, 'GET', '/api/dashboard/alerts'); });
-  const open = async () => { await s.app.home(); await s.app.tab('alerts'); await s.app.loaded(['alerts_empty_title', 'alerts_error_title', ...alerts.map((a) => `alert_row_${a.accountId}_${a.kind}`)]); };
+  const open = async () => { await s.app.home(); await s.app.tab('alerts'); await s.app.tap('alerts_view_signals'); await s.app.loaded(['alerts_empty_title', 'alerts_error_title', ...alerts.map((a) => `alert_row_${a.accountId}_${a.kind}`)]); };
   const rows = async () => (await s.app.scan('alert_row_')).map((n) => n.id.replace('alert_row_', ''));
   const key = (a) => `${a.accountId}_${a.kind}`;
 
