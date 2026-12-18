@@ -31,3 +31,5 @@ export const hasRole = (profile: Profile | null, roles: readonly Role[]) => !!pr
 export const APPROVERS: readonly Role[] = ['supervisor'];
 export const BANK_DESK: readonly Role[] = ['bank_analyst'];
 export const ALL_ROLES: readonly Role[] = ['investigator', 'supervisor', 'bank_analyst', 'admin', 'auditor'];
+export const REPORT_READERS: readonly Role[] = ['bank_analyst', 'supervisor', 'investigator'];
+export const REPORT_REVIEWERS: readonly Role[] = ['bank_analyst', 'supervisor'];

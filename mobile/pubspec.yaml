@@ -46,6 +46,7 @@ dependencies:
   share_plus: ^13.3.1
   local_auth: ^3.0.2
   file_picker: ^13.6.1
+  webview_flutter: ^4.13.0
   crypto: ^3.0.8
   # 23.x needs compileSdk 37; stay on 22.x while the app compiles against 36.
   flutter_local_notifications: ^22.3.1

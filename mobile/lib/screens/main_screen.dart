@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/auth_ui.dart' show AuthColors;
 import '../widgets/rosette.dart';
 import 'access_pending_screen.dart';
+import 'customer_home.dart';
 import 'dashboard_screen.dart';
 import 'check_upi_screen.dart';
 import 'graph_screen.dart';
@@ -51,6 +52,7 @@ class _MainScreenState extends State<MainScreen> {
         listenable: _access,
         builder: (context, _) => switch (_access.state) {
           AccessState.ready => const _Tabs(),
+          AccessState.customer => const CustomerHome(),
           AccessState.loading => const _Checking(),
           final state => AccessPendingScreen(state: state, email: FirebaseAuth.instance.currentUser?.email),
         },

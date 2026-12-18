@@ -18,6 +18,11 @@ const STATES = {
     title: 'Your account is disabled',
     body: 'An Admin has turned off your access to MuleGraph. Contact them if you think this is a mistake.',
   },
+  customer: {
+    icon: <UserX size={24} />,
+    title: 'This is the staff application',
+    body: 'You signed in with a bank customer account. Customers use the MuleGraph customer portal instead.',
+  },
   failed: {
     icon: <CloudOff size={24} />,
     title: "We couldn't check your access",

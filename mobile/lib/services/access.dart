@@ -18,7 +18,7 @@ const simulatorUsers = ['investigator', 'supervisor', 'admin'];
 
 /// The signed-in person as GET /api/me describes them.
 class Profile {
-  const Profile({required this.name, required this.email, this.role, this.orgName, this.active = true});
+  const Profile({required this.name, required this.email, this.role, this.orgName, this.active = true, this.isCustomer = false});
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
         name: json['name']?.toString() ?? '',
@@ -34,6 +34,9 @@ class Profile {
   final String? orgName;
   final bool active;
 
+  /// A bank customer, not staff: the staff routes refuse them, so they get the customer screens.
+  final bool isCustomer;
+
   String? get roleName => roleNames[role];
   bool get canReadCases => active && caseReaders.contains(role);
   bool get canWorkCases => active && caseWorkers.contains(role);
@@ -43,7 +46,7 @@ class Profile {
   bool get isBankDesk => active && role == 'bank_analyst';
 }
 
-enum AccessState { loading, ready, waiting, disabled, failed }
+enum AccessState { loading, ready, waiting, disabled, failed, customer }
 
 /// Role and organisation of whoever is signed in, loaded from the API. The app shows the tabs only when
 /// [state] is ready; the API enforces every permission, this decides what is worth showing.
@@ -85,7 +88,9 @@ class MyAccess extends ChangeNotifier {
       state = AccessState.failed;
     } else {
       profile = loaded;
-      state = !loaded.active
+      state = loaded.isCustomer
+          ? AccessState.customer
+          : !loaded.active
           ? AccessState.disabled
           : loaded.role == null
               ? AccessState.waiting
@@ -99,6 +104,7 @@ class MyAccess extends ChangeNotifier {
     try {
       return Profile.fromJson(await api.fetchMe());
     } on ApiException catch (e) {
+      if (e.code == 'customer_account') return const Profile(name: '', email: '', isCustomer: true);
       // A token issued before the email was verified still says "unverified": get a fresh one and ask again.
       if (e.statusCode != 403 || e.code != 'email_not_verified') rethrow;
       await FirebaseAuth.instance.currentUser?.getIdToken(true);

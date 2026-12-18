@@ -24,9 +24,10 @@ import Activity from './pages/Activity';
 import Layout from './components/Layout';
 import VerifyEmail from './pages/VerifyEmail';
 import { AuthProvider } from './contexts/AuthContext';
+import CustomerReports from './pages/CustomerReports';
 import ProtectedRoute from './components/ProtectedRoute';
 import GuestGuard from './components/GuestGuard';
-import { ADMINS, ALL_ROLES, CASE_READERS, SIMULATOR_USERS } from './lib/roles';
+import { ADMINS, ALL_ROLES, CASE_READERS, REPORT_READERS, SIMULATOR_USERS } from './lib/roles';
 
 function App() {
   return (
@@ -66,6 +67,9 @@ function App() {
                 <Route path="queue" element={<Queue />} />
                 <Route path="complaints" element={<Complaints />} />
                 <Route path="evidence" element={<EvidenceVerification />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={REPORT_READERS} />}>
+                <Route path="customer-reports" element={<CustomerReports />} />
               </Route>
               <Route element={<ProtectedRoute roles={ALL_ROLES} />}>
                 <Route path="actions" element={<Actions />} />

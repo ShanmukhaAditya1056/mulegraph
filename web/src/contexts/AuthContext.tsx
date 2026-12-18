@@ -14,6 +14,8 @@ interface AuthContextType {
   /** Role and organisation from the API; null until loaded. */
   profile: Profile | null;
   profileFailed: boolean;
+  /** The signed-in person is a bank customer: this application is for staff. */
+  isCustomerAccount: boolean;
   refreshProfile: () => Promise<void>;
 }
 
@@ -24,6 +26,7 @@ const AuthContext = createContext<AuthContextType>({
   refreshUser: async () => false,
   profile: null,
   profileFailed: false,
+  isCustomerAccount: false,
   refreshProfile: async () => {},
 });
 
@@ -35,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileFailed, setProfileFailed] = useState(false);
+  const [isCustomerAccount, setIsCustomerAccount] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -42,6 +46,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsVerified(currentUser?.emailVerified ?? false);
       setProfile(null); // never show one person's access to the next
       setProfileFailed(false);
+      setIsCustomerAccount(false);
       setLoading(false);
     });
 
@@ -65,6 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfile(res.data);
       setProfileFailed(false);
     } catch (err) {
+      // A bank customer's token: not a failure to retry, this is simply the wrong application.
+      if (axios.isAxiosError(err) && err.response?.data?.code === 'customer_account') {
+        if (auth.currentUser?.uid === uid) { setIsCustomerAccount(true); setProfileFailed(true); }
+        return;
+      }
       console.error('Failed to load the profile', err);
       if (auth.currentUser?.uid === uid) setProfileFailed(true);
     }
@@ -96,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, isVerified, loading, refreshUser, profile, profileFailed, refreshProfile }}>
+    <AuthContext.Provider value={{ user, isVerified, loading, refreshUser, profile, profileFailed, isCustomerAccount, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

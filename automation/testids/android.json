@@ -1748,5 +1748,235 @@
     "screen": "case_details",
     "element": "Next-step button to closed",
     "kind": "control"
+  },
+  "customer_phone_confirm": {
+    "screen": "customer_accounts",
+    "element": "customer phone confirm",
+    "kind": "control"
+  },
+  "customer_phone_code": {
+    "screen": "customer_accounts",
+    "element": "customer phone code",
+    "kind": "control"
+  },
+  "customer_phone_input": {
+    "screen": "customer_accounts",
+    "element": "customer phone input",
+    "kind": "control"
+  },
+  "customer_phone_send": {
+    "screen": "customer_accounts",
+    "element": "customer phone send",
+    "kind": "control"
+  },
+  "customer_phone_error": {
+    "screen": "customer_accounts",
+    "element": "customer phone error",
+    "kind": "state"
+  },
+  "customer_profile_message": {
+    "screen": "customer_home",
+    "element": "customer profile message",
+    "kind": "state"
+  },
+  "customer_profile_phone": {
+    "screen": "customer_home",
+    "element": "customer profile phone",
+    "kind": "control"
+  },
+  "customer_profile_sign_out": {
+    "screen": "customer_home",
+    "element": "customer profile sign out",
+    "kind": "control"
+  },
+  "customer_profile_save": {
+    "screen": "customer_home",
+    "element": "customer profile save",
+    "kind": "control"
+  },
+  "customer_profile_verify_phone": {
+    "screen": "customer_home",
+    "element": "customer profile verify phone",
+    "kind": "control"
+  },
+  "customer_profile_name": {
+    "screen": "customer_home",
+    "element": "customer profile name",
+    "kind": "control"
+  },
+  "customer_simulated_banner": {
+    "screen": "customer_home",
+    "element": "demonstration banner",
+    "kind": "state"
+  },
+  "customer_profile_sign_out_everywhere": {
+    "screen": "customer_home",
+    "element": "customer profile sign out everywhere",
+    "kind": "control"
+  },
+  "customer_profile_deactivate": {
+    "screen": "customer_home",
+    "element": "customer profile deactivate",
+    "kind": "control"
+  },
+  "create_account_customer": {
+    "screen": "create_account",
+    "element": "create account customer",
+    "kind": "state"
+  },
+  "customer_nav_report": {
+    "screen": "customer_home",
+    "element": "Report tab",
+    "kind": "control"
+  },
+  "customer_nav_reports": {
+    "screen": "customer_home",
+    "element": "My reports tab",
+    "kind": "control"
+  },
+  "customer_nav_profile": {
+    "screen": "customer_home",
+    "element": "Profile tab",
+    "kind": "control"
+  },
+  "customer_load_title": {
+    "screen": "customer_home",
+    "element": "load error title",
+    "kind": "state"
+  },
+  "customer_load_body": {
+    "screen": "customer_home",
+    "element": "load error body",
+    "kind": "state"
+  },
+  "customer_load_action": {
+    "screen": "customer_home",
+    "element": "load error retry",
+    "kind": "control"
+  },
+  "customer_report_verify_phone": {
+    "screen": "customer_report",
+    "element": "verify phone first",
+    "kind": "control"
+  },
+  "customer_report_bank": {
+    "screen": "customer_report",
+    "element": "bank",
+    "kind": "control"
+  },
+  "customer_report_utr": {
+    "screen": "customer_report",
+    "element": "UTR / transaction ID",
+    "kind": "control"
+  },
+  "customer_report_amount": {
+    "screen": "customer_report",
+    "element": "amount",
+    "kind": "control"
+  },
+  "customer_report_paid_at": {
+    "screen": "customer_report",
+    "element": "when you paid",
+    "kind": "control"
+  },
+  "customer_report_sender": {
+    "screen": "customer_report",
+    "element": "your UPI ID or account",
+    "kind": "control"
+  },
+  "customer_report_receiver": {
+    "screen": "customer_report",
+    "element": "scammer's UPI ID, phone or account",
+    "kind": "control"
+  },
+  "customer_report_ncrp": {
+    "screen": "customer_report",
+    "element": "NCRP number",
+    "kind": "control"
+  },
+  "customer_report_description": {
+    "screen": "customer_report",
+    "element": "what happened",
+    "kind": "control"
+  },
+  "customer_report_add_file": {
+    "screen": "customer_report",
+    "element": "add a file",
+    "kind": "control"
+  },
+  "customer_report_declaration": {
+    "screen": "customer_report",
+    "element": "truth declaration",
+    "kind": "control"
+  },
+  "customer_report_captcha": {
+    "screen": "customer_report",
+    "element": "captcha",
+    "kind": "control"
+  },
+  "customer_report_error": {
+    "screen": "customer_report",
+    "element": "report error",
+    "kind": "state"
+  },
+  "customer_report_submit": {
+    "screen": "customer_report",
+    "element": "submit report",
+    "kind": "control"
+  },
+  "customer_report_done": {
+    "screen": "customer_report",
+    "element": "report received",
+    "kind": "state"
+  },
+  "customer_report_upload_failed": {
+    "screen": "customer_report",
+    "element": "file upload failed",
+    "kind": "state"
+  },
+  "customer_report_retry_upload": {
+    "screen": "customer_report",
+    "element": "retry upload",
+    "kind": "control"
+  },
+  "customer_captcha_view": {
+    "screen": "customer_report",
+    "element": "captcha web view",
+    "kind": "control"
+  },
+  "customer_reports_title": {
+    "screen": "customer_reports",
+    "element": "reports error title",
+    "kind": "state"
+  },
+  "customer_reports_body": {
+    "screen": "customer_reports",
+    "element": "reports error body",
+    "kind": "state"
+  },
+  "customer_reports_action": {
+    "screen": "customer_reports",
+    "element": "reports error retry",
+    "kind": "control"
+  },
+  "customer_reports_empty": {
+    "screen": "customer_reports",
+    "element": "no reports",
+    "kind": "state"
+  },
+  "customer_report_{ref}": {
+    "screen": "customer_reports",
+    "element": "one report",
+    "kind": "state"
+  },
+  "customer_report_scam_{type}": {
+    "screen": "customer_report",
+    "element": "scam type option",
+    "kind": "control"
+  },
+  "customer_report_title": {
+    "screen": "customer_report",
+    "element": "page title",
+    "kind": "state"
   }
 }
