@@ -160,7 +160,9 @@ describe('Android account links', function () {
   }, async (ctx) => {
     await s.app.openAccount('MED01');
     await s.app.tap(`${P}network`);
-    const label = (await s.app.scrollTo('account_network_open_account')).label;
+    await s.app.scrollTo('account_network_open_account');
+    // The button's text can lag its node in the first reading after a scroll.
+    const label = await s.app.waitDesc('account_network_open_account', 'Open MED01');
     await s.app.tap('account_network_open_account');
     const title = await s.app.waitDesc(`${P}title`, 'MED01');
     ctx.actual = `button "${label}" -> ${title}`;
