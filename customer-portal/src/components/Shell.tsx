@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Box, ButtonBase, Card, CardContent, Drawer, IconButton, Typography, alpha, useMediaQuery, useTheme } from '@mui/material';
-import { Bell, ClipboardList, FilePlus2, ShieldQuestion, LogOut, Menu, UserRound } from 'lucide-react';
+import { Bell, ClipboardList, FilePlus2, ShieldQuestion, BookOpen, LogOut, Menu, UserRound } from 'lucide-react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { fonts, tokens } from '../theme';
@@ -65,6 +65,17 @@ export const Shell = ({ unread = 0 }: { unread?: number }) => {
       </Box>
       <Box sx={{ px: 1.5, py: 1.5, borderTop: `1px solid ${tokens.ruleOnInk}`, display: 'flex', flexDirection: 'column', gap: 0.25 }}>
         <NavButton item={PROFILE} active={isActive(location.pathname, PROFILE.path)} onClick={() => go(PROFILE.path)} />
+        <ButtonBase
+          data-testid="nav-user-manual" component="a" href="/user-manual.html" target="_blank" rel="noopener"
+          sx={{
+            width: '100%', justifyContent: 'flex-start', gap: 1.5, px: 1.5, py: 1, borderRadius: 1, color: tokens.paperOnInk,
+            fontFamily: fonts.body, fontSize: '0.875rem', fontWeight: 500, '&:hover': { bgcolor: alpha(tokens.white, 0.06), color: tokens.white },
+            '&.Mui-focusVisible': { outline: `2px solid ${tokens.threadOnInk}`, outlineOffset: 1 },
+          }}
+        >
+          <BookOpen size={18} />
+          User manual
+        </ButtonBase>
         <ButtonBase
           data-testid="sign-out"
           onClick={logout}

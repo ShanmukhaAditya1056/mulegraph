@@ -10,6 +10,7 @@ import '../widgets/test_ids.dart';
 import 'customer_check.dart';
 import 'customer_more.dart';
 import 'customer_report.dart';
+import 'user_manual.dart';
 
 /// Rupees with Indian digit grouping and two decimals: 1234567.5 -> ₹12,34,567.50. Null means "unknown".
 String inr(num? v) {
@@ -267,6 +268,9 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         ]),
         CustomerSection(title: 'Privacy', children: [
         CustomerPrivacySection(emailUpdates: me['emailUpdates'] == true, onChanged: widget.onChanged),
+        ]),
+        CustomerSection(title: 'Help', children: [
+        CustomerAction(icon: Icons.menu_book_outlined, label: 'User manual', semanticsId: 'customer_profile_user_manual', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManualScreen(role: 'customer')))),
         ]),
         CustomerSection(title: 'Security', children: [
         CustomerAction(icon: Icons.devices_outlined, label: 'Sign out on all devices', semanticsId: 'customer_profile_sign_out_everywhere', onTap: _busy ? null : () => _run(() => ApiService().customerRevokeSessions(), signOut: true)),
