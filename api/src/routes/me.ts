@@ -81,8 +81,9 @@ router.get('/activity', requireRole(ROLES), async (req: Request, res: Response) 
 router.get('/recent-checks', requireRole(ROLES), async (req: Request, res: Response) => {
   try {
     const result = await query(
-      `SELECT target FROM (SELECT target, MAX(created_at) AS last FROM audit_logs
-         WHERE user_id = $1 AND action = 'check_upi' AND target IS NOT NULL GROUP BY target) t
+      // One entry per ID whatever its capitals, spelled as it was typed last.
+      `SELECT target FROM (SELECT (array_agg(target ORDER BY created_at DESC))[1] AS target, MAX(created_at) AS last
+         FROM audit_logs WHERE user_id = $1 AND action = 'check_upi' AND target IS NOT NULL GROUP BY lower(target)) t
        ORDER BY last DESC LIMIT 8`,
       [req.investigator!.id]
     );

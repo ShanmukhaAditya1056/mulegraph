@@ -8,6 +8,8 @@ import { testConnection, query } from './db/postgres';
 import { testNeo4jConnection } from './db/neo4j';
 import { startRelay } from './services/relay';
 import { notifyOverdueAppeals } from './routes/appeals';
+import { sendPendingEmails } from './lib/customerNotify';
+import { weeklyDriftCheck } from './lib/drift';
 
 const port = process.env.PORT || 5000;
 const server = createServer(createApp());
@@ -37,6 +39,9 @@ const startServer = async () => {
   refreshRisk();
   setInterval(refreshRisk, 5 * 60 * 1000);
   setInterval(() => notifyOverdueAppeals().catch((e) => console.error('Appeal deadline check failed:', e.message)), 5 * 60 * 1000);
+  setInterval(() => sendPendingEmails().catch((e) => console.error('Email retry failed:', e.message)), 60 * 1000);
+  // Looks every hour; runs when the last drift check is a week old.
+  setInterval(() => weeklyDriftCheck().catch((e) => console.error('Drift check failed:', e.message)), 60 * 60 * 1000);
 };
 
 startServer();

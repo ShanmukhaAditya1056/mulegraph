@@ -104,7 +104,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           weeks: (results[1] as List).cast<Map<String, dynamic>>(),
           highRisk: ((results[2] as Map<String, dynamic>)['accounts'] as List).cast<Map<String, dynamic>>(),
           recent: (results[3] as List).cast<Map<String, dynamic>>(),
-          openCases: cases.where((c) => (c['status'] ?? '').toString().toLowerCase() == 'open').length,
+          openCases: cases.where((c) => (c['status'] ?? '').toString().toLowerCase() != 'closed').length,
           casesAreMine: mine,
           showCases: showCases,
         );

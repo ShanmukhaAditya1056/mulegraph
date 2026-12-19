@@ -28,7 +28,6 @@ describe('Android profile', function () {
     { id: 'role', expected: 'Investigator' },
     { id: 'signs_in_with', expected: 'Email and password' },
     { id: 'user_id', expected: () => s.user.uid.slice(0, 8) },
-    { id: 'server', expected: () => `http://10.0.2.2:${5100 + cfg.slot * 10}/api` },
   ]) {
     const label = row.id.replaceAll('_', ' ');
     c(`AND-PROFILE-FIELD-${row.id.replaceAll('_', '-').toUpperCase()}-001`, `Profile shows the correct ${label}`, {

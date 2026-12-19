@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { useApp } from '../utils/session.mjs';
 import { cases } from '../utils/case.mjs';
 import { freshUser, api, accounts, transactions } from '../fixtures/index.mjs';
-import { formatRupees, formatCount, passThroughPercent, tierLabel, dateTimeLabel, relativeTime } from '../utils/format.mjs';
+import { formatRupees, formatCount, passThroughPercent, tierLabel, dateTimeLabel, relativeTime, maskUpi } from '../utils/format.mjs';
 
 const c = cases({ feature: 'AND-INVESTIGATION', module: 'Account investigation', preconditions: 'Signed in as a verified analyst; QA seed loaded' });
 const P = 'account_investigation_';
@@ -146,7 +146,7 @@ for (const [g, group] of groups.entries()) describe(`Android accounts, group ${g
         for (const r of rows) {
           const cp = list.find((p) => P + prefix + p.id === r.id);
           assert.ok(cp, `${r.id} did not exchange money with ${id}`);
-          assert.equal(r.label, [upiOf[cp.id], cp.id, formatRupees(cp.total)].join('\n'));
+          assert.equal(r.label, [maskUpi(upiOf[cp.id]), cp.id, formatRupees(cp.total)].join('\n'));
           assert.ok(cp.total <= prevTotal, 'not largest first');
           prevTotal = cp.total;
         }

@@ -11,7 +11,7 @@ const TABS = [
   { name: 'home', label: 'Home', ready: 'dashboard_hero_amount' },
   { name: 'check_upi', label: 'Check UPI', ready: 'check_upi_query' },
   { name: 'mule_rings', label: 'Mule rings', ready: 'graph_search' },
-  { name: 'alerts', label: 'Alerts', ready: 'alerts_filter_all' },
+  { name: 'alerts', label: 'Alerts', ready: 'alerts_view_queue' },
 ];
 
 describe('Android navigation', function () {

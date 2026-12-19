@@ -9,7 +9,6 @@ import 'package:mobile/screens/check_upi_screen.dart';
 import 'package:mobile/screens/login_screen.dart';
 import 'package:mobile/screens/report_incident_screen.dart';
 import 'package:mobile/widgets/mg_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget child) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
 
@@ -79,14 +78,12 @@ void main() {
   });
 
   testWidgets('check UPI query field and button', (tester) async {
-    SharedPreferences.setMockInitialValues({'recent_checks': ['name@okaxis']});
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(const MaterialApp(home: CheckUpiScreen()));
     await tester.pump();
     _expectTextField(tester, 'check_upi_query');
     expect(find.bySemanticsIdentifier('check_upi_check'), findsOneWidget);
-    expect(find.bySemanticsIdentifier('check_upi_clear'), findsOneWidget);
-    expect(find.bySemanticsIdentifier('check_upi_recent_0'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('check_upi_empty'), findsOneWidget); // recent checks come from the server
     handle.dispose();
   });
 

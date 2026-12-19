@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { useApp } from '../utils/session.mjs';
 import { cases } from '../utils/case.mjs';
 import { freshUser, api, transactions } from '../fixtures/index.mjs';
-import { formatRupees, formatCount, relativeTime, dateTimeLabel } from '../utils/format.mjs';
+import { formatRupees, formatCount, relativeTime, dateTimeLabel, maskUpi } from '../utils/format.mjs';
 
 const c = cases({ feature: 'AND-PAYMENTS', module: 'All payments', preconditions: 'Signed in as a verified analyst; QA seed loaded' });
 
@@ -95,7 +95,7 @@ describe('Android all payments', function () {
       ctx.actual = Object.values(got).join(' / ');
       await s.app.back();
       await s.app.gone('payment_sheet_id', 5000);
-      assert.deepEqual(got, { amount: formatRupees(t.amount), time: dateTimeLabel(a.timestamp), id, from: t.sender, to: t.receiver, upi: t.upi });
+      assert.deepEqual(got, { amount: formatRupees(t.amount), time: dateTimeLabel(a.timestamp), id, from: t.sender, to: t.receiver, upi: maskUpi(t.upi) });
     });
   }
 

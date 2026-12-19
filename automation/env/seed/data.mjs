@@ -57,9 +57,9 @@ pay('MID01', 'MID02', 60000, at('2026-11-06T16:00:00Z'));
 
 /** Cases (incidents). created_by is null: they predate the QA users, who are created per run. */
 export const incidents = [
-  { caseId: 'CASE-QA-001', suspect: 'MULE01', type: 'Money mule', description: 'QA seed: fan-in then fast cash-out', amount: 150000, status: 'Open' },
-  { caseId: 'CASE-QA-002', suspect: 'MED01', type: 'UPI fraud', description: 'QA seed: medium pattern', amount: 20000, status: 'In Progress' },
-  { caseId: 'CASE-QA-003', suspect: 'N01', type: 'Phishing', description: 'QA seed: closed case', amount: 500, status: 'Closed' },
+  { caseId: 'CASE-QA-001', suspect: 'MULE01', type: 'Money mule', description: 'QA seed: fan-in then fast cash-out', amount: 150000, status: 'new' },
+  { caseId: 'CASE-QA-002', suspect: 'MED01', type: 'UPI fraud', description: 'QA seed: medium pattern', amount: 20000, status: 'investigating' },
+  { caseId: 'CASE-QA-003', suspect: 'N01', type: 'Phishing', description: 'QA seed: closed case', amount: 500, status: 'closed', disposition: 'false_positive' },
 ];
 
 /** Values suites can assert, derived from the data above (never hand-typed). */
@@ -88,12 +88,12 @@ export function postgresSeedSql() {
     .map((t) => `(${q(t.transactionId)}, ${q(t.sender)}, ${q(t.receiver)}, ${t.amount}, ${q(t.timestamp.toISOString())}, ${q(t.upi)}, 'qa-seed')`)
     .join(',\n  ');
   const cases = incidents
-    .map((c) => `(${q(c.caseId)}, ${q(c.suspect)}, ${q(c.type)}, ${q(c.description)}, ${c.amount}, ${q(c.status)}, (SELECT id FROM organizations WHERE is_default))`)
+    .map((c) => `(${q(c.caseId)}, ${q(c.suspect)}, ${q(c.type)}, ${q(c.description)}, ${c.amount}, ${q(c.status)}, ${q(c.disposition)}, (SELECT id FROM organizations WHERE is_default))`)
     .join(',\n  ');
   return `
 INSERT INTO transactions (transaction_id, sender_id, receiver_id, amount, timestamp, upi_id, source) VALUES
   ${tx};
-INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, status, org_id) VALUES
+INSERT INTO incidents (case_id, user_id, incident_type, description, reported_amount, status, disposition, org_id) VALUES
   ${cases};
 `;
 }

@@ -83,6 +83,7 @@ describe('Android account links', function () {
     for (let i = 0; i < 20; i++) { pkg = await s.driver.getCurrentPackage(); if (pkg !== 'com.mulegraph.app') break; await new Promise((r) => setTimeout(r, 300)); }
     ctx.actual = `foreground package: ${pkg}`;
     await s.app.back();
+    await s.app.toTop(); // tapping Share scrolled the title off screen
     await s.app.wait(`${P}title`);
     assert.notEqual(pkg, 'com.mulegraph.app');
   });
@@ -159,7 +160,9 @@ describe('Android account links', function () {
   }, async (ctx) => {
     await s.app.openAccount('MED01');
     await s.app.tap(`${P}network`);
-    const label = await s.app.desc('account_network_open_account');
+    await s.app.scrollTo('account_network_open_account');
+    // The button's text can lag its node in the first reading after a scroll.
+    const label = await s.app.waitDesc('account_network_open_account', 'Open MED01');
     await s.app.tap('account_network_open_account');
     const title = await s.app.waitDesc(`${P}title`, 'MED01');
     ctx.actual = `button "${label}" -> ${title}`;

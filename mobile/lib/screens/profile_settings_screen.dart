@@ -14,6 +14,7 @@ import 'admin_screen.dart';
 import 'model_analytics_screen.dart';
 import 'simulator_screen.dart';
 import '../widgets/test_ids.dart';
+import 'user_manual.dart';
 
 /// The signed-in investigator: who they are, their work, their activity,
 /// and the app's security settings.
@@ -188,6 +189,15 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           ..._toolsSection(),
           ..._securitySection(),
           ..._accountSection(user),
+          if (MyAccess.instance.profile?.role case final role?) ...[
+            MgButton(
+                label: 'User manual',
+                semanticsId: 'profile_user_manual',
+                icon: Icons.menu_book_outlined,
+                secondary: true,
+                onPressed: () => _push(UserManualScreen(role: role))),
+            const SizedBox(height: 12),
+          ],
           MgButton(
               label: 'Sign out',
               semanticsId: 'profile_sign_out',

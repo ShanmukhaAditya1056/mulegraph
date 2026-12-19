@@ -114,7 +114,7 @@ describe('dashboard', function () {
     const p = new AppPage(b.driver);
     await p.go('dashboard');
     const t = await p.text('dashboard-alerts-empty');
-    assert.match(t, /Monitoring real-time stream/);
+    assert.match(t, /Monitoring the live stream/);
     assert.deepEqual(await p.ids('dashboard-alert-'), []);
     ctx.actual = t;
   });

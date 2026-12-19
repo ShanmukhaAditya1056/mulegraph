@@ -136,24 +136,4 @@ describe('Android Check UPI', function () {
     ctx.actual = after.join(', ');
     assert.deepEqual(after, before);
   });
-
-  c('AND-UPI-CLEAR-001', '"Clear" empties recent checks and shows the explanation again', {
-    priority: 'P2', steps: ['Tap Clear'], expected: 'No check_upi_recent_* rows; check_upi_empty shown',
-  }, async (ctx) => {
-    await open();
-    await s.app.tap('check_upi_clear');
-    await s.app.wait('check_upi_empty');
-    ctx.actual = `rows left: ${(await recent()).length}`;
-    assert.equal(ctx.actual, 'rows left: 0');
-  });
-
-  c('AND-UPI-CLEAR-PERSIST-001', 'A cleared list stays empty after restarting the app', {
-    priority: 'P3', steps: ['Clear the list', 'Restart the app', 'Open Check UPI'], expected: 'check_upi_empty shown',
-  }, async (ctx) => {
-    await s.app.relaunch();
-    await s.app.wait('nav_home', 30_000);
-    await open();
-    ctx.actual = `empty note shown=${await s.app.exists('check_upi_empty', 5000)}`;
-    assert.equal(ctx.actual, 'empty note shown=true');
-  });
 });

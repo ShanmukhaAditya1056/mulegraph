@@ -10,7 +10,7 @@ from simulate import make_world
 
 @pytest.fixture()
 def client():
-    main.state.update(features=None, prob=None, scored_at=None, error=None)
+    main.state.update(features=None, prob=None, scored_at=None, error=None, live=main.LIVE)
     return TestClient(main.app)  # no "with": the background scorer does not start
 
 
@@ -40,8 +40,8 @@ def scored(monkeypatch):
 def test_health_reports_the_model(client):
     body = client.get('/health').json()
     assert body['status'] == 'ok'
-    assert body['model'] == main.INFO['model']
-    assert body['cutoff'] == main.CUTOFF
+    assert body['model'] == main.LIVE.info['model']
+    assert body['cutoff'] == main.LIVE.cutoff
     assert body['accounts_scored'] == 0
 
 
@@ -91,7 +91,7 @@ def test_analyze_needs_an_account_id(client, scored):
 @pytest.mark.parametrize('p, level', [(0.95, 'Critical'), (0.9, 'Critical'), (0.6, 'High'), (0.45, 'Medium'), (0.1, 'Low')])
 def test_risk_levels(p, level):
     if level == 'High':
-        p = max(p, main.CUTOFF)
+        p = max(p, main.LIVE.cutoff)
     assert main.risk_level(p) == level
 
 
@@ -103,9 +103,9 @@ def test_every_feature_has_a_plain_description():
 
 def test_model_serves_the_stored_test_results(client):
     body = client.get('/model').json()
-    assert body['model'] == main.INFO['model']
-    assert body['test_metrics'] == main.INFO['test_metrics']
-    assert any(r['model'] == main.INFO['model'] for r in body['comparison'])
+    assert body['model'] == main.LIVE.info['model']
+    assert body['test_metrics'] == main.LIVE.info['test_metrics']
+    assert any(r['model'] == main.LIVE.info['model'] for r in body['comparison'])
     assert all(r['F1'] is None or 0 <= r['F1'] <= 1 for r in body['comparison'])
 
 
@@ -121,8 +121,8 @@ def test_score_gives_a_probability_and_the_model_version(client):
     assert r.status_code == 200
     body = r.json()
     assert 0 <= body['probability'] <= 1
-    assert body['model_version'] == main.MODEL_VERSION
-    assert body['flagged'] == (body['probability'] >= main.CUTOFF)
+    assert body['model_version'] == main.LIVE.version
+    assert body['flagged'] == (body['probability'] >= main.LIVE.cutoff)
 
 
 def test_score_ranks_a_mule_above_an_ordinary_account(client):
@@ -134,7 +134,7 @@ def test_score_ranks_a_mule_above_an_ordinary_account(client):
 
 def test_score_matches_the_batch_features_for_the_same_payments(client):
     df = pd.DataFrame(PAYMENTS)
-    batch = main.MODEL.predict_proba(build_features(df)[FEATURES])[:, 1]
+    batch = main.LIVE.model.predict_proba(build_features(df)[FEATURES])[:, 1]
     expected = float(pd.Series(batch, index=build_features(df).index)['M'])
     assert client.post('/score', json={'account_id': 'M', 'payments': PAYMENTS}).json()['probability'] == pytest.approx(expected, abs=1e-4)
 

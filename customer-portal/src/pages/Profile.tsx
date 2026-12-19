@@ -5,6 +5,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContent
 import { Link as RouterLink } from 'react-router-dom';
 import { CUSTOMER_API, problem } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import PrivacyPanel from '../components/PrivacyPanel';
 
 export default function Profile() {
   const { customer, refreshCustomer, logout } = useAuth();
@@ -57,6 +58,7 @@ export default function Profile() {
         </DialogActions>
       </Dialog>
       </Stack></Panel>
+      <PrivacyPanel />
     </Box>
   );
 }

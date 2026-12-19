@@ -23,6 +23,7 @@ import {
   ListChecks,
   Landmark, Scale,
   Megaphone,
+  BookOpen,
   UserRoundSearch,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
@@ -170,6 +171,19 @@ const Layout: React.FC = () => {
       <Box sx={{ px: 1.5, py: 1.5, borderTop: `1px solid ${tokens.ruleOnInk}`, display: 'flex', flexDirection: 'column', gap: 0.25 }}>
         <NavButton item={activityItem} active={isActive(location.pathname, activityItem.path)} onClick={() => go(activityItem.path)} />
         <NavButton item={settingsItem} active={isActive(location.pathname, settingsItem.path)} onClick={() => go(settingsItem.path)} />
+        {profile?.role && (
+          <ButtonBase
+            data-testid="nav-user-manual" component="a" href={`/manual/${profile.role}.html`} target="_blank" rel="noopener"
+            sx={{
+              width: '100%', justifyContent: 'flex-start', gap: 1.5, px: 1.5, py: 1, borderRadius: 1, color: tokens.paperOnInk,
+              fontFamily: fonts.body, fontSize: '0.875rem', fontWeight: 500, '&:hover': { bgcolor: alpha(tokens.white, 0.06), color: tokens.white },
+              '&.Mui-focusVisible': { outline: `2px solid ${tokens.threadOnInk}`, outlineOffset: 1 },
+            }}
+          >
+            <BookOpen size={18} />
+            User manual
+          </ButtonBase>
+        )}
         <ButtonBase
           data-testid="nav-logout"
           onClick={handleLogout}

@@ -1,7 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
-import { query } from '../db/postgres';
+import pool, { query } from '../db/postgres';
+import { mlUrl } from '../lib/ml';
 import { recordActivity } from '../middleware/activity';
+import { decideDeletion, listDeletionRequests } from '../lib/deletion';
 import { ROLES, SEES_ALL } from '../lib/roles';
 import { mirrorToFirebase } from '../lib/claims';
 import { disconnectUser } from '../realtime';
@@ -31,6 +33,70 @@ const Change = z.strictObject({
   role: z.enum(ROLES).nullable().optional(),
   orgId: z.number().int().positive().nullable().optional(),
   active: z.boolean().optional(),
+});
+
+// POST /api/admin/models/:id/promote - makes a registered model the live one (rolling back is promoting the earlier one).
+// The ML service must be able to load it first, so the registry never names a model that is not being served.
+router.post('/models/:id/promote', async (req: Request, res: Response) => {
+  try {
+    const found = await query('SELECT id, version, artifact_path, is_active FROM model_versions WHERE id = $1', [parseInt(String(req.params.id), 10) || 0]);
+    const model = found.rows[0];
+    if (!model) return res.status(404).json({ error: 'No such model version.' });
+    if (model.is_active) return res.status(409).json({ error: 'That model is already live.' });
+    if (!model.artifact_path) return res.status(409).json({ error: 'No saved model file for this version, so it cannot be made live.' });
+
+    const check = await fetch(`${mlUrl()}/model/check`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version: model.version, artifact_path: model.artifact_path }),
+    }).catch(() => null);
+    if (!check) return res.status(503).json({ error: 'The ML service is not answering.' });
+    if (!check.ok) return res.status(409).json({ error: ((await check.json().catch(() => ({}))) as any).detail ?? 'The ML service cannot load this model.' });
+
+    const client = await pool.connect();
+    let previous: string | null = null;
+    try {
+      await client.query('BEGIN');
+      previous = (await client.query('UPDATE model_versions SET is_active = false, deactivated_at = now() WHERE is_active RETURNING version')).rows[0]?.version ?? null;
+      await client.query('UPDATE model_versions SET is_active = true, deactivated_at = NULL WHERE id = $1', [model.id]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    recordActivity(req, 'promote_model', model.version, { previous });
+    res.json({ version: model.version, previous });
+  } catch (error) {
+    console.error('Model promotion error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/admin/deletion-requests - customers who asked for their personal details to be erased
+router.get('/deletion-requests', async (_req: Request, res: Response) => {
+  try {
+    res.json({ requests: await listDeletionRequests() });
+  } catch (error) {
+    console.error('Deletion requests error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+// POST /api/admin/deletion-requests/:id {decision: 'erase' | 'refuse', note}
+router.post('/deletion-requests/:id', async (req: Request, res: Response) => {
+  const body = z.object({ decision: z.enum(['erase', 'refuse']), note: z.string().trim().max(500).optional() }).safeParse(req.body ?? {});
+  if (!body.success || (body.data.decision === 'refuse' && (body.data.note?.length ?? 0) < 5)) {
+    return res.status(400).json({ error: 'Send a decision, and a reason of at least 5 characters when refusing.' });
+  }
+  try {
+    const out = await decideDeletion(parseInt(String(req.params.id), 10) || 0, body.data.decision, body.data.note ?? null, req.investigator!.id);
+    if (out === 'missing') return res.status(404).json({ error: 'No pending request with that number.' });
+    if (out === 'held') return res.status(409).json({ error: 'On hold: a report from this customer is still waiting for the bank.', code: 'deletion_held' });
+    recordActivity(req, `${body.data.decision}_customer_data`, String(req.params.id));
+    res.json({ done: true });
+  } catch (error) {
+    console.error('Deletion decision error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // PATCH /api/admin/users/:id {role?, orgId?, active?}

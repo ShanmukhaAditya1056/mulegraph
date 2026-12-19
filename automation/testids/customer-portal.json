@@ -394,5 +394,89 @@
     "route": "/check",
     "element": "answer: none, caution or high-risk",
     "kind": "state"
+  },
+  "nav-notifications": {
+    "page": "Shell",
+    "route": "/*",
+    "element": "notifications link",
+    "kind": "control"
+  },
+  "notifications-heading": {
+    "page": "Notifications",
+    "route": "/notifications",
+    "element": "page title",
+    "kind": "state"
+  },
+  "notifications-error": {
+    "page": "Notifications",
+    "route": "/notifications",
+    "element": "load error",
+    "kind": "state"
+  },
+  "no-notifications": {
+    "page": "Notifications",
+    "route": "/notifications",
+    "element": "empty state",
+    "kind": "state"
+  },
+  "notification-{id}": {
+    "page": "Notifications",
+    "route": "/notifications",
+    "element": "notification row",
+    "kind": "state"
+  },
+  "messages-open-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "open messages",
+    "kind": "control"
+  },
+  "messages-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "message thread",
+    "kind": "state"
+  },
+  "message-input-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "message text",
+    "kind": "control"
+  },
+  "message-send-{ref}": {
+    "page": "MyReports",
+    "route": "/reports",
+    "element": "send message",
+    "kind": "control"
+  },
+  "privacy-email-updates": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "email updates switch",
+    "kind": "control"
+  },
+  "privacy-export": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "download my data",
+    "kind": "control"
+  },
+  "privacy-delete": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "ask to erase details",
+    "kind": "control"
+  },
+  "privacy-deletion-status": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "erasure request status",
+    "kind": "state"
+  },
+  "privacy-error": {
+    "page": "Profile",
+    "route": "/profile",
+    "element": "privacy error",
+    "kind": "state"
   }
 }

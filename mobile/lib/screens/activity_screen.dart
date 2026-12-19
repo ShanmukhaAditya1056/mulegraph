@@ -136,6 +136,7 @@ class ActivityRow extends StatelessWidget {
       'check_upi' => (Icons.alternate_email, 'Checked UPI ID $target'),
       'search_payments' => (Icons.receipt_long_outlined, 'Searched payments for "$target"'),
       'open_case' => (Icons.create_new_folder_outlined, 'Opened case $target'),
+      'promote_model' => (Icons.swap_horiz, 'Made $target the live model'),
       'view_case' => (Icons.folder_open_outlined, 'Viewed case $target'),
       'share_report' => (Icons.ios_share, 'Shared the report on $target'),
       'sign_in' => (Icons.login, 'Signed in'),

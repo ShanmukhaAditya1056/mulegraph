@@ -5,6 +5,8 @@ import pool, { query } from '../db/postgres';
 import { verifyCaptcha } from '../lib/captcha';
 import { WITHDRAW_HOURS } from '../lib/complaints';
 import { withinDailyLimit } from '../lib/customerLimits';
+import { notifyCustomer } from '../lib/customerNotify';
+import { addMessage, listMessages } from '../lib/reportMessages';
 import { encrypt, MAX_FILE_BYTES, MAX_FILES, safeName, sniff } from '../lib/evidence';
 
 /**
@@ -116,6 +118,7 @@ router.post('/', async (req: Request, res: Response) => {
       client.release();
     }
     const out = (await query(`SELECT c.id, ${COLUMNS} FROM complaints c JOIN organizations o ON o.id = c.org_id WHERE c.ref = $1`, [ref])).rows[0];
+    await notifyCustomer(me.id, { key: `report:${ref}:received`, ref, title: 'Report received', body: `Your report ${ref} was sent to ${out.bank}.` });
     res.status(201).json(shape(out));
   } catch (error: any) {
     // Two identical submits at the same moment: the unique index let one through.
@@ -166,6 +169,23 @@ router.post('/:ref/evidence', rawFile, async (req: Request, res: Response) => {
     console.error('Customer evidence error:', error);
     res.status(500).json({ error: 'Server error' });
   }
+});
+
+// GET, POST /api/customer/reports/:ref/messages   questions and answers between the customer and the bank
+router.get('/:ref/messages', async (req: Request, res: Response) => {
+  const r = await mine(req);
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  // Which member of staff wrote is the bank's business, not the customer's.
+  res.json({ messages: (await listMessages(r.id)).map((m) => ({ id: m.id, fromBank: m.fromBank, body: m.body, at: m.at })) });
+});
+router.post('/:ref/messages', async (req: Request, res: Response) => {
+  const body = z.object({ body: z.string().trim().min(1).max(2000) }).safeParse(req.body ?? {});
+  if (!body.success) return res.status(400).json({ error: 'Write a message (up to 2000 characters).' });
+  const r = await mine(req);
+  if (!r) return res.status(404).json({ error: 'Not found' });
+  if (!(await withinDailyLimit(`message:${req.customer!.id}`, 20))) return res.status(429).json({ error: 'Too many messages today. Try again tomorrow.' });
+  await addMessage(r.id, null, body.data.body);
+  res.status(201).json({ ok: true });
 });
 
 // POST /api/customer/reports/:ref/withdraw

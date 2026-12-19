@@ -93,6 +93,8 @@ export function resetApp() {
   adb(['shell', 'am', 'force-stop', APP_ID]);
   const clear = adb(['shell', 'pm', 'clear', APP_ID]);
   if (clear !== 'Success') throw new Error(`Android could not clear the QA app: ${clear}`);
+  // Clearing revokes permissions, and the system's notification prompt would cover the app after sign-in.
+  adb(['shell', 'pm', 'grant', APP_ID, 'android.permission.POST_NOTIFICATIONS']);
   // No -W: on a busy emulator waiting for the launch to finish can outlast the adb timeout. The caller
   // polls for the first screen instead (App.fresh).
   const start = adb(['shell', 'am', 'start', '-n', `${APP_ID}/${activity}`], { timeout: 30_000 });

@@ -8,6 +8,8 @@ import { afterAll } from 'vitest';
 
 const { endpoints } = buildInventory();
 const isProtected = (e) => e.auth !== 'none';
+// For machines, not people: each has its own key (or, for /metrics, a token or a local caller).
+const isMachine = (e) => e.path.startsWith('/api/ingest') || e.path.startsWith('/api/partner') || e.path === '/metrics';
 /** Stable id part from the route, e.g. GET /api/accounts/:id/network -> GET-ACCOUNTS-ID-NETWORK. */
 const slug = (e) => `${e.method}-${e.path.replace(/^\/api\//, '').replace(/:/g, '').split(/[/-]/).filter(Boolean).join('-')}`.toUpperCase();
 const send = (e, as) => call(e.method, samplePath(e.path, e.path.includes('incidents') ? 'CASE-QA-001' : 'MULE01'), { as, body: e.method === 'GET' ? undefined : {} });
@@ -47,7 +49,7 @@ describe('auth matrix: unverified email', () => {
 });
 
 describe('auth matrix: open endpoints', () => {
-  for (const e of endpoints.filter((x) => !isProtected(x))) {
+  for (const e of endpoints.filter((x) => !isProtected(x) && !isMachine(x))) {
     kase({
       id: `API-OPEN-${slug(e)}-001`, feature: 'API-HEALTH', module: 'Platform', priority: 'P2',
       title: `${e.method} ${e.path} is reachable without signing in`, tags: ['smoke', 'regression'], roles: ['guest'],
@@ -57,6 +59,21 @@ describe('auth matrix: open endpoints', () => {
       observe(`HTTP ${r.status} ${r.text.slice(0, 120)}`);
       expect(r.status).toBe(200);
       expect(r.body?.status).toBe('ok');
+    });
+  }
+});
+
+describe('auth matrix: machine endpoints', () => {
+  for (const e of endpoints.filter((x) => isMachine(x) && x.path !== '/metrics')) {
+    kase({
+      id: `API-KEY-${slug(e)}-001`, feature: 'API-AUTH', module: 'Auth', priority: 'P1',
+      title: `${e.method} ${e.path} refuses a caller without its key`, tags: ['security', 'critical', 'regression'], roles: ['guest'],
+      steps: [`${e.method} ${e.path} without a key`], fixtureRef: null, expected: '401 (wrong key) or 503 (no key configured), no data',
+    }, async (_ctx, observe) => {
+      const r = await send(e, null);
+      observe(`HTTP ${r.status} ${r.text.slice(0, 120)}`);
+      expect([401, 503]).toContain(r.status);
+      expect(r.body?.error).toBeTruthy();
     });
   }
 });

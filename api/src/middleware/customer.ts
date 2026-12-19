@@ -10,6 +10,7 @@ export interface Customer {
   phone: string | null;
   phoneVerified: boolean;
   active: boolean;
+  emailUpdates: boolean;
   createdAt: string;
 }
 
@@ -25,7 +26,7 @@ declare global {
 
 const rowToCustomer = (r: any): Customer => ({
   id: r.id, uid: r.firebase_uid, email: r.email, displayName: r.display_name, phone: r.phone,
-  phoneVerified: !!r.phone_verified_at, active: r.active, createdAt: r.created_at,
+  phoneVerified: !!r.phone_verified_at, active: r.active, emailUpdates: r.email_updates, createdAt: r.created_at,
 });
 
 /** The Firebase token only: used by registration, which runs before the customers row exists. */

@@ -1804,11 +1804,6 @@
     "element": "customer profile name",
     "kind": "control"
   },
-  "customer_simulated_banner": {
-    "screen": "customer_home",
-    "element": "demonstration banner",
-    "kind": "state"
-  },
   "customer_profile_sign_out_everywhere": {
     "screen": "customer_home",
     "element": "customer profile sign out everywhere",
@@ -2057,6 +2052,66 @@
   "access_report_empty": {
     "screen": "activity",
     "element": "No unusual views",
+    "kind": "state"
+  },
+  "customer_notifications_open": {
+    "screen": "customer_report",
+    "element": "open notifications",
+    "kind": "control"
+  },
+  "customer_notifications_empty": {
+    "screen": "customer_more",
+    "element": "no notifications",
+    "kind": "state"
+  },
+  "customer_notifications_title": {
+    "screen": "customer_more",
+    "element": "notifications load error title",
+    "kind": "state"
+  },
+  "customer_notifications_body": {
+    "screen": "customer_more",
+    "element": "notifications load error text",
+    "kind": "state"
+  },
+  "customer_notifications_action": {
+    "screen": "customer_more",
+    "element": "notifications retry",
+    "kind": "control"
+  },
+  "customer_messages_{ref}": {
+    "screen": "customer_report",
+    "element": "open messages",
+    "kind": "control"
+  },
+  "customer_message_input": {
+    "screen": "customer_more",
+    "element": "message text",
+    "kind": "control"
+  },
+  "customer_message_send": {
+    "screen": "customer_more",
+    "element": "send message",
+    "kind": "control"
+  },
+  "customer_privacy_email": {
+    "screen": "customer_more",
+    "element": "email updates switch",
+    "kind": "control"
+  },
+  "customer_privacy_export": {
+    "screen": "customer_more",
+    "element": "share my data",
+    "kind": "control"
+  },
+  "customer_privacy_delete": {
+    "screen": "customer_more",
+    "element": "ask to erase details",
+    "kind": "control"
+  },
+  "customer_privacy_message": {
+    "screen": "customer_more",
+    "element": "privacy result",
     "kind": "state"
   }
 }

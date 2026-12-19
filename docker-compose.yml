@@ -52,6 +52,7 @@ services:
       NEO4J_URI: bolt://neo4j:7687
       REDIS_URL: redis://redis:6379
       ML_URL: http://ml:8000
+      ML_SERVICE_URL: http://ml:8000
       METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics}
     ports: ['5000:5000']
     command: ['node', 'dist/index.js']

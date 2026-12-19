@@ -20,7 +20,7 @@ final navigatorKey = GlobalKey<NavigatorState>();
 ///   background, the investigator must pass the phone's own face, fingerprint or PIN check.
 /// - Screen protection: Android FLAG_SECURE (no screenshots, recordings or recent-apps
 ///   preview). Only a debug build run with --dart-define=MG_DEV_SCREENSHOTS=true turns it off.
-/// - Auto sign-out: after [idleLimit] without a touch, the investigator is signed out.
+/// - Auto sign-out: after [idleLimit] without a touch, a staff member is signed out (never a customer).
 class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
   AppSecurity._();
   static final AppSecurity instance = AppSecurity._();
@@ -101,6 +101,8 @@ class AppSecurity extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Signs out after [idleLimit] without a touch. Returns true if it did.
   bool _checkIdle() {
+    // Customers stay signed in: they see only their own reports. Staff see other people's data.
+    if (MyAccess.instance.state == AccessState.customer) return false;
     if (!_signedIn || !isIdleTooLong(_lastTouch, DateTime.now())) return false;
     signOutNotice = 'Signed out after 30 minutes of inactivity. Sign in again to continue.';
     unawaited(signOutAndShowLogin());
