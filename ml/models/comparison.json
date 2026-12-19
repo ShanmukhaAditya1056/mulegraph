@@ -1,5 +1,5 @@
 {
-  "compared_at": "2026-12-17T22:52:07",
+  "compared_at": "2026-12-19T12:11:28",
   "split": "time-based: first 60% of each world to train, the rest to test, on worlds never seen",
   "test_accounts": 6984,
   "test_mules": 374,
@@ -9,7 +9,7 @@
     "Isolation Forest (no labels)": 0.11
   },
   "xgboost_gain_over_random_forest": -0.016,
-  "xgboost_ms_per_account": 2.9,
+  "xgboost_ms_per_account": 6.1,
   "rule": "XGBoost replaces the Random Forest only if PR-AUC is at least 0.01 higher and one account scores in 50 ms or less",
   "xgboost_wins": false,
   "recommended": "Random Forest"

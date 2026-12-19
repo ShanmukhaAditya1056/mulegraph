@@ -587,7 +587,10 @@ not in this folder, so their results are **not verified here**.
 - **Shared mule indicator list.** Closing a case as confirmed or unwitting mule stores keyed hashes of the account's UPI IDs (`INDICATOR_SALT`); other organisations see a warning on the account, and the payee check answers `high-risk`. Reopening removes them.
 - **GraphSAGE.** `ml/graphsage.py`, same time-based split: mean PR-AUC 0.332 (3 seeds) against the Random Forest's 0.436, so it is not used (`ml/models/graphsage.json`).
 - **Production settings.** `INDICATOR_SALT` and `EVIDENCE_KEY` are required when `NODE_ENV=production` (the Docker image), as is `PARTNER_API_KEY` for the partner route.
-- **Existing databases** need migrations `010_model_versions.sql` and `014_delivery.sql` applied.
+- **Promotion and rollback.** `ml/compare.py` saves its Random Forest and XGBoost models and `ml/register.py` keeps a copy of the model `train.py` wrote, all under `ml/models/registry/` (not committed). On Analytics an Admin makes a registered model live or rolls back; the ML service checks it can load the file first, and every copy of the service picks the change up within about 10 seconds. After retraining, run `python drift.py --build` and `python register.py`; the new model waits there until it is promoted.
+- **Weekly drift check.** The API stores PSI for the ten most important features once a week in `drift_checks`, with the precision on flagged accounts labelled in the last 90 days, and warns Admins when a PSI is above 0.2. Analytics shows the live report and the last check.
+- **Not run:** the IBM AMLworld and SAML-D datasets (their terms must be accepted on Kaggle before download).
+- **Existing databases** need migrations `010_model_versions.sql`, `014_delivery.sql` and `016_model_promotion.sql` applied, then `python register.py` in `ml/`.
 
 ## 10. Known gaps
 
@@ -605,7 +608,7 @@ not in this folder, so their results are **not verified here**.
 9. **Graph cases are untested here.** 32 browser and 4 API cases need Neo4j in Docker and are reported as blocked.
 10. **Phase 2 differs from the plan in these ways:** `POST /score` takes an account's recent payments and builds the
     features itself (the plan said a feature vector), so there is one feature definition and no copy in Node;
-    `POST /explain` and SHAP wait for Phase 4; the alert has no 24-hour window or SLA yet (one live alert per account;
+    `POST /explain` and SHAP came with Phase 4; the alert has no 24-hour window or SLA yet (one live alert per account;
     the queue, assign, snooze and dismiss routes are Phase 3); alert priority has no recency factor yet; the plan's
     `rebuild-graph` script is replaced by `npm run unify-graph`, which converts the old edges and keeps the node
     properties (the generator's `is_mule` and `role` are still on generated nodes); the web app has no Dockerfile

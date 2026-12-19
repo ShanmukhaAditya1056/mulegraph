@@ -37,7 +37,7 @@ export const attachRealtime = (server: HttpServer, origin: string) => {
       if (!me.active) return next(new Error('account_disabled'));
       if (!me.role) return next(new Error('role_not_assigned'));
       const scope = SEES_ALL.includes(me.role) ? EVERYTHING : me.orgId;
-      socket.data.rooms = [`user:${me.uid}`, `payments:${scope}`, ...(CASE_READERS.includes(me.role) ? [`cases:${scope}`] : []), ...(me.role === 'bank_analyst' ? [deskRoom(me.orgId!)] : [])];
+      socket.data.rooms = [`user:${me.uid}`, `payments:${scope}`, ...(CASE_READERS.includes(me.role) ? [`cases:${scope}`] : []), ...(me.role === 'bank_analyst' ? [deskRoom(me.orgId!)] : []), ...(me.role === 'admin' ? ['admins'] : [])];
       next();
     } catch {
       next(new Error('unauthorized'));

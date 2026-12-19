@@ -5,6 +5,7 @@ import { Cpu, Crosshair, Radar, Scale } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from 'recharts';
 import { EmptyState, PageHeader, Panel, Stat } from '../components/ui';
 import { chart } from '../components/ui/chartTheme';
+import ModelOps from '../components/ModelOps';
 import { API_ORIGIN } from '../lib/api';
 
 type Row = { model: string } & Record<string, number | string | null>;
@@ -18,6 +19,7 @@ type Metrics = {
   test_mules: number;
   test_metrics: Record<string, number>;
   comparison: Row[];
+  split?: string; // set for a promoted model that was tested on later payments
 };
 
 const COLUMNS = ['Precision', 'Recall', 'F1', 'PR-AUC', 'ROC-AUC', 'ms per 1,000 accounts'];
@@ -82,7 +84,7 @@ const Analytics: React.FC = () => {
 
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, lg: 6 }}>
-              <Panel title="Model comparison" description={`Trained on ${num(metrics.train_accounts)} accounts (${num(metrics.train_mules)} mules), same test accounts for all`} sx={{ height: '100%' }}>
+              <Panel title="Model comparison" description={metrics.split ? 'Results of the training run on unseen worlds. The live model was tested on later payments instead.' : `Trained on ${num(metrics.train_accounts)} accounts (${num(metrics.train_mules)} mules), same test accounts for all`} sx={{ height: '100%' }}>
                 <Box sx={{ width: '100%', height: 340 }}>
                   <ResponsiveContainer>
                     <BarChart data={compared} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
@@ -112,7 +114,7 @@ const Analytics: React.FC = () => {
                     <TableBody>
                       {compared.map((r) => (
                         <TableRow key={r.model} sx={{ '&:last-child td': { border: 0 } }}>
-                          <TableCell sx={{ pl: 3, fontWeight: r.model === metrics.model ? 600 : 400 }}>{r.model}</TableCell>
+                          <TableCell sx={{ pl: 3, fontWeight: !metrics.split && r.model === metrics.model ? 600 : 400 }}>{r.model}</TableCell>
                           {COLUMNS.map((c) => <TableCell key={c} align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{r[c] ?? '—'}</TableCell>)}
                         </TableRow>
                       ))}
@@ -124,6 +126,8 @@ const Analytics: React.FC = () => {
           </Grid>
         </>
       )}
+
+      <ModelOps servedVersion={metrics ? `${metrics.model}@${metrics.trained_at}` : null} onPromoted={() => setAttempt((n) => n + 1)} />
     </Box>
   );
 };

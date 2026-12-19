@@ -12,6 +12,7 @@ is the number to quote: later period AND new accounts.
 
 Writes evaluation_time_split.csv and models/comparison.json (which model wins, by the plan's rule:
 XGBoost replaces the Random Forest only if PR-AUC is at least 0.01 higher and one account scores in 50 ms or less).
+The two candidates are saved under models/registry/ so an Admin can promote one (register.py lists them).
 Nothing here changes the live model; promotion is a separate, deliberate step.
 """
 import json
@@ -22,9 +23,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest, RandomForestClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import average_precision_score, f1_score, precision_recall_curve, precision_score, recall_score, roc_auc_score
 from xgboost import XGBClassifier
 
+import registry
 from features import FEATURES, build_features
 from train import GENERATOR, OLD_GENERATOR, PRACTICE, generator, old_generator, practice
 
@@ -138,6 +141,20 @@ def main():
     }
     (HERE / 'models').mkdir(exist_ok=True)
     (HERE / 'models' / 'comparison.json').write_text(json.dumps(decision, indent=2))
+
+    for name, model in [('Random Forest', rf), ('XGBoost', xgb)]:
+        imp = permutation_importance(model, Xva[FEATURES], yva, scoring='average_precision', n_repeats=5, random_state=0)
+        importance = sorted(zip(FEATURES, np.maximum(imp.importances_mean, 0).round(4)), key=lambda kv: -kv[1])
+        r = rows[name]
+        saved = registry.save(model, {
+            'model': name, 'cutoff': round(r['Cut-off'], 3), 'features': FEATURES, 'trained_at': decision['compared_at'],
+            'split': decision['split'], 'train_accounts': int(len(Xtr)), 'train_mules': int(ytr.sum()),
+            'test_accounts': int(len(Xte)), 'test_mules': int(yte.sum()),
+            'test_metrics': {**{k: round(float(r[k]), 3) for k in ('Precision', 'Recall', 'F1', 'PR-AUC', 'ROC-AUC', 'Cut-off')},
+                             'ms per 1,000 accounts': round(float(r['ms per account']) * 1000, 3)},
+            'feature_importance': {k: float(v) for k, v in importance},
+        })
+        print('Saved', saved)
     print('\n' + table.drop(columns=['Mules the Random Forest missed', 'of them the Isolation Forest flags High'], errors='ignore')
           .loc[lambda t: t['PR-AUC'].notna()][['Precision', 'Recall', 'F1', 'PR-AUC', 'ROC-AUC', 'Recall at High cut-off', 'Precision at High cut-off']].round(3).to_string())
     print('\n', rows['Isolation Forest adds, new accounts'])

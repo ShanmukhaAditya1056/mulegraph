@@ -23,6 +23,7 @@ const text = (e: Entry) => {
     case 'view_case': return `Viewed case ${e.target}`;
     case 'share_report': return `Shared the report on ${e.target}`;
     case 'sign_in': return 'Signed in';
+    case 'promote_model': return `Made ${e.target} the live model`;
     default: return e.action;
   }
 };

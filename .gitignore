@@ -57,3 +57,6 @@ test-results/
 qa-results/
 automation/env/.qa-env.lock
 automation/appium/.appium/
+
+# Promotable model files; ml/compare.py and ml/register.py rebuild them
+ml/models/registry/
